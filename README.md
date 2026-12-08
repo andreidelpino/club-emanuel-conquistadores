@@ -10,6 +10,12 @@ Página del club (Tacna, Perú): banca de pioneros, tienda y subasta, ranking co
 - `img/`: mascotas de las unidades y el emblema del pin de clase.
 - `tarjetas.json`: requisitos de las tarjetas de clase (para cargar la base de datos).
 
-La página se publica como artefacto de Claude y guarda sus datos (miembros, pioneros, asistencia, usuarios) en la base de datos del artefacto, no en este repositorio.
+- `backend.js`: conexión con Google Firebase (base de datos e inicio de sesión).
+- `firebase-config.js`: datos públicos del proyecto Firebase `club-emanuel`.
+- `firestore.rules`: reglas de seguridad (quién puede ver y cambiar cada cosa).
+
+**Dirección de la app:** https://andreidelpino.github.io/club-emanuel-conquistadores/
+
+Los datos (miembros, pioneros, asistencia, usuarios) viven en Firebase, protegidos por las reglas, no en este repositorio. El director entra con Google; conquistadores y líderes con su usuario y contraseña.
 
 Las contraseñas de los usuarios **no** están aquí: el Word con usuarios y contraseñas está excluido en `.gitignore`.
