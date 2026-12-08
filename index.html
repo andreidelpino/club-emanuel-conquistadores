@@ -286,7 +286,17 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.who{margin-left:0;width:100%}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:700;text-align:left}.stack td:empty{display:none}.row{grid-template-columns:6.5em minmax(0,1fr) auto}.wallet{min-height:0}.fan{height:170px}.hero{grid-template-columns:minmax(0,1fr)}.hero img{height:120px}.brand img{height:56px}}
 @media(prefers-reduced-motion:no-preference){.fan .bill{transition:transform .5s cubic-bezier(.2,.8,.2,1.2)}}
-body:not(.fb) .fbonly{display:none}body.fb #accBtn{display:none}
+body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
+.top .hills{transition:opacity .2s}.top.nohills .hills{display:none}
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px}
+.plan{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card)}
+.plan.pplus{border:2px solid var(--gold)}
+.plan .precio{font-size:30px;font-weight:800;margin:4px 0 8px}
+.plan ul{margin:0;padding-left:20px;line-height:1.6}
+.plan .tag{margin-left:6px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.swatches button{width:44px;height:30px;border-radius:8px;border:2px solid #fff6;padding:0;cursor:pointer}
+.bgprev{height:70px;border-radius:12px;margin:6px 0;border:1px solid var(--line);background:var(--pine)}body.fb #accBtn{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.tHead&&t.tHead.rows[0].cells[i])?t.tHead.rows[0].cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -299,13 +309,13 @@ body:not(.fb) .fbonly{display:none}body.fb #accBtn{display:none}
       <div><h1 id="clubName">Club Emanuel</h1><p id="clubSub">Club de Conquistadores</p></div>
       <div class="who">
         <label for="per">Periodo<select id="per"></select></label>
-        <label for="yo">Soy<select id="yo"><option value="">Elige tu nombre</option></select></label>
-        <button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="accBtn">Acceso</button>
+        <label for="yo">Soy<select id="yo"><option value="">Invitado</option></select></label>
+        <button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="bgBtn" class="adm">Editar fondo</button><button type="button" id="accBtn">Acceso</button>
         <span class="role" id="roleTag" hidden></span>
       </div>
     </div>
     <nav class="tabs" id="tabs">
-      <a href="#inicio">Inicio</a><a href="#club">Tu club</a><a href="#ranking">Ranking</a><a href="#unidad">Tu unidad</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#actividades">Actividades</a><a href="#asistencia">Asistencia</a><a href="#requisitos">Requisitos</a><a href="#clasebiblica">Clase bíblica</a><a href="#especialidades">Especialidades</a><a href="#elecciones">Elecciones</a><a href="#tesoreria">Tesorería</a><a href="#archivos">Archivos</a><a href="#preguntas">Preguntas</a><a href="#informes">Informes</a><a href="#ajustes" class="adm">Ajustes</a>
+      <a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#actividades">Actividades</a><a href="#asistencia">Asistencia</a><a href="#requisitos">Requisitos</a><a href="#clasebiblica">Clase bíblica</a><a href="#especialidades">Especialidades</a><a href="#elecciones">Elecciones</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#archivos">Archivos</a><a href="#preguntas">Preguntas</a><a href="#informes">Informes</a><a href="#ajustes" class="adm">Ajustes</a>
     </nav>
   </div>
 </header>
@@ -483,11 +493,13 @@ body:not(.fb) .fbonly{display:none}body.fb #accBtn{display:none}
         <div class="panel tes"><div class="head"><div><h3>¿Quién ya pagó?</h3><p>Marca el pago de cada conquistador por concepto.</p></div><select id="tsCu" style="max-width:300px"></select></div><div id="tsChk"></div></div>
         <div class="panel tes mt"><h3>Pagos del periodo</h3><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Fecha</th><th>Conquistador</th><th>Concepto</th><th>Medio</th><th>Estado</th><th class="r">Monto</th><th></th></tr></thead><tbody id="tsTb"></tbody></table></div></div>
         <div class="panel adm mt"><div class="head"><div><h3>Registro especial: fichas de inscripción</h3><p>Datos de contacto y salud. Solo la directiva los ve.</p></div><button class="sm" data-act="new" data-col="registro">Nueva ficha</button></div><div class="list" id="tsReg"></div></div>
-        <div class="panel tinted noadm"><h3>Ficha de inscripción</h3><p class="note">Para padres y apoderados. Solo la directiva del club puede ver estos datos. Una ficha por cuenta; si tienes otro hijo, avisa a la directiva.</p>
+        <div class="panel mt" id="tsPlanes"></div>
+        <div class="panel tinted noadm mt"><h3>Ficha de inscripción</h3><p class="note">Para padres y apoderados. Solo la directiva del club puede ver estos datos. Una ficha por cuenta; si tienes otro hijo, avisa a la directiva.</p>
           <form id="rgF" class="form" style="margin-top:10px">
             <div class="cols"><label for="rgN">Nombre del conquistador<input id="rgN" required autocomplete="off"></label><label for="rgNac">Fecha de nacimiento<input id="rgNac" type="date"></label></div>
             <div class="cols"><label for="rgA">Padre, madre o apoderado<input id="rgA" required autocomplete="off"></label><label for="rgT">Teléfono del apoderado<input id="rgT" type="tel" required autocomplete="off"></label></div>
             <div class="cols"><label for="rgU">Unidad (si la sabes)<input id="rgU" list="rgUl"><datalist id="rgUl"></datalist></label><label for="rgK">Clase<select id="rgK"></select></label></div>
+            <label for="rgP">Tipo de inscripción<select id="rgP"><option value="Regular">Regular</option><option value="Plus">Plus (incluye el polo del club)</option></select></label>
             <label for="rgS">Alergias o condición de salud<textarea id="rgS" style="min-height:70px"></textarea></label>
             <button class="pri" type="submit">Enviar ficha</button>
           </form></div>
@@ -565,6 +577,6 @@ body:not(.fb) .fbonly{display:none}body.fb #accBtn{display:none}
 <dialog id="ed"><form id="edf" method="dialog"></form></dialog>
 <dialog id="acc"><div id="accBody"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208a"></script><script src="backend.js?v=20261208a"></script><script src="app.js?v=20261208a"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208b"></script><script src="backend.js?v=20261208b"></script><script src="app.js?v=20261208b"></script>
 </body>
 </html>

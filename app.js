@@ -110,13 +110,13 @@ const SCH={
  buzon:{t:'Respuesta',f:[['respuesta','Respuesta del director','area']]},
  pagos:{t:'Pago',per:1,f:[['mid','Conquistador','mem'],['concepto','Concepto','cuota'],['monto','Monto en soles','num'],['fecha','Fecha','date'],['metodo','Medio','sel',['Yape','Efectivo','Transferencia','Padrino']],['estado','Estado','sel',['Pagado','Pendiente','Exonerado']],['nota','Nota']]},
  cuotas:{t:'Concepto de pago',per:1,f:[['concepto','Concepto (ej. Cuota de marzo)'],['monto','Monto en soles','num'],['vence','Fecha límite','date'],['desc','Detalle','area']]},
- registro:{t:'Ficha de inscripción',f:[['nombre','Nombre del conquistador'],['nac','Fecha de nacimiento','date'],['apoderado','Padre, madre o apoderado'],['telefono','Teléfono del apoderado'],['unidad','Unidad','list'],['clase','Clase','sel',['',...CLASES]],['salud','Alergias o condición de salud','area'],['seguro','Seguro','sel',['Pendiente','Inscrito']],['inscripcion','Inscripción','sel',['Pendiente','Pagada','Exonerada']],['estado','Estado de la ficha','sel',['Nueva','Revisada','Archivada']],['nota','Notas de la directiva','area']]},
+ registro:{t:'Ficha de inscripción',f:[['nombre','Nombre del conquistador'],['nac','Fecha de nacimiento','date'],['apoderado','Padre, madre o apoderado'],['telefono','Teléfono del apoderado'],['unidad','Unidad','list'],['clase','Clase','sel',['',...CLASES]],['salud','Alergias o condición de salud','area'],['seguro','Seguro','sel',['Pendiente','Inscrito']],['inscripcion','Inscripción','sel',['Pendiente','Pagada','Exonerada']],['plan','Tipo de inscripción','sel',['Regular','Plus']],['estado','Estado de la ficha','sel',['Nueva','Revisada','Archivada']],['nota','Notas de la directiva','area']]},
  lideres:{t:'Líder',f:[['nombre','Nombre completo'],['cargo','Cargo (ej. Director asociado, instructor)'],['rol','Permisos','sel',['consejero','instructor','directiva']],['unidad','Unidad que acompaña','list'],['clase','Clase que enseña','sel',['',...CLASES]],['orden','Orden','num']]},
  info:{t:'Sección',f:[['titulo','Título'],['contenido','Contenido','area'],['orden','Orden','num']]},
  unidades:{t:'Unidad',f:[['nombre','Nombre'],['lema','Lema'],['grito','Grito o canto','area'],['desc','Descripción','area']]},
  especialidades:{t:'Especialidad',per:1,f:[['mid','Conquistador','mem'],['nombre','Especialidad'],['area','Área','sel',AREAS],['fecha','Fecha','date']]},
  elecciones:{t:'Elección',per:1,f:[['titulo','Título'],['desc','Descripción','area'],['opciones','Opciones (una por línea)','area'],['abierta','Votación abierta','sel',['Sí','No']]]},
- config:{t:'Datos del club',f:[['nombre','Nombre del club'],['sub','Iglesia y ciudad'],['about','Quiénes somos','area'],['direccion','Dirección'],['horario','Horario de reuniones'],['mapa','Enlace de Google Maps (https://…)'],['facebook','Enlace de Facebook (https://…)'],['telefonos','Teléfonos'],['tesorero','Tesorero(a) que recibe Yape'],['yape','Número de Yape'],['pagosNota','Nota de pagos (cuota mensual, inscripción…)','area'],['aviso','Aviso en portada','area'],['periodos','Periodos (separados por coma)'],['periodo','Periodo por defecto'],['asTe','Asistencia: llegó temprano','num'],['asTa','Asistencia: llegó tarde','num'],['asB','Asistencia: trajo Biblia','num'],['asPo','Asistencia: polo o uniforme','num'],['asCu','Asistencia: cuadernillo y materiales','num'],['asAm','Asistencia: invitó a un amigo','num'],['asUc','Asistencia: unidad completa (a cada uno)','num']]}
+ config:{t:'Datos del club',f:[['nombre','Nombre del club'],['sub','Iglesia y ciudad'],['about','Quiénes somos','area'],['direccion','Dirección'],['horario','Horario de reuniones'],['mapa','Enlace de Google Maps (https://…)'],['facebook','Enlace de Facebook (https://…)'],['telefonos','Teléfonos'],['tesorero','Tesorero(a) que recibe Yape'],['yape','Número de Yape'],['insReg','Inscripción regular (S/)','num'],['insPlus','Inscripción plus (S/)','num'],['pagosNota','Nota de pagos','area'],['aviso','Aviso en portada','area'],['periodos','Periodos (separados por coma)'],['periodo','Periodo por defecto'],['asTe','Asistencia: llegó temprano','num'],['asTa','Asistencia: llegó tarde','num'],['asB','Asistencia: trajo Biblia','num'],['asPo','Asistencia: polo o uniforme','num'],['asCu','Asistencia: cuadernillo y materiales','num'],['asAm','Asistencia: invitó a un amigo','num'],['asUc','Asistencia: unidad completa (a cada uno)','num']]}
 };
 function openEd(col,id,pre={}){
  const sc=SCH[col];if(!sc)return;
@@ -177,12 +177,50 @@ $('#bkGo').onclick=async()=>{
 };
 $('#bkQ').oninput=()=>render();$('#bkU').onchange=()=>render();
 
+/* ---------- invitado, inscripción y fondo ---------- */
+let authReady=false,tmOpen=false;
+const isGuest=()=>authReady&&!admin&&!ses&&!myLider()&&!(myId&&S.miembros.find(m=>m.uid===myId));
+const INS_REG=['Cuadernillo de clase','Pin de clase','Cuadernillo de especialidades','Cuadernillo del libro del año','Cuadernillo de lectura bíblica','Cuadernillo de clase bíblica','Materiales','Seguro'];
+function renderPlanes(c){const r=n0(c.insReg)||25,p=n0(c.insPlus)||50;
+ $('#tsPlanes').innerHTML=`<h3>Inscripción</h3><p class="note">Elige tu tipo de inscripción y paga con Yape al tesorero.</p><div class="planes">
+ <div class="plan"><b>Inscripción regular</b><div class="precio">S/ ${r}</div><ul>${INS_REG.map(x=>`<li>${h(x)}</li>`).join('')}</ul></div>
+ <div class="plan pplus"><b>Inscripción plus</b><span class="tag ok">Con polo</span><div class="precio">S/ ${p}</div><ul><li>Todo lo de la inscripción regular</li><li><b>Polo del club</b></li></ul></div></div>`}
+const TEMAS=[['Verde del club','#1f4d3a','#2b6a50'],['Bosque','#14532d','#3f7d20'],['Azul noche','#0f2a4a','#1f5f99'],['Rojo conquistador','#8b0f1f','#c8102e'],['Dorado','#7a5a00','#c99a12'],['Morado','#3d1f5c','#7b3fa0'],['Cielo','#0e5a8a','#38a3d1'],['Atardecer','#8a2b0e','#e07b1f']];
+const okCol=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
+function applyTema(t){const hd=document.querySelector('header.top');if(!hd)return;t=t||{};let bg='';
+ if(t.estilo==='solido'&&okCol(t.c1))bg=t.c1;
+ else if(t.estilo==='degradado'&&okCol(t.c1)&&okCol(t.c2))bg=`linear-gradient(135deg,${t.c1},${t.c2})`;
+ else if(t.estilo==='imagen'&&okUrl(t.img)&&!t.img.startsWith('#'))bg=`linear-gradient(#0008,#0006),url("${t.img.replace(/"/g,'')}") center/cover`;
+ hd.style.background=bg;hd.classList.toggle('nohills',t.cerros===false||t.estilo==='imagen')}
+function openTema(){if(!admin)return;const c=S.config||{};const t0={estilo:'',c1:'#1f4d3a',c2:'#2b6a50',cerros:true,...(c.tema||{})};const T={...t0};const f=$('#edf');
+ f.innerHTML=`<h3>Fondo de la parte de arriba</h3><p class="note">Solo el director ve esta opción. Los cambios se ven al momento; pulsa Guardar para que todos los vean.</p>
+ <label for="tmE">Tipo de fondo<select id="tmE"><option value="">Original del club</option><option value="solido">Un color</option><option value="degradado">Degradado de dos colores</option><option value="imagen">Foto o imagen</option></select></label>
+ <div id="tmCol"><p class="note" style="margin:8px 0 0">Colores listos:</p><div class="swatches">${TEMAS.map(([n,a,b],i)=>`<button type="button" data-i="${i}" title="${h(n)}" aria-label="${h(n)}" style="background:linear-gradient(135deg,${a},${b})"></button>`).join('')}</div>
+ <div class="cols"><label for="tmC1">Color 1<input id="tmC1" type="color"></label><label for="tmC2">Color 2<input id="tmC2" type="color"></label></div>
+ <label class="ck"><input type="checkbox" id="tmH">Mostrar las montañas</label></div>
+ <div id="tmImg"><label for="tmF">Elegir foto<input id="tmF" type="file" accept="image/*"></label><p class="note" id="tmFm"></p></div>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ const sync=()=>{$('#tmE').value=T.estilo||'';$('#tmC1').value=okCol(T.c1)?T.c1:'#1f4d3a';$('#tmC2').value=okCol(T.c2)?T.c2:'#2b6a50';$('#tmH').checked=T.cerros!==false;
+  $('#tmCol').hidden=!(T.estilo==='solido'||T.estilo==='degradado');$('#tmC2').closest('label').hidden=T.estilo!=='degradado';$('#tmImg').hidden=T.estilo!=='imagen';$('#tmFm').textContent=T.img&&okUrl(T.img)?'Ya hay una foto elegida.':'';applyTema(T)};
+ $('#tmE').onchange=e=>{T.estilo=e.target.value;sync()};$('#tmC1').oninput=e=>{T.c1=e.target.value;applyTema(T)};$('#tmC2').oninput=e=>{T.c2=e.target.value;applyTema(T)};$('#tmH').onchange=e=>{T.cerros=e.target.checked;applyTema(T)};
+ f.querySelectorAll('.swatches button').forEach(b=>b.onclick=()=>{const[,a,c2]=TEMAS[+b.dataset.i];T.c1=a;T.c2=c2;if(T.estilo!=='solido')T.estilo='degradado';sync()});
+ $('#tmF').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;$('#tmFm').textContent='Subiendo foto…';const u=await up(await shrink(fl,1600));if(u){T.img=u;sync()}else $('#tmFm').textContent=''};
+ let saved=false;tmOpen=true;$('#ed').addEventListener('close',()=>{tmOpen=false;if(!saved)applyTema((S.config||{}).tema)},{once:true});
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const out={estilo:T.estilo||'',c1:okCol(T.c1)?T.c1:'',c2:okCol(T.c2)?T.c2:'',cerros:T.cerros!==false,img:T.estilo==='imagen'&&T.img?T.img:''};
+  if(T.estilo==='imagen'&&!out.img){toast('Elige una foto primero.');return}
+  if(await act(()=>db.doc('club/config').update({tema:out}))){saved=true;$('#ed').close();toast('Fondo guardado.')}};
+ sync();$('#ed').showModal()}
+
 /* ---------- render ---------- */
 function renderHead(){
  const c=S.config;$('#clubName').textContent=c.nombre||'Club Emanuel';$('#clubSub').textContent=c.sub||'Club de Conquistadores';
  fillSelect($('#per'),periodos().map(p=>`<option>${h(p)}</option>`).join(''));$('#per').value=P;
  const linked=(myId&&S.miembros.find(m=>m.uid===myId))||sesM();if(linked&&yo!==linked.id){yo=linked.id}
- fillSelect($('#yo'),memberOpts('<option value="">Elige tu nombre</option>'));$('#yo').value=yo;$('#yo').disabled=!!linked;
+ const guest=isGuest();document.body.classList.toggle('guest',guest);if(guest&&yo){yo=''}
+ if(guest){fillSelect($('#yo'),'<option value="">Invitado</option>');$('#yo').value='';$('#yo').disabled=true;if(!GV.includes(location.hash.slice(1)||'inicio'))route()}
+ else{fillSelect($('#yo'),memberOpts('<option value="">Invitado</option>'));$('#yo').value=yo;$('#yo').disabled=!!linked}
+ if(!tmOpen)applyTema(c.tema);
  const a=$('#aviso');a.hidden=!c.aviso;a.textContent=c.aviso||'';
  const l=myLider(),r=$('#roleTag');const role=admin?'Director':l?(l.cargo||l.rol||'Líder'):linked?'Conquistador':'';r.hidden=!role;r.textContent=role;
  $('#loginBtn').textContent=ses?'Salir ('+short(ses.n||'')+')':'Iniciar sesión';
@@ -415,7 +453,7 @@ function renderInf(){
 function renderTes(){
  const c=S.config;
  $('#tsQrWho').innerHTML=`<b>${h(c.tesorero||'Tesorería del club')}</b>${c.yape?`<span>Yape <a href="tel:${h(String(c.yape).replace(/\s/g,''))}">${h(c.yape)}</a></span>`:''}`;
- $('#tsNota').textContent=c.pagosNota||'';$('#tsNota').hidden=!c.pagosNota;
+ renderPlanes(c);$('#tsNota').textContent=c.pagosNota||'';$('#tsNota').hidden=!c.pagosNota;
  const cu=S.cuotas.filter(inP).sort((a,b)=>(a.vence||'').localeCompare(b.vence||''));
  $('#tsCuotas').innerHTML=cu.map(x=>`<li><div><b>${h(x.concepto)}</b>${x.vence?`<small class="note"> vence ${h(fD(x.vence,{day:'numeric',month:'short'}))}</small>`:''}${x.desc?`<p class="note">${h(x.desc)}</p>`:''}</div><span class="num">${soles(x.monto)}</span><button class="adm sm" data-act="edit" data-col="cuotas" data-id="${h(x.id)}">Editar</button></li>`).join('')||`<li class="note">Aún no hay cuotas publicadas para ${h(P)}.</li>`;
  const m=me();$('#tsMine').innerHTML=m?`Si pagas por Yape, escribe en el mensaje: <b>${h(m.nombre)}</b> y el concepto. La tesorería lo registra.`:'Al pagar por Yape, escribe en el mensaje el nombre del conquistador y el concepto.';
@@ -434,7 +472,7 @@ function renderTes(){
  $('#tsTb').innerHTML=pg.slice(0,150).map(p=>{const x=mById(p.mid);return `<tr><td>${h(fD(p.fecha,{day:'numeric',month:'short'}))}</td><td>${h(x?x.nombre:p.nombreM)}</td><td>${h(p.concepto)}</td><td>${h(p.metodo)}</td><td><span class="tag ${p.estado==='Pendiente'?'p':p.estado==='Pagado'?'ok':''}">${h(p.estado)}</span></td><td class="r num">${soles(p.monto)}</td><td class="r"><button class="sm" data-act="edit" data-col="pagos" data-id="${h(p.id)}">Editar</button></td></tr>`}).join('')||`<tr><td colspan="7">${empty('Aún no hay pagos registrados en '+P+'.')}</td></tr>`;
  if(!admin)return;
  $('#tsReg').innerHTML=S.registro.slice().sort((a,b)=>(a.estado==='Archivada')-(b.estado==='Archivada')||n0(b.t)-n0(a.t)).map(r=>{const ya=S.miembros.find(x=>String(x.nombre).toLowerCase()===String(r.nombre).toLowerCase());
-  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong><small>${h([r.nac&&'Nació '+fD(r.nac),r.unidad&&'Unidad '+r.unidad,r.clase,r.apoderado&&'Apoderado: '+r.apoderado,r.telefono].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}<div class="acts" style="margin-top:6px"><span class="tag ${r.inscripcion==='Pendiente'||!r.inscripcion?'p':'ok'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span><span class="tag ${r.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((r.seguro||'pendiente').toLowerCase())}</span><span class="tag">${h(r.estado||'Nueva')}</span>${ya?'<span class="tag ok">ya es miembro</span>':''}</div></div>
+  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong><small>${h([r.nac&&'Nació '+fD(r.nac),r.unidad&&'Unidad '+r.unidad,r.clase,r.apoderado&&'Apoderado: '+r.apoderado,r.telefono].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}<div class="acts" style="margin-top:6px"><span class="tag ${r.inscripcion==='Pendiente'||!r.inscripcion?'p':'ok'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span><span class="tag ${r.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((r.seguro||'pendiente').toLowerCase())}</span><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.estado||'Nueva')}</span>${ya?'<span class="tag ok">ya es miembro</span>':''}</div></div>
   <div class="acts">${ya?'':`<button class="sm pri" data-act="regmiembro" data-id="${h(r.id)}">Crear miembro</button>`}<button class="sm" data-act="edit" data-col="registro" data-id="${h(r.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay fichas. Los padres pueden llenar la ficha de inscripción de esta página.');
 }
 let profiles={};
@@ -625,8 +663,9 @@ function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
 })}
 
 /* ---------- routing ---------- */
+const GV=['inicio','club','ranking','tesoreria'];
 const VIEWS=['inicio','club','ranking','unidad','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
-function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 addEventListener('hashchange',route);route();
@@ -637,6 +676,7 @@ $('#per').onchange=e=>{P=e.target.value;perChosen=true;ls('club-per',P);st.rqCla
 $('#rqM').onchange=e=>{st.rqM=e.target.value;render()};
 $('#accBtn').onclick=()=>{renderAcc();$('#acc').showModal()};
 $('#loginBtn').onclick=()=>ses?logout():openLogin();
+$('#bgBtn').onclick=()=>openTema();
 $('#rqSesNew').onclick=()=>openSes('');
 $('#asF').onchange=()=>render();$('#asU').onchange=()=>render();
 $('#asUC').onchange=e=>{if(st.as){st.as.uc=e.target.checked;render()}};
@@ -786,7 +826,7 @@ async function restore(j){if(!admin||!FB)return;
  for(const d of (j.cols.cuentas||[])){const {id,uid,s,h,...rest}=d;if(id)await put('cuentas/'+id,rest)}
  msg.textContent=`Listo: ${n} registros copiados${bad?`, ${bad} con error`:''}. Ahora pulsa «Activar cuentas en la app».`};
 $('#rgUl').innerHTML=UNIDADES.map(u=>`<option>${h(u)}</option>`).join('');$('#rgK').innerHTML=opts(['',...CLASES]);
-$('#rgF').onsubmit=async e=>{e.preventDefault();const g=k=>$('#rg'+k).value.trim();const d={nombre:g('N'),nac:g('Nac'),apoderado:g('A'),telefono:g('T'),unidad:g('U'),clase:$('#rgK').value,salud:g('S'),seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
+$('#rgF').onsubmit=async e=>{e.preventDefault();const g=k=>$('#rg'+k).value.trim();const d={nombre:g('N'),nac:g('Nac'),apoderado:g('A'),telefono:g('T'),unidad:g('U'),clase:$('#rgK').value,salud:g('S'),plan:$('#rgP').value||'Regular',seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
  if(!d.nombre||!d.apoderado||!d.telefono){toast('Completa nombre, apoderado y teléfono.');return}
  if(!myId&&!FB){toast('Entra con tu cuenta de claude.ai para enviar la ficha.');return}
  if(await act(()=>myId?db.doc('registro/'+myId).set(d):db.collection('registro').add(d))){e.target.reset();toast('Ficha enviada. La directiva se comunicará contigo.')}};
@@ -828,7 +868,7 @@ document.body.classList.toggle('fb',FB);
 const timer=setTimeout(()=>{if(!db)noDb()},10000);
 (async()=>{
  try{user=await BK?.use?.('user');if(user){admin=!!((await user.canEdit())||(await user.isOwner()));myId=await user.id();try{const p=await user.me();myName=(p&&p.name)||''}catch(e){}}}catch(e){}
- document.body.classList.toggle('admin',admin);
+ document.body.classList.toggle('admin',admin);authReady=true;render();
  try{assets=await BK?.use?.('assets')}catch(e){}
  try{db=await BK?.use?.('db')}catch(e){db=null}
  if(FB&&!myId&&ses){ses=null;ls('club-ses','')}
