@@ -897,7 +897,7 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
  b.disabled=false;b.dataset.s='';b.textContent='Preparar periodo';$('#ajMsg').textContent=`Listo: ${n} conquistadores en ${P}.`};
 
 /* ---------- asistente del club (IA) ---------- */
-const AIV='12.0.0',AIM='gemini-2.5-flash';let aiChat=null,aiFail=false,aiBusy=false;
+const AIV='12.0.0',AIM='gemini-3.5-flash-lite';let aiChat=null,aiFail=false,aiBusy=false;
 function clubCtx(){const c=S.config||{},L=[];
  L.push(`Club: ${c.nombre||'Club Emanuel'} (${c.sub||'Club de Conquistadores'}). ${c.about||''}`);
  if(c.direccion)L.push('Dirección: '+c.direccion);if(c.horario)L.push('Reuniones: '+c.horario);if(c.telefonos)L.push('Teléfonos de contacto: '+c.telefonos);if(c.facebook)L.push('Facebook: '+c.facebook);
