@@ -48,7 +48,7 @@ service cloud.firestore {
     // Lo que cualquier conquistador o líder con cuenta puede hacer
     match /entregas/{id}       { allow create: if miembro(); allow update, delete: if inst(); }
     match /especialidades/{id} { allow create: if miembro(); allow update, delete: if inst(); }
-    match /comentarios/{id}    { allow create: if miembro(); allow delete: if inst() || (signed() && resource.data.uid == request.auth.uid); }
+    match /comentarios/{id}    { allow create: if miembro(); allow delete: if inst(); }
     match /respuestas/{id}     { allow create: if miembro(); }
     match /buzon/{id}          { allow create: if miembro(); }
     match /pujas/{id}          { allow create: if miembro(); }

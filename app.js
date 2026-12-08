@@ -470,7 +470,9 @@ async function genCred(tipo,id){const x=tipo==='m'?mById(id):S.lideres.find(l=>l
 function openLogin(){const f=$('#edf');
  f.innerHTML=`<h3>Iniciar sesión</h3><p class="note">Usa el usuario y la contraseña que te dio la directiva del club.</p><label for="lgU">Usuario<input id="lgU" autocomplete="username" autocapitalize="none" required></label><label for="lgP">Contraseña<input id="lgP" type="password" autocomplete="current-password" required></label><p class="minus" id="lgE" role="alert"></p><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Entrar</button></div>`;
  $('#edX').onclick=()=>$('#ed').close();
- if(FB)f.querySelector('.note').textContent='Usa el usuario y la contraseña que te dio la directiva del club. El director entra con su correo.';
+ if(FB){f.querySelector('.note').textContent='Usa el usuario y la contraseña que te dio la directiva del club.';
+  const g=document.createElement('div');g.className='acts';g.style.marginTop='10px';g.innerHTML='<button type="button" id="lgG" class="sm">Director: entrar con Google</button>';f.querySelector('#lgE').after(g);
+  $('#lgG').onclick=async()=>{try{await BK.loginGoogle();ls('club-ses','');location.reload()}catch(x){$('#lgE').textContent='No se pudo entrar con Google.'}}}
  f.onsubmit=async e=>{e.preventDefault();const u=$('#lgU').value.trim().toLowerCase(),p=$('#lgP').value.trim();
   if(FB){const sb=f.querySelector('[type=submit]');sb.disabled=true;$('#lgE').textContent='';
    try{await BK.login(u,p);if(!u.includes('@')){const d=await db.doc('cuentas/'+u).get();const c=d.exists?d.data():{};ses={u,tipo:c.tipo,id:c.ref,n:c.n||u};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m')ls('club-yo',c.ref)}else{ls('club-ses','')}location.reload()}

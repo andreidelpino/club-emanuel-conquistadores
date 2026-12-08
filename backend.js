@@ -49,6 +49,7 @@
 
  /* Cuentas: inicio de sesión real con Firebase. */
  async function login(u,p){await auth.signInWithEmailAndPassword(toEmail(u),p);return auth.currentUser}
+ async function loginGoogle(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(p);return auth.currentUser}
  async function logout(){await auth.signOut()}
  let sec=null;
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -63,6 +64,6 @@
    const uid=r.user.uid;await a.signOut();return uid}
   catch(e){if(e.code==='auth/too-many-requests'&&i<4){await wait(4000*(i+1));continue}throw e}}}
 
- window.club={firebase:true,domain:DOM,ready,login,logout,createAccount,
+ window.club={firebase:true,domain:DOM,ready,login,loginGoogle,logout,createAccount,
   use:async k=>{await ready;return k==='db'?db:k==='user'?(auth.currentUser?user:null):k==='assets'?(auth.currentUser?assets:null):null}};
 })();

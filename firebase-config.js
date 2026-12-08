@@ -1,11 +1,10 @@
 /* Configuración de Firebase del Club Emanuel.
-   Pega aquí los datos de "Configuración del SDK" de tu app web en la consola de Firebase.
    Estos datos no son secretos: la seguridad la dan las reglas de Firestore. */
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyBqQ3mRgcrGH1uriUJq4EMFWsX3DtTi7eM",
+  authDomain: "club-emanuel.firebaseapp.com",
+  projectId: "club-emanuel",
+  storageBucket: "club-emanuel.firebasestorage.app",
+  messagingSenderId: "223531966561",
+  appId: "1:223531966561:web:f65618195e6cbaadcb0a20"
 };
