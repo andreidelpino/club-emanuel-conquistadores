@@ -14,7 +14,7 @@ Página del club (Tacna, Perú): banca de pioneros, tienda y subasta, ranking co
 - `firebase-config.js`: datos públicos del proyecto Firebase `club-emanuel`.
 - `firestore.rules`: reglas de seguridad (quién puede ver y cambiar cada cosa).
 
-**Dirección de la app:** https://andreidelpino.github.io/club-emanuel-conquistadores/
+**Dirección de la app:** https://club-emanuel.web.app (también en https://andreidelpino.github.io/club-emanuel-conquistadores/). Para publicar cambios: `firebase deploy --only hosting`.
 
 Los datos (miembros, pioneros, asistencia, usuarios) viven en Firebase, protegidos por las reglas, no en este repositorio. El director entra con Google; conquistadores y líderes con su usuario y contraseña.
 

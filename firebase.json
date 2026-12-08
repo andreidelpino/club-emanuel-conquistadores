@@ -1,0 +1,24 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "**/*.local",
+      "**/.*",
+      "**/.*/**",
+      ".git/**",
+      "**/*.docx",
+      "**/*.doc",
+      "**/*.xlsx",
+      "**/*.pdf",
+      "**/respaldo*.json",
+      "README.md",
+      "_prueba/**",
+      "node_modules/**"
+    ],
+    "headers": [
+      { "source": "**/*.@(js|html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}
