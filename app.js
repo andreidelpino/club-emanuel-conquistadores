@@ -205,7 +205,11 @@ function applyTema(t){const hd=document.querySelector('header.top');if(!hd)retur
  else if(t.estilo==='imagen'&&okUrl(t.img)&&!t.img.startsWith('#'))bg=`linear-gradient(#0008,#0006),url("${t.img.replace(/"/g,'')}") center/cover`;
  hd.style.background=bg;hd.classList.toggle('nohills',t.cerros===false||t.estilo==='imagen');
  const tb=$('#tabbar');if(tb){tb.style.background=okCol(t.tb)?t.tb:'';tb.classList.toggle('tbc',okCol(t.tb))}
- const rs=document.documentElement.style;if(okCol(t.pg)){rs.setProperty('--bg',t.pg);rs.setProperty('color-scheme','light')}else{rs.removeProperty('--bg');rs.removeProperty('color-scheme')}}
+ const rs=document.documentElement.style;if(okCol(t.pg)){rs.setProperty('--bg',t.pg);rs.setProperty('color-scheme','light')}else{rs.removeProperty('--bg');rs.removeProperty('color-scheme')}
+ let css='';if(okCol(t.lh))css+='header.top,header.top h1,header.top p,header.top .who label{color:'+t.lh+'}';if(okCol(t.lp))css+='#tabs a:not(.on){color:'+t.lp+'}';
+ if(okCol(t.lt))css+='main h2,main h3,main h4{color:'+t.lt+'}';if(okCol(t.lx))css+='main{color:'+t.lx+'}main .note,main .head p{color:'+t.lx+';opacity:.8}';
+ let st=document.getElementById('tmCss');if(!st){st=document.createElement('style');st.id='tmCss';document.head.appendChild(st)}st.textContent=css}
+const LETRAS=[['lh','Letra de la parte de arriba (nombre del club)','#ffffff'],['lp','Letra de las pestañas','#ffffff'],['lt','Títulos de cada página','#14211b'],['lx','Texto de las páginas','#14211b']];
 function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1:'#1f4d3a',c2:'#2b6a50',cerros:true,...(c.tema||{})};const T={...t0};const f=$('#edf');
  f.innerHTML=`<h3>Fondo de la parte de arriba</h3><p class="note">Solo el director ve esta opción. Los cambios se ven al momento; pulsa Guardar para que todos los vean.</p>
  <label for="tmE">Tipo de fondo<select id="tmE"><option value="">Original del club</option><option value="solido">Un color</option><option value="degradado">Degradado de dos colores</option><option value="imagen">Foto o imagen</option></select></label>
@@ -214,21 +218,25 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
  <label class="ck"><input type="checkbox" id="tmH">Mostrar las montañas</label></div>
  <div id="tmImg"><label for="tmF">Elegir foto<input id="tmF" type="file" accept="image/*"></label><p class="note" id="tmFm"></p></div>
  <h4>Barra de pestañas (Tu club, Ranking, Tu unidad…)</h4><label class="ck"><input type="checkbox" id="tmTbOn">Ponerle un color propio</label><label for="tmTb">Color de la barra<input id="tmTb" type="color"></label>
+ <h4>Color de la letra</h4><p class="note">Marca solo lo que quieras cambiar.</p>${LETRAS.map(([k,l])=>`<div class="cols lt"><label class="ck"><input type="checkbox" data-lon="${k}">${h(l)}</label><input type="color" data-lc="${k}" aria-label="${h(l)}"></div>`).join('')}
  <h4>Fondo de la página</h4><label class="ck"><input type="checkbox" id="tmPgOn">Cambiar el color de fondo (usa un color claro)</label><div class="swatches" id="tmPgS">${['#f6f1e4','#ffffff','#eef5ee','#eaf2fb','#fbefe9','#f3eefa'].map(c=>`<button type="button" data-pg="${c}" aria-label="Fondo ${c}" style="background:${c}"></button>`).join('')}</div><label for="tmPg">Color del fondo<input id="tmPg" type="color"></label>
  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
  const sync=()=>{$('#tmE').value=T.estilo||'';$('#tmC1').value=okCol(T.c1)?T.c1:'#1f4d3a';$('#tmC2').value=okCol(T.c2)?T.c2:'#2b6a50';$('#tmH').checked=T.cerros!==false;
   $('#tmCol').hidden=!(T.estilo==='solido'||T.estilo==='degradado');$('#tmC2').closest('label').hidden=T.estilo!=='degradado';$('#tmImg').hidden=T.estilo!=='imagen';$('#tmFm').textContent=T.img&&okUrl(T.img)?'Ya hay una foto elegida.':'';
   $('#tmTbOn').checked=okCol(T.tb);$('#tmTb').value=okCol(T.tb)?T.tb:'#173d2e';$('#tmTb').closest('label').hidden=!okCol(T.tb);
+  LETRAS.forEach(([k,,d])=>{const on=f.querySelector(`[data-lon="${k}"]`),c=f.querySelector(`[data-lc="${k}"]`);on.checked=okCol(T[k]);c.value=okCol(T[k])?T[k]:d;c.hidden=!okCol(T[k])});
   $('#tmPgOn').checked=okCol(T.pg);$('#tmPg').value=okCol(T.pg)?T.pg:'#f6f1e4';$('#tmPg').closest('label').hidden=$('#tmPgS').hidden=!okCol(T.pg);applyTema(T)};
  $('#tmTbOn').onchange=e=>{T.tb=e.target.checked?$('#tmTb').value:'';sync()};$('#tmTb').oninput=e=>{T.tb=e.target.value;applyTema(T)};
  $('#tmPgOn').onchange=e=>{T.pg=e.target.checked?$('#tmPg').value:'';sync()};$('#tmPg').oninput=e=>{T.pg=e.target.value;applyTema(T)};
+ f.querySelectorAll('[data-lon]').forEach(x=>x.onchange=()=>{const k=x.dataset.lon;T[k]=x.checked?f.querySelector(`[data-lc="${k}"]`).value:'';sync()});
+ f.querySelectorAll('[data-lc]').forEach(x=>x.oninput=()=>{T[x.dataset.lc]=x.value;applyTema(T)});
  $('#tmPgS').onclick=e=>{const b=e.target.closest('[data-pg]');if(b){T.pg=b.dataset.pg;sync()}};
  $('#tmE').onchange=e=>{T.estilo=e.target.value;sync()};$('#tmC1').oninput=e=>{T.c1=e.target.value;applyTema(T)};$('#tmC2').oninput=e=>{T.c2=e.target.value;applyTema(T)};$('#tmH').onchange=e=>{T.cerros=e.target.checked;applyTema(T)};
  f.querySelectorAll('.swatches button').forEach(b=>b.onclick=()=>{const[,a,c2]=TEMAS[+b.dataset.i];T.c1=a;T.c2=c2;if(T.estilo!=='solido')T.estilo='degradado';sync()});
  $('#tmF').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;$('#tmFm').textContent='Subiendo foto…';const u=await up(await shrink(fl,1600));if(u){T.img=u;sync()}else $('#tmFm').textContent=''};
  let saved=false;tmOpen=true;$('#ed').addEventListener('close',()=>{tmOpen=false;if(!saved)applyTema((S.config||{}).tema)},{once:true});
  $('#edX').onclick=()=>$('#ed').close();
- f.onsubmit=async e=>{e.preventDefault();const out={estilo:T.estilo||'',c1:okCol(T.c1)?T.c1:'',c2:okCol(T.c2)?T.c2:'',cerros:T.cerros!==false,img:T.estilo==='imagen'&&T.img?T.img:'',tb:okCol(T.tb)?T.tb:'',pg:okCol(T.pg)?T.pg:''};
+ f.onsubmit=async e=>{e.preventDefault();const out={estilo:T.estilo||'',c1:okCol(T.c1)?T.c1:'',c2:okCol(T.c2)?T.c2:'',cerros:T.cerros!==false,img:T.estilo==='imagen'&&T.img?T.img:'',tb:okCol(T.tb)?T.tb:'',pg:okCol(T.pg)?T.pg:''};LETRAS.forEach(([k])=>out[k]=okCol(T[k])?T[k]:'');
   if(T.estilo==='imagen'&&!out.img){toast('Elige una foto primero.');return}
   if(await act(()=>db.doc('club/config').update({tema:out}))){saved=true;$('#ed').close();toast('Fondo guardado.')}};
  sync();$('#ed').showModal()}
@@ -592,24 +600,25 @@ function renderSes(mark){const c=st.rqClase,ss=S.sesiones.filter(s=>s.clase===c)
  const it=tarjeta(c);const card=(s,big)=>{const items=(s.items||[]).map(id=>it.find(i=>i.id===id)).filter(Boolean);const g=[];items.forEach(i=>{let x=g.find(y=>y.s===i.s);if(!x){x={s:i.s,a:[]};g.push(x)}x.a.push(i)});
   return `<div class="${big?'ses top':'ses'}"><div class="price"><h3>${big?'Lo trabajado el ':''}${h(fD(s.fecha,{weekday:'long',day:'numeric',month:'long'}))}</h3>${s.autor?`<span class="tag">${h(s.autor)}</span>`:''}</div>
   ${g.length?`<div class="sesreq">${g.map(x=>`<p><b>${h(x.s)}:</b> ${x.a.map(i=>h(i.t)).join('; ')}</p>`).join('')}</div>`:''}
-  ${s.actividad?`<p><b>Actividad:</b> ${h(s.actividad)}</p>`:''}${s.tarea||s.comentario||(s.adj||[]).length?`<div class="tarea">${s.tarea?`<p><b>Tarea para la casa:</b> ${h(s.tarea)}</p>`:''}${s.comentario?`<p><b>Indicaciones del instructor:</b> ${h(s.comentario)}</p>`:''}${(s.adj||[]).filter(a=>okUrl(a.url)).length?`<p class="note" style="margin:6px 0 4px">Toca para descargar:</p><div class="acts">${s.adj.filter(a=>okUrl(a.url)).map(a=>dlA(a.url,a.n)).join('')}</div>`:''}</div>`:''}
+  ${s.actividad?`<p><b>Actividad:</b> ${h(s.actividad)}</p>`:''}${s.tarea||s.comentario||(s.adj||[]).length||(s.tareaItems||[]).length?`<div class="tarea"><p><b>Tarea para la casa${s.tarea?':':''}</b> ${h(s.tarea||'')}</p>${(s.tareaItems||[]).length?`<ul class="tkl">${s.tareaItems.map(id=>it.find(i=>i.id===id)).filter(Boolean).map(i=>`<li><b>${h(i.s)}:</b> ${h(i.t)}</li>`).join('')}</ul>`:''}${s.comentario?`<p><b>Indicaciones del instructor:</b> ${h(s.comentario)}</p>`:''}${(s.adj||[]).filter(a=>okUrl(a.url)).length?`<p class="note" style="margin:6px 0 4px">Toca para descargar:</p><div class="acts">${s.adj.filter(a=>okUrl(a.url)).map(a=>dlA(a.url,a.n)).join('')}</div>`:''}</div>`:''}
   ${(s.fotos||[]).filter(okUrl).length?`<div class="photos">${s.fotos.filter(okUrl).map(u=>`<img src="${h(u)}" alt="">`).join('')}</div>`:''}
   ${mark?`<div class="acts"><button class="sm" data-act="sesedit" data-id="${h(s.id)}">Editar</button><label class="btn sm">Añadir foto<input type="file" accept="image/*" data-sesfoto="${h(s.id)}" hidden></label></div>`:''}</div>`};
  $('#rqSesT').innerHTML=`${pin(c)} Lo trabajado en ${h(c)}`;
  $('#rqSesNew').hidden=!mark;
  $('#rqSes').innerHTML=ss.length?card(ss[0],true)+(ss.length>1?`<details class="hist"><summary>Historial de ${h(c)} (${ss.length-1} ${ss.length-1===1?'domingo':'domingos'} anteriores)</summary>${ss.slice(1).map(s=>card(s,false)).join('')}</details>`:''):empty(`Aún no se publicó lo trabajado en ${c}. El instructor lo publica cada domingo.`)}
-function openSes(id){const c=st.rqClase,s=S.sesiones.find(x=>x.id===id)||{fecha:domingo(),items:[]};const it=tarjeta(c);const secs=[];it.forEach(i=>{let g=secs.find(x=>x.s===i.s);if(!g){g={s:i.s,a:[]};secs.push(g)}g.a.push(i)});const f=$('#edf');
+function openSes(id){const c=st.rqClase||CLASES[0],s=S.sesiones.find(x=>x.id===id)||{fecha:domingo(),items:[]};const it=tarjeta(c);const secs=[];it.forEach(i=>{let g=secs.find(x=>x.s===i.s);if(!g){g={s:i.s,a:[]};secs.push(g)}g.a.push(i)});const f=$('#edf');
  f.innerHTML=`<h3>${id?'Editar':'Publicar'} lo trabajado: ${h(c)}</h3><label for="seF">Fecha<input type="date" id="seF" value="${h(s.fecha)}"></label>
  <fieldset class="sesck"><legend>Requisitos que se trabajaron</legend>${secs.map(g=>`<b>${h(g.s)}</b>${g.a.map(i=>`<label class="ck"><input type="checkbox" value="${h(i.id)}"${(s.items||[]).includes(i.id)?' checked':''}>${h(i.t)}</label>`).join('')}`).join('')}</fieldset>
  <label for="seA">Actividad que se hizo<textarea id="seA" style="min-height:70px">${h(s.actividad)}</textarea></label>
- <details class="sesx"${s.tarea||s.comentario||(s.adj||[]).length?' open':''}><summary>Tarea para la casa</summary>
+ <details class="sesx"${s.tarea||s.comentario||(s.adj||[]).length||(s.tareaItems||[]).length?' open':''}><summary>Tarea para la casa</summary>
+ <fieldset class="sesck tk"><legend>Requisitos de la tarea (toca la sección para ver sus opciones)</legend>${secs.map(g=>{const k=g.a.filter(i=>(s.tareaItems||[]).includes(i.id)).length;return `<details class="tks"${k?' open':''}><summary>${h(g.s)}${k?` <span class="tag ok">${k}</span>`:''}</summary>${g.a.map(i=>`<label class="ck"><input type="checkbox" data-tk="${h(i.id)}"${(s.tareaItems||[]).includes(i.id)?' checked':''}>${h(i.t)}</label>`).join('')}</details>`}).join('')}</fieldset>
  <label for="seT">Qué deben hacer en casa<textarea id="seT" style="min-height:70px">${h(s.tarea)}</textarea></label><label for="seC">Comentario o indicaciones del instructor para la tarea<textarea id="seC" style="min-height:70px">${h(s.comentario)}</textarea></label>
  ${(s.adj||[]).length?`<fieldset><legend>Archivos de la tarea (desmarca para quitar)</legend>${s.adj.map((a,j)=>`<label class="ck"><input type="checkbox" data-sj="${j}" checked>${h(a.n)}</label>`).join('')}</fieldset>`:''}
  <label for="seFl">Añadir fotos o archivos para que los descarguen<input id="seFl" type="file" multiple></label><p class="note" id="seFm"></p></details>
  <div class="acts" style="justify-content:space-between"><span>${id?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Publicar</button></span></div>`;
  $('#edX').onclick=()=>$('#ed').close();
  const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('sesiones/'+id).delete())){$('#ed').close();toast('Eliminado')}};
- f.onsubmit=async e=>{e.preventDefault();const l=myLider();const d={clase:c,fecha:$('#seF').value,items:[...f.querySelectorAll('.sesck input:checked')].map(i=>i.value),actividad:$('#seA').value.trim(),tarea:$('#seT').value.trim(),comentario:$('#seC').value.trim(),autor:s.autor||(l?short(l.nombre):admin?'Dirección':''),per:P};
+ f.onsubmit=async e=>{e.preventDefault();const l=myLider();const d={clase:c,fecha:$('#seF').value,items:[...f.querySelectorAll('.sesck:not(.tk) input:checked')].map(i=>i.value),tareaItems:[...f.querySelectorAll('[data-tk]:checked')].map(i=>i.dataset.tk),actividad:$('#seA').value.trim(),tarea:$('#seT').value.trim(),comentario:$('#seC').value.trim(),autor:s.autor||(l?short(l.nombre):admin?'Dirección':''),per:P};
   const keep=new Set([...f.querySelectorAll('[data-sj]:checked')].map(x=>+x.dataset.sj));d.adj=(s.adj||[]).filter((a,j)=>keep.has(j));
   const sb=f.querySelector('[type=submit]');sb.disabled=true;
   for(const fl of [...$('#seFl').files]){$('#seFm').textContent='Subiendo '+fl.name+'…';const url=await up(/^image\//.test(fl.type)?await shrink(fl,1400):fl);if(url)d.adj.push({n:fl.name,url})}

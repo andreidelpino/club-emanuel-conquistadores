@@ -304,6 +304,11 @@ body:not(.admin):not(.p-sec):not(.p-tes) .dirz{display:none!important}
 .mitb select{min-width:110px;min-height:38px;padding:4px 8px}.mic{display:flex;gap:6px;align-items:center}
 details.sesx{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}details.sesx>summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center}details.sesx>summary::-webkit-details-marker{display:none}details.sesx>summary::after{content:"\25B8";transition:transform .2s;font-size:20px}details.sesx[open]>summary::after{transform:rotate(90deg)}
 .tarea{background:var(--tint);border-radius:12px;padding:10px 14px;margin:8px 0}
+/* Requisitos: recuadros siempre claros con letra oscura (también en modo oscuro del celular) */
+#v-requisitos .panel,#v-requisitos .ses{color-scheme:light;color:var(--ink)}#edf .sesck,#edf .sesck legend,#edf .sesck .ck{color:var(--ink)}#v-requisitos .panel{background:var(--card)}#v-requisitos .panel.tinted{background:var(--tint)}
+.ses .tarea{color:#14211b}.tkl{margin:6px 0 0;padding-left:18px}.tkl li{margin:2px 0}
+details.tks{border-top:1px solid var(--line);padding:6px 0}details.tks>summary{cursor:pointer;font-weight:800;color:var(--pine2)}details.tks .ck{margin-left:8px}
+.cols.lt{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 60px;gap:10px;margin:4px 0}#edf [hidden]{display:none!important}#edf .swatches{flex-wrap:wrap}.cols.lt input[type=color]{width:56px;min-height:36px;padding:2px}
 body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 .top .hills{transition:opacity .2s}.top.nohills .hills{display:none}
 .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px}
@@ -606,6 +611,6 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208g"></script><script src="backend.js?v=20261208g"></script><script src="app.js?v=20261208g"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208h"></script><script src="backend.js?v=20261208h"></script><script src="app.js?v=20261208h"></script>
 </body>
 </html>
