@@ -1,0 +1,6 @@
+# Datos privados: nunca subir contraseñas ni documentos con datos de los conquistadores
+*.docx
+*.doc
+*.xlsx
+*.pdf
+_prueba/

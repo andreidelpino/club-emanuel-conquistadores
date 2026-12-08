@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Club Emanuel Conquistadores</title>
+<meta name="claude:search" content="Plataforma de un Club de Conquistadores con periodos por año: banca de billetes de pioneros, tienda y subasta, actividades e investidura, requisitos de las tarjetas de clase, especialidades por unidad, elecciones, archivos, preguntas e informes. Los líderes entran con su cuenta: instructores marcan requisitos y el director edita todo. Diseño de campamento en verde pino, como un portal de club juvenil.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday youth club: warm, outdoorsy, clear for kids and parents
+   IDEA a Pathfinder field kit: camp banknotes, trail log, class card with checks
+   PICTURE the member's wallet: a fan of pioneros banknotes on pine felt
+   COLOUR white ground, pine green fields, emblem red accent, club yellow for money
+   TYPE Barlow Condensed 700 + Nunito Sans
+   LAYOUT pine band with logo, period and tabs; wallet left, upcoming right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#14211b,#e6eee8);--mut:light-dark(#56665e,#9db0a5);--pine:light-dark(#1f4d3a,#173a2c);--pine2:light-dark(#2b6a50,#245a43);--tint:light-dark(#eef4f0,#15241c);--line:light-dark(#d6e1da,#29392f);--red:light-dark(#c8102e,#ff5d70);--gold:light-dark(#b98a12,#f2d13c);--ok:light-dark(#237a45,#5fd08a);--card:light-dark(#ffffff,#122019)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4vw,42px)}h3{font-size:24px}h4{font-size:19px;margin:18px 0 8px;color:var(--pine2)}
+a{color:inherit}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--pine);color:#fff;padding-bottom:0;position:relative;overflow:hidden}
+.top .wrap{position:relative;z-index:1}
+.brand{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand img{height:72px;width:auto;flex:none;filter:drop-shadow(0 3px 6px #0006)}
+.brand h1{font-size:clamp(34px,5vw,52px)}
+.brand p{margin:2px 0 0;opacity:.85;font-size:15px}
+.who{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.who label{display:flex;gap:6px;align-items:center;font-weight:700}
+.who select,.who button{background:#ffffff1f;color:#fff;border:1px solid #ffffff55;max-width:230px;width:auto}
+.who select option,.who select optgroup{color:#14211b;background:#fff}
+.who .role{background:#f2d13c;color:#14211b;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.hills{position:absolute;left:0;right:0;bottom:0;height:120px;width:100%;opacity:.5}
+.tabs{display:flex;gap:2px;margin-top:22px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;text-decoration:none;color:#ffffffd0;padding:12px 14px;border-radius:12px 12px 0 0;font-weight:700;font-size:15px}
+.tabs a:hover{color:#fff;background:#ffffff14}
+.tabs a.on{background:var(--bg);color:var(--ink)}
+.view{display:none}.view.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.tinted{background:var(--tint);border-color:transparent}
+.head{display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.head p{margin:4px 0 0;color:var(--mut)}
+.mt{margin-top:24px}
+.wallet{background:radial-gradient(120% 90% at 30% 10%,var(--pine2),var(--pine));color:#fff;border-radius:22px;padding:24px;display:grid;grid-template-rows:auto 1fr auto;min-height:420px;position:relative;overflow:hidden}
+.wallet .nm{font-family:"Barlow Condensed";font-size:28px;font-weight:700}
+.wallet .meta{opacity:.8;font-size:14px}
+.bal{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bal b{font-family:"Barlow Condensed";font-size:clamp(64px,9vw,96px);line-height:.9;color:#f2d13c}
+.bal span{font-weight:700;opacity:.9}
+.fan{position:relative;height:200px;margin:8px 0}
+.fan .bill{position:absolute;left:50%;bottom:10px;width:min(230px,62%);transform-origin:50% 260%;filter:drop-shadow(0 6px 8px #0005)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;font-weight:700;background:var(--tint);white-space:nowrap}
+.chip.t{padding:3px 10px}
+.chip button{min-height:0;padding:0 4px;border:0;background:none;font-size:14px;color:var(--mut)}
+.wallet .chip{background:#ffffff1c}
+.chip i{width:22px;height:14px;border-radius:3px;display:inline-block}
+.wmov{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.wmov li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #ffffff22}
+.dates{list-style:none;margin:0;padding:0}
+.dates li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.dates li:first-child{border-top:0}
+.dd{font-family:"Barlow Condensed";font-weight:700;text-align:center;background:var(--tint);border-radius:12px;padding:6px 0;line-height:1}
+.dd b{display:block;font-size:34px;color:var(--red)}
+.dd small{font-size:14px;color:var(--mut)}
+.dates strong{display:block;font-size:17px}
+.dates p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:14px;background:var(--tint);border-radius:7px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--pine2);border-radius:7px}
+.rows.gold .row:first-child .track i{background:var(--gold)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;text-align:right}
+.ideal{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.ideal div{border-left:3px solid var(--red);padding:2px 0 2px 14px}
+.ideal b{font-family:"Barlow Condensed";font-size:20px;display:block}
+.ideal p{margin:2px 0 0;font-size:15px}
+.aviso{background:color-mix(in srgb,var(--gold) 22%,var(--bg));border-radius:14px;padding:14px 18px;font-weight:600;margin-bottom:20px;white-space:pre-wrap}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--pine2)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--pine);color:#fff;border-color:var(--pine)}
+.pri:hover{background:var(--pine2)}
+.dan{color:var(--red)}
+.sm{min-height:36px;padding:4px 12px;font-size:14px}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}
+label{font-weight:700;font-size:14px;display:grid;gap:4px}
+.form{display:grid;gap:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;align-items:end}
+.billbtns{display:flex;flex-wrap:wrap;gap:8px}
+.billbtns button{padding:4px;border:0;background:none;min-height:0}
+.billbtns svg{width:96px;height:46px;display:block;filter:drop-shadow(0 2px 3px #0003)}
+.amt{font-family:"Barlow Condensed";font-size:56px;font-weight:700;line-height:1}
+.amt.neg{color:var(--red)}.amt.pos{color:var(--ok)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--pine);color:#fff}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+.plus{color:var(--ok)}.minus{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.item{border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start;background:var(--card)}
+.item .ic{height:120px;border-radius:12px;background:var(--tint);display:grid;place-items:center;overflow:hidden}
+.item .ic img{width:100%;height:100%;object-fit:cover}
+.item h3{font-size:22px}
+.item p{margin:0;color:var(--mut);font-size:14px;white-space:pre-wrap}
+.price{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.price b{font-family:"Barlow Condensed";font-size:28px;color:var(--gold)}
+.tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--mut);white-space:nowrap}
+.tag.p{background:color-mix(in srgb,var(--gold) 25%,var(--bg));color:var(--ink)}
+.tag.ok{background:color-mix(in srgb,var(--ok) 20%,var(--bg));color:var(--ink)}
+.tag.no{background:color-mix(in srgb,var(--red) 18%,var(--bg));color:var(--ink)}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.pills button{flex:none;border-radius:999px}
+.pills button.on{background:var(--pine);color:#fff;border-color:var(--pine)}
+.req{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.req li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--tint)}
+.req input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--pine2);margin-top:2px}
+.req li.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.req label{font-weight:600;font-size:15px;display:block;flex:1}
+.ring{width:120px;height:120px;flex:none}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.q summary{cursor:pointer;font-weight:700;list-style:none;display:flex;gap:10px;justify-content:space-between}
+.q summary::-webkit-details-marker{display:none}
+.q .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap}
+.list{display:grid;gap:10px}
+.file{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.file.n{grid-template-columns:minmax(0,1fr) auto}
+.file svg{width:44px;height:44px}
+.file strong{display:block;overflow-wrap:anywhere}
+.file small{color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.empty{color:var(--mut);padding:18px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:20px}
+.stats div{background:var(--tint);border-radius:14px;padding:14px}
+.stats b{font-family:"Barlow Condensed";font-size:40px;line-height:1;display:block}
+.stats span{font-size:14px;color:var(--mut)}
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.photos img{height:110px;border-radius:10px;scroll-snap-align:start;flex:none}
+.note{font-size:14px;color:var(--mut)}
+.status{display:none;margin-bottom:16px}
+.status.on{display:block}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;background:var(--pine);color:#fff;border-radius:22px;padding:clamp(20px,3vw,36px)}
+.hero img{height:180px;width:auto;filter:drop-shadow(0 6px 10px #0006)}
+.hero p{white-space:pre-wrap;margin:8px 0 0;opacity:.92}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0}
+.kv dt{font-weight:800;color:var(--mut)}
+.kv dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.ppl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ppl li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 12px;background:var(--tint);border-radius:10px}
+.vote{display:grid;gap:8px}
+.vote button{justify-content:space-between;text-align:left;width:100%}
+.vote button.on{background:var(--pine);color:#fff;border-color:var(--pine)}
+.unit{border-radius:20px;padding:22px;background:var(--tint)}
+.big{font-family:"Barlow Condensed";font-size:48px;font-weight:700;line-height:1}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--pine2);color:#fff;font-weight:800;font-size:14px;line-height:1}
+.av.s{width:26px;height:26px;font-size:11px}
+.av.l{width:96px;height:96px;font-size:30px;border:3px solid var(--card);box-shadow:0 0 0 2px var(--pine2)}
+.pos{font-family:"Barlow Condensed";color:var(--gold);margin-right:4px}
+.who2{display:flex!important;gap:6px;align-items:center;overflow:hidden;white-space:nowrap}
+.row:has(.who2){grid-template-columns:14em minmax(0,1fr) auto}
+@media(max-width:600px){.row:has(.who2){grid-template-columns:10.5em minmax(0,1fr) auto}}
+.ur summary{list-style:none;cursor:pointer;border-radius:10px;padding:4px 2px}
+.ur summary::-webkit-details-marker{display:none}
+.ur summary:hover{background:var(--tint)}
+.ur[open] summary{background:var(--tint)}
+.urm{list-style:none;margin:6px 0 10px;padding:0 0 0 8px;display:grid;gap:4px;font-size:14px}
+.urm li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.urm li>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.mem{display:grid;justify-items:center;gap:6px;text-align:center;padding:18px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);align-content:start}
+.mem b{font-size:15px;line-height:1.25}
+.cl{border-top:6px solid var(--cc)}
+.cl h3{color:var(--cc)}
+.clm{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.clm li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.tsgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.qr{position:sticky;top:16px;display:grid;gap:10px;text-align:center;border-top:6px solid #742284}
+.qr img{width:100%;height:auto;border-radius:12px;background:#fff}
+.paga{background:#00c6b6;color:#fff;font-weight:800;border-radius:999px;padding:6px 12px;justify-self:center}
+.qrwho{display:grid;gap:2px}
+.qrwho b{font-family:"Barlow Condensed";font-size:22px}
+.cuotas{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left}
+.cuotas li{display:flex;gap:8px;align-items:start;justify-content:space-between;padding:8px 10px;background:var(--tint);border-radius:10px;flex-wrap:wrap}
+.cuotas p{margin:2px 0 0}
+.qr h4{margin:8px 0 0;text-align:left}
+@media(max-width:860px){.tsgrid{grid-template-columns:minmax(0,1fr)}.qr{position:static;order:-1;max-width:420px;justify-self:center;width:100%}}
+body:not(.admin) .adm{display:none!important}
+body:not(.admin):not(.p-tes) .tes{display:none!important}
+body:not(.admin):not(.p-sec) .sec{display:none!important}
+body:not(.admin):not(.p-cb) .cbo{display:none!important}
+.pin{display:inline-block;width:18px;height:18px;flex:none;background:var(--cc);-webkit-mask:url(img/pin.png) center/contain no-repeat;mask:url(img/pin.png) center/contain no-repeat;vertical-align:-3px;margin-right:4px}
+.tag .pin{width:14px;height:14px;background:currentColor;margin-right:3px}
+.pills button.on .pin{background:#fff}
+.ulg{width:120px;height:120px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px #0003)}
+.ulg.s{width:28px;height:28px;filter:none}
+.ulhead{display:flex;gap:16px;align-items:center;margin-bottom:8px}
+.cu{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;white-space:nowrap;margin-left:4px}
+.mem label select{min-height:36px;padding:4px 8px;font-size:14px}
+.podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:16px;align-items:end;max-width:900px;margin:10px auto 0}
+.pd{display:grid;justify-items:center;text-align:center;gap:4px}
+.pd b{font-size:17px;line-height:1.2}
+.pdp{position:relative}
+.av.xl{width:110px;height:110px;font-size:36px;border:4px solid var(--card);box-shadow:0 0 0 3px var(--gold)}
+.p1 .av.xl{width:170px;height:170px;font-size:56px}
+.p2 .av.xl{box-shadow:0 0 0 3px #a9b4bd}.p3 .av.xl{box-shadow:0 0 0 3px #c07a3c}
+.medal{position:absolute;right:0;bottom:0;background:var(--gold);color:#2a2100;font-family:"Barlow Condensed";font-weight:700;font-size:22px;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;border:3px solid var(--card)}
+.p2 .medal{background:#a9b4bd}.p3 .medal{background:#c07a3c;color:#fff}
+.pdn{font-family:"Barlow Condensed";font-size:30px;color:var(--gold)}.pdn small{font-size:14px;color:var(--mut)}
+.p1 .pdn{font-size:40px}
+.blk{width:100%;background:var(--pine);color:#fff;font-family:"Barlow Condensed";font-weight:700;font-size:44px;border-radius:14px 14px 0 0;display:grid;place-items:center;margin-top:6px}
+.p1 .blk{height:150px;background:linear-gradient(var(--gold),#a77c0c);color:#2a2100;font-size:64px}.p2 .blk{height:105px}.p3 .blk{height:75px}
+.vbars{display:flex;gap:14px;align-items:end;height:230px;padding-top:10px}
+.vb{flex:1;display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;gap:4px;height:100%;min-width:0}
+.vb i{width:min(64px,80%);align-self:end;background:var(--pine2);border-radius:8px 8px 0 0}
+.vb small{font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tilog{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--tint);border-radius:14px;padding:12px 16px;margin-bottom:16px}
+.req li{flex-wrap:wrap}
+.rqd{flex-basis:100%;margin-left:36px;font-size:14px}
+.rqd summary{cursor:pointer;color:var(--pine2);font-weight:700}
+.rqd p{margin:6px 0}
+.rqimg{max-width:min(100%,360px);border-radius:10px;display:block;margin:6px 0}
+.rqd .btn svg{width:18px;height:18px}
+.cms{display:grid;gap:6px;margin:8px 0}
+.cm{background:var(--card);border-radius:10px;padding:6px 10px}
+.cm p{margin:2px 0 0}
+.cmf{display:flex;gap:6px}
+.cmf input{min-height:36px;padding:6px 10px;font-size:14px}
+.sesp{border-top:6px solid var(--pine2)}
+.ses{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;display:grid;gap:6px}
+.ses.top{border:0;background:var(--tint);padding:18px}
+.ses p{margin:0}
+.ses .tarea{background:color-mix(in srgb,var(--gold) 22%,var(--bg));border-radius:10px;padding:8px 12px}
+.sesreq p{margin:0 0 4px}
+.hist summary{cursor:pointer;font-weight:700;margin-top:12px;color:var(--pine2)}
+.ck{display:flex!important;gap:8px;align-items:center;font-weight:600;font-size:14px}
+.ck input{width:20px;height:20px;min-height:0;flex:none}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+fieldset legend{font-weight:800;padding:0 6px;display:flex;align-items:center}
+.sesck{grid-template-columns:1fr}
+.sesck b{margin-top:6px;color:var(--pine2)}
+.selbox{display:grid;gap:10px;margin-top:12px}
+.perms{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.perms select{min-height:34px;padding:2px 8px;font-size:14px}
+code{font-size:15px;background:var(--tint);padding:1px 6px;border-radius:6px}
+.eslg{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none}
+.esdot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.escnt{font-family:"Barlow Condensed";font-weight:700;font-size:20px;background:var(--pine);color:#fff;border-radius:999px;min-width:32px;text-align:center;padding:0 8px;flex:none}
+.item.imp{border:2px solid var(--red)}
+.pa summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--pine2)}
+.pa p{font-size:14px;margin:4px 0 0}
+.vote button.okk{background:color-mix(in srgb,var(--ok) 25%,var(--bg));border-color:var(--ok);opacity:1}
+.vote button.bad{background:color-mix(in srgb,var(--red) 20%,var(--bg));border-color:var(--red);opacity:1}
+.qday{border-top:6px solid var(--gold)}
+.qd h3{font-size:20px}
+.astb td input[type=checkbox]{width:22px;height:22px;min-height:0}
+.astb select{min-height:36px;padding:4px 8px}
+.cbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cbk{grid-template-columns:1fr;border-top:4px solid var(--cc)}
+.cbr{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px;align-items:center}
+.cbr input[type=number]{min-height:34px;padding:2px 8px;font-size:14px}
+.cbt{font-size:14px;margin-top:8px}.cbt td,.cbt th{padding:5px 4px}
+@media(max-width:600px){.podium{gap:6px}.av.xl{width:72px;height:72px;font-size:24px}.p1 .av.xl{width:104px;height:104px;font-size:34px}.medal{width:30px;height:30px;font-size:16px}.pd b{font-size:14px}.pdn{font-size:22px}.p1 .pdn{font-size:28px}.p1 .blk{height:110px}.p2 .blk{height:76px}.p3 .blk{height:54px}.rqd{margin-left:0}.vbars{gap:6px}.ulg{width:84px;height:84px}}
+body:not(.admin):not(.inst) .ins{display:none!important}
+body.admin .noadm{display:none!important}
+dialog{border:0;border-radius:20px;padding:0;width:min(580px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0b1a1299}
+dialog form,dialog>div{padding:22px;display:grid;gap:12px;max-height:86vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:9}
+#toast.on{opacity:1}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.who{margin-left:0;width:100%}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:700;text-align:left}.stack td:empty{display:none}.row{grid-template-columns:6.5em minmax(0,1fr) auto}.wallet{min-height:0}.fan{height:170px}.hero{grid-template-columns:minmax(0,1fr)}.hero img{height:120px}.brand img{height:56px}}
+@media(prefers-reduced-motion:no-preference){.fan .bill{transition:transform .5s cubic-bezier(.2,.8,.2,1.2)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.tHead&&t.tHead.rows[0].cells[i])?t.tHead.rows[0].cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+  <svg class="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70l120-40 110 50 150-60 140 55 120-35 160 50 130-45 140 40 130-30V120Z" fill="#ffffff12"/><path d="M0 120V95l90-20 140 25 160-35 120 30 170-25 150 20 130-15 240 25V120Z" fill="#ffffff10"/></svg>
+  <div class="wrap">
+    <div class="brand">
+      <img src="logo.png" alt="Logo del Club Emanuel">
+      <div><h1 id="clubName">Club Emanuel</h1><p id="clubSub">Club de Conquistadores</p></div>
+      <div class="who">
+        <label for="per">Periodo<select id="per"></select></label>
+        <label for="yo">Soy<select id="yo"><option value="">Elige tu nombre</option></select></label>
+        <button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="accBtn">Acceso</button>
+        <span class="role" id="roleTag" hidden></span>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#inicio">Inicio</a><a href="#club">Tu club</a><a href="#ranking">Ranking</a><a href="#unidad">Tu unidad</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#actividades">Actividades</a><a href="#asistencia">Asistencia</a><a href="#requisitos">Requisitos</a><a href="#clasebiblica">Clase bíblica</a><a href="#especialidades">Especialidades</a><a href="#elecciones">Elecciones</a><a href="#tesoreria">Tesorería</a><a href="#archivos">Archivos</a><a href="#preguntas">Preguntas</a><a href="#informes">Informes</a><a href="#ajustes" class="adm">Ajustes</a>
+    </nav>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+  <div id="status" class="status aviso"></div>
+
+  <section class="view" id="v-inicio">
+    <div id="aviso" class="aviso" hidden></div>
+    <div class="grid2">
+      <div class="wallet" id="wallet"></div>
+      <div class="panel">
+        <div class="head"><h2>Lo que viene</h2><a class="btn sm" href="#actividades">Ver todo</a></div>
+        <ul class="dates" id="proxList"></ul>
+      </div>
+    </div>
+    <div class="grid2 mt">
+      <div class="panel"><div class="head"><div><h2>Ranking de unidades</h2><p>Pioneros por unidad en el periodo</p></div></div><div class="rows gold" id="unitRows"></div></div>
+      <div class="panel"><div class="head"><div><h2>Los que más tienen</h2><p>Top 10 de conquistadores</p></div><a class="btn sm" href="#banca">Banca</a></div><div class="rows gold" id="topRows"></div></div>
+    </div>
+    <div class="panel tinted mt"><div class="head"><h2>Nuestros ideales</h2></div>
+      <div class="ideal">
+        <div><b>Voto</b><p>Por la gracia de Dios, seré puro, bondadoso y leal. Guardaré la Ley del Conquistador, seré siervo de Dios y amigo de la humanidad.</p></div>
+        <div><b>Ley</b><p>Observar la devoción matutina, cumplir fielmente la parte que me corresponde, cuidar mi cuerpo, tener una conducta digna, ser cortés y obediente, andar con reverencia en la casa de Dios, tener siempre un canto en el corazón, ir a donde Dios me mande.</p></div>
+        <div><b>Lema</b><p>El amor de Cristo me motiva.</p></div>
+        <div><b>Blanco</b><p>El mensaje del advenimiento a todo el mundo en mi generación.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-club">
+    <div class="hero"><img src="logo.png" alt=""><div><h2 id="clName">Club Emanuel</h2><p id="clAbout"></p><button class="adm sm" data-act="edit" data-col="config" data-id="config" style="margin-top:12px">Editar información</button></div></div>
+    <div class="grid2 mt" style="align-items:start">
+      <div class="panel"><div class="head"><h2>Dónde encontrarnos</h2></div><dl class="kv" id="clDonde"></dl></div>
+      <div class="panel"><div class="head"><div><h2>Directiva y líderes</h2><p>Consejeros, instructores y directiva del periodo</p></div><button class="adm sm pri" data-act="new" data-col="lideres">Añadir líder</button></div><div id="clLid"></div></div>
+    </div>
+    <div class="head mt"><div><h2>Conquistadores por clase</h2><p>Quién está en cada clase en el periodo elegido.</p></div></div>
+    <div class="grid3" id="clClases"></div>
+    <div class="head mt"><h2>Sobre el club</h2><button class="adm pri" data-act="new" data-col="info">Nueva sección</button></div>
+    <div class="cards" id="clInfo"></div>
+  </section>
+
+  <section class="view" id="v-ranking">
+    <div class="head"><div><h2>Ranking del club</h2><p>Los conquistadores con más pioneros en el periodo elegido.</p></div><a class="btn sm" href="#banca">Ver la banca</a></div>
+    <div class="podium" id="rkPod"></div>
+    <div class="grid2 mt" style="align-items:start">
+      <div class="panel"><h3>Todos los demás</h3><div class="rows" id="rkList" style="margin-top:12px"></div></div>
+      <div class="rkside">
+        <div class="panel"><h3>Ranking de unidades</h3><div class="rows gold" id="rkUni" style="margin-top:12px"></div></div>
+        <div class="panel mt"><h3>Más especialidades</h3><div class="rows gold" id="rkEsp" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-unidad">
+    <div class="pills" id="unPills"></div>
+    <div class="grid2">
+      <div class="unit" id="unCard"></div>
+      <div class="panel"><div class="head"><h3>Ranking de la unidad</h3><span class="note" id="unPos"></span></div><div class="rows gold" id="unRows"></div></div>
+    </div>
+    <div class="head mt"><div><h2 id="unMemT">Integrantes</h2><p>Por nombre, con su foto y su clase.</p></div></div>
+    <div class="mems" id="unMems"></div>
+    <div class="head mt"><div><h2>Cargos de la unidad</h2><p>Capitán, secretario, tesorero, capellán y primeros auxilios. El director los asigna en cada integrante.</p></div></div>
+    <div class="cards" id="unCargos"></div>
+  </section>
+
+  <section class="view" id="v-banca">
+    <div class="head"><div><h2>Banca de pioneros</h2><p>Billetes de 5, 10, 20, 50 y 100 pioneros. Cada abono o cobro queda registrado.</p></div><button class="adm pri" data-act="new" data-col="miembros">Nuevo miembro</button></div>
+    <div class="grid2 adm" style="margin-bottom:24px">
+      <div class="panel">
+        <h3>Caja</h3>
+        <div class="form" style="margin-top:12px">
+          <label for="bkM">Para<select id="bkM"></select></label>
+          <div class="seg" role="group" aria-label="Tipo"><button type="button" id="bkAb" class="on">Abonar</button><button type="button" id="bkCo">Cobrar</button></div>
+          <div class="billbtns" id="bkBills"></div>
+          <div class="acts"><span class="amt pos" id="bkAmt">+0</span><button type="button" class="sm" id="bkClr">Limpiar</button></div>
+          <label for="bkMot">Motivo<input id="bkMot" list="motivos" placeholder="Puntualidad, Biblia, uniforme…"></label>
+          <datalist id="motivos"><option>Puntualidad</option><option>Asistencia</option><option>Biblia</option><option>Gorro</option><option>Uniformidad</option><option>Tareas</option><option>Juego</option><option>Unidad completa</option><option>Invitó a un amigo</option><option>Lectura bíblica</option><option>Descuento</option><option>Compra en tienda</option></datalist>
+          <button type="button" class="pri" id="bkGo">Registrar</button>
+        </div>
+      </div>
+      <div class="panel"><h3>Pedidos de la tienda</h3><div class="list" id="pedAdm" style="margin-top:12px"></div></div>
+    </div>
+    <div class="panel noadm" style="margin-bottom:24px" id="misPed"></div>
+    <div class="panel" style="margin-bottom:24px"><div class="head"><div><h3>Los que más pioneros consiguieron este mes</h3><p id="bkMes"></p></div></div><div class="vbars" id="bkChart"></div></div>
+    <div class="head"><h3>Billeteras</h3><div class="acts" style="flex:1;justify-content:flex-end"><input id="bkQ" placeholder="Buscar nombre" style="max-width:220px"><select id="bkU" style="max-width:180px"></select></div></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>Unidad</th><th>Clase</th><th class="r">Saldo</th><th>Billetes</th><th class="adm"></th></tr></thead><tbody id="bkTb"></tbody></table></div>
+    <h3 style="margin:28px 0 10px">Movimientos del periodo</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Nombre</th><th>Motivo</th><th class="r">Pioneros</th><th class="adm"></th></tr></thead><tbody id="movTb"></tbody></table></div>
+  </section>
+
+  <section class="view" id="v-tienda">
+    <div class="head"><div><h2 id="tiTitle">Tienda del club</h2><p id="tiSub">Pide con tus pioneros. El director aprueba y descuenta de tu billetera.</p></div><div class="acts"><div class="seg"><button type="button" id="tiModeT" class="on">Tienda</button><button type="button" id="tiModeS">Subasta</button></div><button class="adm pri" id="tiNew">Nuevo artículo</button></div></div>
+    <div class="tilog" id="tiLog"></div>
+    <div id="tiShop"><div class="pills" id="tiCats"></div><div class="cards" id="tiList"></div></div>
+    <div id="tiAuc" hidden><div class="cards" id="suList"></div></div>
+  </section>
+
+  <section class="view" id="v-actividades">
+    <div class="head"><div><h2>Actividades</h2><p>Salidas, reuniones y eventos del periodo.</p></div><button class="adm pri" data-act="new" data-col="eventos">Nueva actividad</button></div>
+    <h3 style="margin-bottom:12px">Próximas</h3><div class="cards" id="evProx"></div>
+    <h3 style="margin:30px 0 12px">Realizadas</h3><div class="cards" id="evPast"></div>
+    <div class="head" style="margin-top:36px"><div><h2>Investidura</h2><p>Quiénes se invisten este periodo, por clase.</p></div><button class="adm pri" data-act="new" data-col="investidura">Añadir a la investidura</button></div>
+    <div class="grid3" id="invList"></div>
+    <div class="panel tinted adm mt" id="invSug"></div>
+    <input type="file" id="evFile" accept="image/*" hidden>
+  </section>
+
+  <section class="view" id="v-asistencia">
+    <div class="head"><div><h2>Asistencia de los domingos</h2><p>Por unidad. Los pioneros se suman solos a la banca de cada conquistador.</p></div></div>
+    <div class="panel sec" id="asEd" style="margin-bottom:24px">
+      <div class="cols"><label for="asF">Fecha<input type="date" id="asF"></label><label for="asU">Unidad<select id="asU"></select></label><button type="button" id="asMark">Marcar a todos como temprano</button></div>
+      <p class="note" id="asVals" style="margin:10px 0"></p>
+      <div class="scroll"><table class="stack astb"><thead><tr><th>Conquistador</th><th>Llegó</th><th>Biblia</th><th>Polo</th><th>Cuadernillo</th><th>Invitó amigo</th><th class="r">Pioneros</th></tr></thead><tbody id="asTb"></tbody></table></div>
+      <div class="acts" style="margin-top:12px;justify-content:space-between"><label class="ck"><input type="checkbox" id="asUC">Unidad completa <span class="note" id="asAll"></span></label><span class="acts"><span class="note" id="asTot"></span><button type="button" class="dan sm" id="asDel" hidden>Borrar este día</button><button type="button" class="pri" id="asGo">Guardar asistencia</button></span></div>
+    </div>
+    <div class="grid2" style="align-items:start">
+      <div><div class="head"><h3>Historial</h3></div><div class="pills" id="asHP"></div><div class="list" id="asHist"></div></div>
+      <div class="panel tinted"><h3>Los más puntuales</h3><p class="note">Domingos asistidos en el periodo.</p><ol class="ppl" id="asTop" style="margin-top:10px"></ol></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-requisitos">
+    <div class="head"><div><h2>Requisitos de clase</h2><p>Tarjetas oficiales de la División Sudamericana. Los instructores marcan el avance.</p></div><button class="ins pri" id="rqAdd">Nuevo requisito</button></div>
+    <div class="pills" id="rqClases"></div>
+    <div class="panel sesp" style="margin-bottom:24px"><div class="head"><div><h2 id="rqSesT">Lo trabajado</h2><p>Lo que se trabajó cada domingo, la actividad y la tarea para la casa. Se ve siempre el último; los anteriores quedan en el historial.</p></div><button class="pri" id="rqSesNew" hidden>Publicar lo trabajado</button></div><div id="rqSes"></div></div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="head"><div class="acts" style="gap:16px"><svg class="ring" id="rqRing" viewBox="0 0 120 120"></svg><div><h3 id="rqWho">Elige a un conquistador</h3><p id="rqTxt" class="note"></p></div></div></div>
+        <label class="ins" for="rqM" style="margin-bottom:12px">Revisando a<select id="rqM"></select></label>
+        <div id="rqList"></div>
+      </div>
+      <div class="panel tinted"><h3>Avance de la clase</h3><div class="rows" id="rqProg" style="margin-top:14px"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-clasebiblica">
+    <div class="head"><div><h2>Clase bíblica</h2><p>Los sábados. Tema, material, asistencia y pioneros. Todo queda guardado y suma a la banca.</p></div></div>
+    <div class="panel cbo" id="cbEd" style="margin-bottom:24px">
+      <div class="head" style="margin-bottom:8px"><h3 id="cbEdT">Nueva clase bíblica</h3><button type="button" class="sm" id="cbNew">Empezar otra</button></div>
+      <div class="cols"><label for="cbF">Fecha<input type="date" id="cbF"></label><label for="cbT">Tema<input id="cbT" placeholder="La creación"></label><label for="cbP">Pioneros por asistir<input type="number" id="cbP" min="0" step="5"></label></div>
+      <div class="cols" style="margin-top:12px"><label for="cbA">Lo que se va a trabajar<textarea id="cbA" style="min-height:80px"></textarea></label><label for="cbH">Lo que se hizo<textarea id="cbH" style="min-height:80px"></textarea></label></div>
+      <div class="acts" style="margin-top:10px"><label class="btn sm">Subir material (PDF, Word…)<input type="file" id="cbUpMat" multiple hidden></label><label class="btn sm">Subir fotos<input type="file" id="cbUpFoto" accept="image/*" multiple hidden></label><div class="chips" id="cbMat"></div></div>
+      <h4>Asistencia y pioneros extra</h4><div class="cbgrid" id="cbAs"></div>
+      <div class="acts" style="justify-content:flex-end;margin-top:12px"><button type="button" class="dan sm" id="cbDel" hidden>Borrar esta clase</button><button type="button" class="pri" id="cbGo">Guardar clase bíblica</button></div>
+    </div>
+    <h3 style="margin-bottom:12px">Clases realizadas</h3><div class="cards" id="cbList"></div>
+    <div class="head mt"><div><h2>Acumulado por clase</h2><p>Asistencias y pioneros de clase bíblica en el periodo. No se borra: va sumando.</p></div></div>
+    <div class="grid3" id="cbAcc"></div>
+  </section>
+
+  <section class="view" id="v-especialidades">
+    <div class="head"><div><h2>Especialidades conseguidas</h2><p>Por unidad y por conquistador, en el periodo elegido.</p></div><span class="big" id="esTot"></span></div>
+    <div class="panel ins" style="margin-bottom:20px"><h3>Registrar especialidad</h3>
+      <div class="cols" style="margin-top:12px"><label for="esPara">Para<select id="esPara"></select></label><label for="esM" id="esMWrap">Conquistador<select id="esM"></select></label><label for="esN">Especialidad<input id="esN" list="esDl" placeholder="Nudos y amarras"></label><label for="esA">Área<select id="esA"></select></label><label for="esF">Fecha<input type="date" id="esF"></label><button class="pri" id="esGo">Registrar</button></div>
+      <div id="esSelBox" class="selbox" hidden></div>
+      <datalist id="esDl"></datalist>
+    </div>
+    <div class="pills" id="esPills"></div>
+    <div class="pills" id="esKPills"></div>
+    <div class="grid3" id="esList"></div>
+    <details class="panel adm mt"><summary><b>Logos de las especialidades</b> <span class="note">Sube el parche de cada especialidad (foto o imagen)</span></summary><div class="list" id="esLogos" style="margin-top:12px"></div></details>
+  </section>
+
+  <section class="view" id="v-elecciones">
+    <div class="head"><div><h2>Elecciones</h2><p>Vota por el mejor líder, la mejor unidad y más. Cada cuenta vota una vez por elección.</p></div><button class="adm pri" data-act="new" data-col="elecciones">Nueva elección</button></div>
+    <div class="grid3" id="elList"></div>
+  </section>
+
+  <section class="view" id="v-tesoreria">
+    <div class="head"><div><h2>Tesorería</h2><p>Cuotas, pagos y fichas de inscripción del club.</p></div><div class="acts tes"><button class="sm" data-act="new" data-col="cuotas">Nueva cuota</button><button class="pri" data-act="new" data-col="pagos">Registrar pago</button></div></div>
+    <div class="tsgrid">
+      <div class="tsmain">
+        <div class="stats tes" id="tsStats"></div>
+        <div class="panel tes"><div class="head"><div><h3>¿Quién ya pagó?</h3><p>Marca el pago de cada conquistador por concepto.</p></div><select id="tsCu" style="max-width:300px"></select></div><div id="tsChk"></div></div>
+        <div class="panel tes mt"><h3>Pagos del periodo</h3><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Fecha</th><th>Conquistador</th><th>Concepto</th><th>Medio</th><th>Estado</th><th class="r">Monto</th><th></th></tr></thead><tbody id="tsTb"></tbody></table></div></div>
+        <div class="panel adm mt"><div class="head"><div><h3>Registro especial: fichas de inscripción</h3><p>Datos de contacto y salud. Solo la directiva los ve.</p></div><button class="sm" data-act="new" data-col="registro">Nueva ficha</button></div><div class="list" id="tsReg"></div></div>
+        <div class="panel tinted noadm"><h3>Ficha de inscripción</h3><p class="note">Para padres y apoderados. Solo la directiva del club puede ver estos datos. Una ficha por cuenta; si tienes otro hijo, avisa a la directiva.</p>
+          <form id="rgF" class="form" style="margin-top:10px">
+            <div class="cols"><label for="rgN">Nombre del conquistador<input id="rgN" required autocomplete="off"></label><label for="rgNac">Fecha de nacimiento<input id="rgNac" type="date"></label></div>
+            <div class="cols"><label for="rgA">Padre, madre o apoderado<input id="rgA" required autocomplete="off"></label><label for="rgT">Teléfono del apoderado<input id="rgT" type="tel" required autocomplete="off"></label></div>
+            <div class="cols"><label for="rgU">Unidad (si la sabes)<input id="rgU" list="rgUl"><datalist id="rgUl"></datalist></label><label for="rgK">Clase<select id="rgK"></select></label></div>
+            <label for="rgS">Alergias o condición de salud<textarea id="rgS" style="min-height:70px"></textarea></label>
+            <button class="pri" type="submit">Enviar ficha</button>
+          </form></div>
+      </div>
+      <aside class="panel qr">
+        <img src="qr.png" alt="Código QR de Yape de la tesorería del club" width="480" height="480">
+        <div class="paga">Paga aquí con Yape</div>
+        <div id="tsQrWho" class="qrwho"></div>
+        <p class="note" id="tsMine"></p>
+        <p class="aviso" id="tsNota" hidden style="margin:0"></p>
+        <h4>Cuotas de este periodo</h4>
+        <ul class="cuotas" id="tsCuotas"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="v-archivos">
+    <div class="head"><div><h2>Archivos y cuadernillos</h2><p>Guías de clase, especialidades, formatos y cuadernillos para descargar.</p></div></div>
+    <div class="panel adm" style="margin-bottom:20px"><h3>Subir archivo</h3>
+      <div class="cols" style="margin-top:12px"><label for="arT">Título<input id="arT"></label><label for="arC">Categoría<select id="arC"><option>Cuadernillos</option><option>Tarjetas de clase</option><option>Guías de clase</option><option>Especialidades</option><option>Formatos</option><option>Clase bíblica</option><option>Otros</option></select></label><label for="arF">Archivo<input type="file" id="arF"></label></div>
+      <button class="pri" id="arGo" style="margin-top:12px">Subir</button> <span class="note" id="arMsg"></span>
+    </div>
+    <div class="pills" id="arCats"></div>
+    <div class="list" id="arList"></div>
+    <div class="grid2" style="margin-top:30px">
+      <div class="panel tinted noadm"><h3>Entregar mi cuadernillo</h3><p class="note">Sube una foto o PDF de tu avance. Tu instructor lo revisa.</p>
+        <div class="form"><label for="enT">¿Qué entregas?<input id="enT" placeholder="Cuadernillo Amigo, sección 2"></label><label for="enF">Archivo<input type="file" id="enF" accept="image/*,application/pdf"></label><button class="pri" id="enGo">Entregar</button><span class="note" id="enMsg"></span></div></div>
+      <div class="panel"><h3>Entregas de los conquistadores</h3><div class="list" id="enList" style="margin-top:12px"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-preguntas">
+    <div class="panel qday"><div class="head"><div><h2>Preguntas del día</h2><p>Dos preguntas nuevas cada día. Responde bien y gana pioneros: fácil 10, media 20, difícil 30.</p></div><p class="note" id="qdWho"></p></div><div class="cards" id="qDay"></div><p class="note" id="qdHoy" style="margin-top:10px"></p>
+      <details class="adm" id="qzAdm" style="margin-top:12px"></details><button class="adm sm" data-act="new" data-col="quiz" style="margin-top:8px">Nueva pregunta del día</button></div>
+    <div class="head mt"><div><h2>Dudas frecuentes</h2><p>Lo que más preguntan los conquistadores y sus padres.</p></div><button class="adm pri" data-act="new" data-col="faq">Nueva duda</button></div>
+    <div class="list" id="faqList" style="margin-bottom:30px"></div>
+    <div class="head"><div><h2>Banco de preguntas</h2><p>Para repasar clase bíblica, ideales, especialidades y concursos.</p></div><div class="acts"><button id="qRand">Pregunta al azar</button><button class="adm pri" data-act="new" data-col="preguntas">Nueva pregunta</button></div></div>
+    <div class="pills" id="qTemas"></div>
+    <div class="list" id="qList"></div>
+    <div class="grid2" style="margin-top:30px">
+      <div class="panel tinted"><h3>Buzón de dudas</h3><p class="note">Escribe tu pregunta al director o a tu consejero.</p>
+        <div class="form"><textarea id="bzT" placeholder="¿Cuándo es la próxima salida?"></textarea><button class="pri" id="bzGo">Enviar pregunta</button></div></div>
+      <div class="panel"><h3>Respuestas</h3><div class="list" id="bzList" style="margin-top:12px"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-informes">
+    <div class="head"><div><h2>Informes del club</h2><p>Resumen en vivo del periodo y los informes de la directiva.</p></div><div class="acts"><button id="infCopy">Copiar resumen</button><button class="adm pri" data-act="new" data-col="informes">Nuevo informe</button></div></div>
+    <div class="stats" id="infStats"></div>
+    <div class="scroll" style="margin-bottom:28px"><table class="stack"><thead><tr><th>Unidad</th><th class="r">Miembros</th><th class="r">Pioneros</th><th class="r">Promedio</th><th class="r">Especialidades</th></tr></thead><tbody id="infTb"></tbody></table></div>
+    <div class="list" id="infList"></div>
+  </section>
+
+  <section class="view" id="v-ajustes">
+    <div class="head"><div><h2>Ajustes del club</h2><p>Accesos, periodos e información general.</p></div><button class="pri" data-act="edit" data-col="config" data-id="config">Editar datos del club</button></div>
+    <div class="grid2">
+      <div class="panel"><h3>Solicitudes de acceso</h3><p class="note">Líderes y conquistadores que pidieron entrar con su cuenta.</p><div class="list" id="ajSol"></div></div>
+      <div class="panel"><h3>Nuevo periodo</h3><p class="note">Prepara el periodo elegido arriba a partir del anterior.</p>
+        <div class="form"><label for="ajFrom">Copiar desde<select id="ajFrom"></select></label>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajSal" style="width:22px;min-height:0">Pasar los saldos de pioneros</label>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajCla" checked style="width:22px;min-height:0">Subir de clase a los investidos</label>
+          <button class="pri" id="ajGo">Preparar periodo</button><span class="note" id="ajMsg"></span></div></div>
+    </div>
+    <div class="panel mt"><div class="head"><div><h3>Usuarios, contraseñas y permisos especiales</h3><p>Cada conquistador y líder entra con su usuario. Tú das los permisos: <b>Tesorería</b> edita pagos y cuotas; <b>Secretaría</b> toma asistencia, clase bíblica y participantes; <b>Instructor</b> marca y publica los requisitos de su clase. Tú, como dueño de la página, siempre conservas el control total.</p></div><div class="acts"><span class="note" id="usFalt"></span><button class="sm" data-act="uscopy">Copiar lista</button><button class="pri sm" data-act="genall">Generar los que faltan</button></div></div>
+      <h4>Líderes</h4><div class="scroll"><table class="stack"><thead><tr><th>Líder</th><th>Usuario</th><th>Contraseña</th><th>Permisos especiales</th><th></th></tr></thead><tbody id="usLid"></tbody></table></div>
+      <h4>Conquistadores</h4><div class="scroll"><table class="stack"><thead><tr><th>Conquistador</th><th>Usuario</th><th>Contraseña</th><th></th></tr></thead><tbody id="usMem"></tbody></table></div></div>
+    <div class="panel tinted mt"><h3>Cómo funcionan los accesos</h3>
+      <p>Cada persona entra con su cuenta de claude.ai. Compártela desde el botón Compartir de esta página: como <b>Lector</b> solo puede ver; como <b>Colaborador</b> también puede pedir en la tienda, pujar, votar, entregar cuadernillos y pedir acceso. Cuando un líder pide acceso, apruébalo aquí y vincúlalo a su nombre: los <b>instructores</b> podrán marcar requisitos y registrar especialidades; los consejeros y la directiva solo ven. Solo tú cambias saldos y el resto del contenido.</p>
+      <p class="note">“Soy” se recuerda en cada navegador. Si una cuenta está vinculada a un conquistador, se elige sola.</p></div>
+  </section>
+</div></main>
+
+<footer class="band"><div class="wrap" id="foot">Club de Conquistadores Emanuel. Contenido editable por la directiva.</div></footer>
+
+<dialog id="ed"><form id="edf" method="dialog"></form></dialog>
+<dialog id="acc"><div id="accBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
