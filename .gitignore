@@ -6,3 +6,4 @@
 _prueba/
 respaldo*.json
 *.local
+.firebase/
