@@ -237,7 +237,7 @@ function renderInicio(){
  const show=list.slice(0,8),k=show.length;
  const fan=show.map((b,i)=>`<div class="bill" style="transform:translateX(-50%) rotate(${(i-(k-1)/2)*(k>1?Math.min(9,48/k):0)}deg)">${bill(b)}</div>`).join('')+(list.length>8?`<span class="chip" style="position:absolute;right:0;top:0">+${list.length-8} billetes</span>`:'');
  const movs=m?[...S.movimientos.filter(x=>x.mid===m.id&&inP(x)),...extras(P).filter(x=>x.mid===m.id)].sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,5):[];
- w.innerHTML=`<div><div class="nm">${m?h(m.nombre):'Banca del club'}</div><div class="meta">${m?h([pv(m,'unidad')&&'Unidad '+pv(m,'unidad'),pv(m,'clase'),m.cargo,'periodo '+P].filter(Boolean).join(', ')):'Elige tu nombre arriba para ver tu billetera. Periodo '+h(P)}</div></div>
+ w.innerHTML=`<div><div class="nm">${m?h(m.nombre):'Banca del club'}</div><div class="meta">${m?h([pv(m,'unidad')&&'Unidad '+pv(m,'unidad'),pv(m,'clase'),m.cargo,'periodo '+P].filter(Boolean).join(', ')):(isGuest()?'Inicia sesión para ver tu billetera.':'Elige tu nombre arriba para ver tu billetera.')+' Periodo '+h(P)}</div></div>
  <div class="fan">${fan||'<p class="meta" style="padding-top:70px;text-align:center">Aún no hay pioneros aquí</p>'}</div>
  <div><div class="bal"><b>${sv}</b><span>pioneros${m?'':' en circulación'}</span></div><div class="chips" style="margin-top:8px">${chipsOf(sv)}</div>
  ${m?`<ul class="wmov">${movs.map(x=>`<li><span>${h(fT(x.t))} ${h(x.motivo)}</span><b class="num">${x.monto>0?'+':''}${h(x.monto)}</b></li>`).join('')||'<li><span>Sin movimientos en este periodo</span></li>'}</ul>`:''}</div>`;

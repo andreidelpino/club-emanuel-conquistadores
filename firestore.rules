@@ -16,7 +16,7 @@ service cloud.firestore {
 
     // Lo que cualquiera puede ver (portada del club)
     match /{c}/{id} {
-      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades'];
+      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas'];
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
