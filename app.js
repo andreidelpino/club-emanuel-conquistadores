@@ -1,7 +1,8 @@
 {
 const $=s=>document.querySelector(s);
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const okUrl=u=>typeof u==='string'&&(u.startsWith('/_blob/')||u.startsWith('https://'));
+const okUrl=u=>typeof u==='string'&&(u.startsWith('/_blob/')||u.startsWith('https://')||u.startsWith('data:image/')||u.startsWith('#blob/'));
+const BK=window.club||window.claude;const FB=!!(window.club&&window.club.firebase);
 const BILLS=[100,50,20,10,5];
 const BC={5:'#6f9e5c',10:'#2f7fa3',20:'#d9822b',50:'#b8324a',100:'#b8860b'};
 const CLASES=['Amigo','Compañero','Explorador','Pionero','Excursionista','Guía'];
@@ -463,16 +464,22 @@ const mkPass=()=>{const a=new Uint32Array(2);crypto.getRandomValues(a);return CL
 async function genCred(tipo,id){const x=tipo==='m'?mById(id):S.lideres.find(l=>l.id===id);if(!x)return;
  const old=S.credenciales.find(c=>c.tipo===tipo&&c.ref===id);const taken=new Set(S.cuentas.map(c=>c.id));
  const u=old?old.usuario:mkUser(x.nombre,taken);const clave=mkPass();const salt=Math.random().toString(36).slice(2,10);
- await db.doc('cuentas/'+u).set({s:salt,h:await sha(salt+clave),tipo,ref:id,n:x.nombre||''});
+ let uid=null;if(FB){uid=await BK.createAccount(u,clave,old&&old.clave);await db.doc('roles/'+uid).set({tipo,ref:id,u})}
+ await db.doc('cuentas/'+u).set({...(FB?{}:{s:salt,h:await sha(salt+clave)}),tipo,ref:id,n:x.nombre||'',...(uid?{uid}:{})});
  await db.doc('credenciales/'+u).set({usuario:u,clave,tipo,ref:id,nombre:x.nombre||'',t:Date.now()})}
 function openLogin(){const f=$('#edf');
  f.innerHTML=`<h3>Iniciar sesión</h3><p class="note">Usa el usuario y la contraseña que te dio la directiva del club.</p><label for="lgU">Usuario<input id="lgU" autocomplete="username" autocapitalize="none" required></label><label for="lgP">Contraseña<input id="lgP" type="password" autocomplete="current-password" required></label><p class="minus" id="lgE" role="alert"></p><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Entrar</button></div>`;
  $('#edX').onclick=()=>$('#ed').close();
- f.onsubmit=async e=>{e.preventDefault();const u=$('#lgU').value.trim().toLowerCase(),p=$('#lgP').value.trim();const c=S.cuentas.find(x=>x.id===u);
+ if(FB)f.querySelector('.note').textContent='Usa el usuario y la contraseña que te dio la directiva del club. El director entra con su correo.';
+ f.onsubmit=async e=>{e.preventDefault();const u=$('#lgU').value.trim().toLowerCase(),p=$('#lgP').value.trim();
+  if(FB){const sb=f.querySelector('[type=submit]');sb.disabled=true;$('#lgE').textContent='';
+   try{await BK.login(u,p);if(!u.includes('@')){const d=await db.doc('cuentas/'+u).get();const c=d.exists?d.data():{};ses={u,tipo:c.tipo,id:c.ref,n:c.n||u};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m')ls('club-yo',c.ref)}else{ls('club-ses','')}location.reload()}
+   catch(x){sb.disabled=false;$('#lgE').textContent=/network/i.test(x&&x.code||'')?'Sin conexión. Intenta de nuevo.':'Usuario o contraseña incorrectos.'}return}
+  const c=S.cuentas.find(x=>x.id===u);
   if(!c||(await sha(c.s+p))!==c.h){$('#lgE').textContent=S.cuentas.length?'Usuario o contraseña incorrectos.':'Aún no se cargan las cuentas. Espera unos segundos e intenta de nuevo.';return}
   ses={u,tipo:c.tipo,id:c.ref,n:c.n};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m'){yo=c.ref;ls('club-yo',yo)}st.rqClase='';st.unSel='';$('#ed').close();toast('¡Hola, '+short(c.n)+'!');render()};
  $('#ed').showModal();setTimeout(()=>$('#lgU').focus(),50)}
-function logout(){ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
+function logout(){if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
 const buyer=()=>sesM()||(myId&&S.miembros.find(m=>m.uid===myId))||(admin?me():null)||null;
 
 /* ---------- requisitos: detalles, comentarios y lo trabajado ---------- */
@@ -679,6 +686,13 @@ document.addEventListener('click',async e=>{
   const ok=b.dataset.v===String(q.ok||'A');b.disabled=true;
   if(await act(()=>db.doc('respuestas/'+rid).set({mid:who.id,qid:id,fecha:f,op:b.dataset.v,ok,pts:ok?(PTS[q.dif]||10):0,per:P,t:Date.now()})))toast(ok?`¡Correcto! +${PTS[q.dif]||10} pioneros`:'Respuesta incorrecta.')}
  else if(a==='gencred'){b.disabled=true;if(await act(()=>genCred(b.dataset.v,id)))toast('Usuario listo.');b.disabled=false}
+ else if(a==='fbsync'){if(!FB)return;b.disabled=true;let k=0,bad=[];const todo=S.credenciales.filter(c=>{const a2=S.cuentas.find(x=>x.id===c.id);return !(a2&&a2.uid)});
+  for(const c of todo){try{const uid=await BK.createAccount(c.usuario||c.id,c.clave);await db.doc('roles/'+uid).set({tipo:c.tipo,ref:c.ref,u:c.usuario||c.id});await db.doc('cuentas/'+(c.usuario||c.id)).update({uid});k++;b.textContent=k+' de '+todo.length+'…'}catch(e){bad.push((c.usuario||c.id)+': '+(e&&e.message||e))}}
+  b.disabled=false;b.textContent='Activar cuentas en la app';toast(bad.length?`Activadas ${k}. Con problema: ${bad.length} (mira la consola).`:`Listo: ${k} cuentas activadas.`);if(bad.length)console.warn(bad.join('\n'))}
+ else if(a==='bkexp'){const out={app:'club-emanuel',v:1,fecha:new Date().toISOString(),config:S.config||{},cols:{}};
+  for(const c of [...COLS,...ADMCOLS])out.cols[c]=(S[c]||[]).map(x=>({...x}));
+  const bl=new Blob([JSON.stringify(out)],{type:'application/json'});const u=URL.createObjectURL(bl);const l=document.createElement('a');l.href=u;l.download='respaldo-club-emanuel-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  toast('Respaldo descargado. Contiene contraseñas y datos de menores: guárdalo en un lugar privado.')}
  else if(a==='genall'){b.disabled=true;let k=0;const has=(t,i)=>S.credenciales.some(c=>c.tipo===t&&c.ref===i);
   await act(async()=>{for(const m of S.miembros.filter(m=>pv(m,'unidad')&&!has('m',m.id))){await genCred('m',m.id);k++;b.textContent=k+' listos…'}for(const l of S.lideres.filter(l=>!has('l',l.id))){await genCred('l',l.id);k++;b.textContent=k+' listos…'}});
   b.disabled=false;b.textContent='Generar los que faltan';toast(k+' usuarios generados.')}
@@ -754,11 +768,20 @@ async function shrink(file,max){try{if(!/^image\/(jpeg|png|webp)/.test(file.type
 async function up(file){if(!assets){toast('Subir archivos no está disponible con tu acceso.');return null}
  try{const r=await assets.upload(file);return r.url||('/_blob/'+r.id)}catch(e){toast('No se pudo subir: '+(e&&e.message||e));return null}}
 $('#tsCu').onchange=()=>render();
+$('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!admin||!FB)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('Ese archivo no es un respaldo válido.');return}
+ if(!j||j.app!=='club-emanuel'||!j.cols){toast('Ese archivo no es un respaldo del club.');return}
+ const tot=Object.values(j.cols).reduce((s,a)=>s+a.length,0);if(!confirm(`Se copiarán ${tot} registros a esta app (los que tengan el mismo código se reemplazan). ¿Continuar?`))return;
+ const msg=$('#bkMsg');let n=0,bad=0;const fs=firebase.firestore();
+ const put=async(path,data)=>{try{await fs.doc(path).set(data);n++}catch(x){bad++;console.warn(path,x)}if(n%20===0)msg.textContent=`${n} de ${tot}…`};
+ if(j.config)await put('club/config',j.config);
+ for(const [c,arr] of Object.entries(j.cols)){if(c==='cuentas')continue;for(const d of arr){const {id,...rest}=d;if(id)await put(c+'/'+id,rest)}}
+ for(const d of (j.cols.cuentas||[])){const {id,uid,s,h,...rest}=d;if(id)await put('cuentas/'+id,rest)}
+ msg.textContent=`Listo: ${n} registros copiados${bad?`, ${bad} con error`:''}. Ahora pulsa «Activar cuentas en la app».`};
 $('#rgUl').innerHTML=UNIDADES.map(u=>`<option>${h(u)}</option>`).join('');$('#rgK').innerHTML=opts(['',...CLASES]);
 $('#rgF').onsubmit=async e=>{e.preventDefault();const g=k=>$('#rg'+k).value.trim();const d={nombre:g('N'),nac:g('Nac'),apoderado:g('A'),telefono:g('T'),unidad:g('U'),clase:$('#rgK').value,salud:g('S'),seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
  if(!d.nombre||!d.apoderado||!d.telefono){toast('Completa nombre, apoderado y teléfono.');return}
- if(!myId){toast('Entra con tu cuenta de claude.ai para enviar la ficha.');return}
- if(await act(()=>db.doc('registro/'+myId).set(d))){e.target.reset();toast('Ficha enviada. La directiva se comunicará contigo.')}};
+ if(!myId&&!FB){toast('Entra con tu cuenta de claude.ai para enviar la ficha.');return}
+ if(await act(()=>myId?db.doc('registro/'+myId).set(d):db.collection('registro').add(d))){e.target.reset();toast('Ficha enviada. La directiva se comunicará contigo.')}};
 $('#evFile').onchange=async e=>{const f=e.target.files[0],id=e.target.dataset.id;if(!f||!id)return;const ev=S.eventos.find(x=>x.id===id);toast('Subiendo foto…');const url=await up(await shrink(f,1400));
  if(url&&await act(()=>db.doc('eventos/'+id).update({fotos:[...(ev&&ev.fotos||[]),url]})))toast('Foto añadida.')};
 $('#arGo').onclick=async()=>{const f=$('#arF').files[0],t=$('#arT').value.trim();if(!f){toast('Elige un archivo.');return}
@@ -792,13 +815,15 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
 /* ---------- data ---------- */
 render();
 const status=$('#status');
-const noDb=()=>{status.textContent='Para ver y guardar los datos del club, abre esta página con tu cuenta de claude.ai.';status.classList.add('on')};
+const noDb=()=>{status.textContent=FB?'No se pudo conectar con la base de datos del club. Revisa tu internet y recarga.':'Para ver y guardar los datos del club, abre esta página con tu cuenta de claude.ai.';status.classList.add('on')};
+document.body.classList.toggle('fb',FB);
 const timer=setTimeout(()=>{if(!db)noDb()},10000);
 (async()=>{
- try{user=await window.claude?.use?.('user');if(user){admin=!!((await user.canEdit())||(await user.isOwner()));myId=await user.id();try{const p=await user.me();myName=(p&&p.name)||''}catch(e){}}}catch(e){}
+ try{user=await BK?.use?.('user');if(user){admin=!!((await user.canEdit())||(await user.isOwner()));myId=await user.id();try{const p=await user.me();myName=(p&&p.name)||''}catch(e){}}}catch(e){}
  document.body.classList.toggle('admin',admin);
- try{assets=await window.claude?.use?.('assets')}catch(e){}
- try{db=await window.claude?.use?.('db')}catch(e){db=null}
+ try{assets=await BK?.use?.('assets')}catch(e){}
+ try{db=await BK?.use?.('db')}catch(e){db=null}
+ if(FB&&!myId&&ses){ses=null;ls('club-ses','')}
  if(!db){clearTimeout(timer);noDb();return}
  let first=true;
  const on=(col,q)=>q.onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.id}));if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);status.classList.remove('on')}render()},()=>{});

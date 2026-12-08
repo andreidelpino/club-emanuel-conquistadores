@@ -1,0 +1,68 @@
+/* Conector del Club Emanuel con Google Firebase (Firestore + Authentication).
+   Expone window.club con la misma forma que usa app.js: use('db'|'user'|'assets'). */
+(function(){
+ const cfg=window.FIREBASE_CONFIG;
+ if(!cfg||!cfg.apiKey||!window.firebase)return;
+ const DOM='club-emanuel.app';                 // dominio interno para los usuarios del club (no es un correo real)
+ const toEmail=u=>(u=String(u).trim().toLowerCase()).includes('@')?u:u+'@'+DOM;
+ const app=firebase.initializeApp(cfg);
+ const auth=firebase.auth();
+ const fs=firebase.firestore();
+ try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+
+ const ready=new Promise(r=>{const off=auth.onAuthStateChanged(u=>{off();r(u)})});
+
+ const wrapDoc=p=>{const d=fs.doc(p);return{
+  onSnapshot:(a,b)=>d.onSnapshot(a,b),
+  get:()=>d.get(),
+  set:x=>d.set(x),
+  update:x=>d.set(x,{merge:true}),          // mezcla profunda, igual que antes
+  delete:()=>d.delete()}};
+ const db={collection:c=>fs.collection(c),doc:wrapDoc};
+
+ const isClub=u=>!!u&&!!u.email&&u.email.endsWith('@'+DOM);
+ const user={
+  canEdit:async()=>{const u=await ready;return !!u&&!isClub(u)},
+  isOwner:async()=>{const u=await ready;return !!u&&!isClub(u)},
+  id:async()=>{const u=await ready;return u?u.uid:null},
+  me:async()=>{const u=await ready;return{name:u&&!isClub(u)?(u.displayName||'Director'):''}},
+  profiles:async()=>({})};
+
+ /* Archivos: las fotos se guardan comprimidas dentro de la base de datos;
+    los documentos (PDF, Word…) en la colección "blobs" y se abren con #blob/<id>. */
+ const readURL=f=>new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(f)});
+ async function imgURL(file,max){const bm=await createImageBitmap(file);let k=Math.min(1,max/Math.max(bm.width,bm.height));
+  const cv=document.createElement('canvas');let q=.72,out='';
+  for(let i=0;i<6;i++){cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+   out=cv.toDataURL('image/jpeg',q);if(out.length<180000)break;k*=.8;q=Math.max(.5,q-.06)}
+  return out}
+ const assets={upload:async file=>{
+  if(/^image\/(jpeg|png|webp|gif|bmp)/.test(file.type))return{url:await imgURL(file,900)};
+  if(file.size>650000)throw new Error('el archivo pesa más de 650 KB. Redúcelo o súbelo como foto.');
+  const r=await fs.collection('blobs').add({d:await readURL(file),n:file.name||'archivo',type:file.type||'',t:Date.now()});
+  return{url:'#blob/'+r.id}}};
+
+ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('a[href^="#blob/"]');if(!a)return;e.preventDefault();
+  const w=window.open('','_blank');try{const s=await fs.doc('blobs/'+a.getAttribute('href').slice(6)).get();if(!s.exists)throw 0;
+   const b=await (await fetch(s.data().d)).blob();const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u}catch(x){if(w)w.close();alert('No se pudo abrir el archivo.')}});
+
+ /* Cuentas: inicio de sesión real con Firebase. */
+ async function login(u,p){await auth.signInWithEmailAndPassword(toEmail(u),p);return auth.currentUser}
+ async function logout(){await auth.signOut()}
+ let sec=null;
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ async function createAccount(u,clave,old){        // crea o actualiza la cuenta de un conquistador o líder sin cerrar la sesión del director
+  sec=sec||firebase.initializeApp(cfg,'altas');const a=sec.auth();const em=toEmail(u);
+  for(let i=0;;i++){try{
+   let r;try{r=await a.createUserWithEmailAndPassword(em,clave)}
+   catch(e){if(e.code!=='auth/email-already-in-use')throw e;
+    let ok=null;for(const k of [old,clave].filter(Boolean)){try{ok=await a.signInWithEmailAndPassword(em,k);break}catch(x){}}
+    if(!ok)throw new Error('La cuenta '+u+' ya existe con otra contraseña. Bórrala en Firebase › Authentication y vuelve a generarla.');
+    if(ok.user&&old&&old!==clave)await ok.user.updatePassword(clave);r=ok}
+   const uid=r.user.uid;await a.signOut();return uid}
+  catch(e){if(e.code==='auth/too-many-requests'&&i<4){await wait(4000*(i+1));continue}throw e}}}
+
+ window.club={firebase:true,domain:DOM,ready,login,logout,createAccount,
+  use:async k=>{await ready;return k==='db'?db:k==='user'?(auth.currentUser?user:null):k==='assets'?(auth.currentUser?assets:null):null}};
+})();
