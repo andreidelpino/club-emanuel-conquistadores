@@ -1,6 +1,5 @@
 rules_version = '2';
-// Reglas de seguridad del Club Emanuel. Antes de publicarlas, cambia CORREO_DEL_DIRECTOR
-// por el correo con el que el director entra a la app.
+// Reglas de seguridad del Club Emanuel (director, tesorería, secretaría, instructores y conquistadores).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
@@ -9,14 +8,15 @@ service cloud.firestore {
     function role() { return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data; }
     function lider() { return hasRole() && role().tipo == 'l'; }
     function perm(p) { return lider() && p in get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('permisos', []); }
-    function tes() { return admin() || perm('tesoreria'); }
-    function sec() { return admin() || perm('secretaria'); }
+    function dir() { return perm('director'); }
+    function tes() { return admin() || dir() || perm('tesoreria'); }
+    function sec() { return admin() || dir() || perm('secretaria'); }
     function inst() { return admin() || perm('requisitos'); }
     function miembro() { return admin() || hasRole(); }
 
     // Lo que cualquiera puede ver (portada del club)
     match /{c}/{id} {
-      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas'];
+      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios'];
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
@@ -24,8 +24,15 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
+    match /{c}/{id} {
+      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs']);
+    }
+    match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
+    match /lideres/{id} { allow create: if dir() && !('permisos' in request.resource.data); allow update: if dir() && request.resource.data.get('permisos', []) == resource.data.get('permisos', []); }
+
     // Tesorería
-    match /movimientos/{id} { allow write: if tes(); }
+    match /movimientos/{id} { allow write: if tes(); allow create: if sec(); }
     match /cuotas/{id}      { allow write: if tes(); }
     match /pagos/{id}       { allow read, write: if tes(); }
     match /miembros/{id}    { allow update: if tes() || sec(); }
@@ -37,7 +44,14 @@ service cloud.firestore {
     match /asistencia/{id}   { allow write: if sec(); }
     match /clasebiblica/{id} { allow write: if sec() || inst(); }
     match /participa/{id}    { allow write: if sec(); }
-    match /eventos/{id}      { allow update: if sec(); }
+    match /eventos/{id}      { allow create, update: if sec(); }
+    match /unidades/{id}     { allow create, update: if sec(); }
+    match /tienda/{id}       { allow create, update: if sec(); }
+    match /subasta/{id}      { allow create, update: if sec(); }
+    match /pedidos/{id}      { allow update: if sec(); }
+    match /investidura/{id}  { allow create, update: if sec(); }
+    match /espcat/{id}       { allow write: if sec(); }
+    match /especialidades/{id} { allow write: if sec(); }
 
     // Instructores de clase
     match /sesiones/{id} { allow write: if inst(); }
@@ -58,8 +72,8 @@ service cloud.firestore {
     match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid; }
     match /cuentas/{u}         { allow read: if signed(); }
 
-    // Ficha de inscripción: cualquiera la puede enviar; solo el director la ve.
-    match /registro/{id} { allow create: if request.resource.data.keys().hasAll(['nombre','apoderado','telefono']) && request.resource.data.size() < 20; allow read: if admin(); }
+    // Ficha de inscripción: cualquiera la puede enviar; solo la directiva y tesorería la ven y marcan el pago.
+    match /registro/{id} { allow create: if request.resource.data.keys().hasAll(['nombre','apoderado','telefono']) && request.resource.data.size() < 20; allow read, update: if tes(); }
     match /credenciales/{id} { allow read: if admin(); }
   }
 }
