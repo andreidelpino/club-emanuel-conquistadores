@@ -693,8 +693,12 @@ document.addEventListener('click',async e=>{
   b.disabled=false;b.textContent='Activar cuentas en la app';toast(bad.length?`Activadas ${k}. Con problema: ${bad.length} (mira la consola).`:`Listo: ${k} cuentas activadas.`);if(bad.length)console.warn(bad.join('\n'))}
  else if(a==='bkexp'){const out={app:'club-emanuel',v:1,fecha:new Date().toISOString(),config:S.config||{},cols:{}};
   for(const c of [...COLS,...ADMCOLS])out.cols[c]=(S[c]||[]).map(x=>({...x}));
-  const bl=new Blob([JSON.stringify(out)],{type:'application/json'});const u=URL.createObjectURL(bl);const l=document.createElement('a');l.href=u;l.download='respaldo-club-emanuel-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  const js=JSON.stringify(out);
+  if(!FB){try{await navigator.clipboard.writeText(js);toast('Respaldo copiado. Pégalo en la nueva app con «Pegar respaldo». Contiene contraseñas: no lo pegues en otro lugar.')}catch(_){toast('No se pudo copiar el respaldo.')}return}
+  const bl=new Blob([js],{type:'application/json'});const u=URL.createObjectURL(bl);const l=document.createElement('a');l.href=u;l.download='respaldo-club-emanuel-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
   toast('Respaldo descargado. Contiene contraseñas y datos de menores: guárdalo en un lugar privado.')}
+ else if(a==='bkpaste'){const f=$('#edf');f.innerHTML=`<h3>Pegar respaldo</h3><p class="note">Pega aquí el respaldo copiado desde la versión anterior.</p><label for="bkT">Respaldo<textarea id="bkT" rows="6" required></textarea></label><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Restaurar</button></div>`;
+  $('#edX').onclick=()=>$('#ed').close();f.onsubmit=async e=>{e.preventDefault();let j;try{j=JSON.parse($('#bkT').value)}catch(x){toast('El texto pegado no es un respaldo válido.');return}$('#ed').close();await restore(j)};$('#ed').showModal()}
  else if(a==='genall'){b.disabled=true;let k=0;const has=(t,i)=>S.credenciales.some(c=>c.tipo===t&&c.ref===i);
   await act(async()=>{for(const m of S.miembros.filter(m=>pv(m,'unidad')&&!has('m',m.id))){await genCred('m',m.id);k++;b.textContent=k+' listos…'}for(const l of S.lideres.filter(l=>!has('l',l.id))){await genCred('l',l.id);k++;b.textContent=k+' listos…'}});
   b.disabled=false;b.textContent='Generar los que faltan';toast(k+' usuarios generados.')}
@@ -770,7 +774,8 @@ async function shrink(file,max){try{if(!/^image\/(jpeg|png|webp)/.test(file.type
 async function up(file){if(!assets){toast('Subir archivos no está disponible con tu acceso.');return null}
  try{const r=await assets.upload(file);return r.url||('/_blob/'+r.id)}catch(e){toast('No se pudo subir: '+(e&&e.message||e));return null}}
 $('#tsCu').onchange=()=>render();
-$('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!admin||!FB)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('Ese archivo no es un respaldo válido.');return}
+$('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!admin||!FB)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('Ese archivo no es un respaldo válido.');return}await restore(j)};
+async function restore(j){if(!admin||!FB)return;
  if(!j||j.app!=='club-emanuel'||!j.cols){toast('Ese archivo no es un respaldo del club.');return}
  const tot=Object.values(j.cols).reduce((s,a)=>s+a.length,0);if(!confirm(`Se copiarán ${tot} registros a esta app (los que tengan el mismo código se reemplazan). ¿Continuar?`))return;
  const msg=$('#bkMsg');let n=0,bad=0;const fs=firebase.firestore();
