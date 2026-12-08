@@ -18,7 +18,7 @@ const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales'
 const ESP=['Arte de acampar','Campamento I','Campamento II','Campamento III','Nudos y amarras','Natación principiante I','Natación principiante II','Aptitud física','Primeros auxilios básico','Orientación','Rescate básico','Temperancia','Civismo cristiano','Fogata y cocina al aire libre','Caminata con mochila','Mamíferos','Felinos','Perros','Aves','Aves mascotas','Árboles','Arbustos','Astronomía','Flores','Cactus','Rastreo de animales','Orden cerrado','Vida silvestre','Mayordomía','Liderazgo al aire libre','Presupuesto familiar','Ecología','Conservación ambiental','Modales cristianos','Vida familiar','Testificación de menores','Aventurero para Cristo II','Nutrición','Construcciones rústicas'];
 const BASE='2026';
 const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat'];
-const ADMCOLS=['registro','credenciales'];
+const ADMCOLS=['registro','credenciales','privados'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
@@ -69,6 +69,10 @@ const fullN=x=>(x&&(x.full||x.nombre))||'';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400)};
 const fail=e=>toast(e&&e.code==='invalid_argument'?'No tienes permiso para guardar aquí. Pide acceso de Colaborador al director.':'No se pudo guardar: '+(e&&e.message||e));
 async function act(fn){if(!db){toast('Entra con tu cuenta de claude.ai para guardar.');return false}try{await fn();return true}catch(e){fail(e);return false}}
+const EXT={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","application/pdf":"pdf"};
+const dlName=(url,n)=>{n=String(n||"archivo").replace(/[\\\/:*?"<>|]+/g," ").trim()||"archivo";if(/\.[a-z0-9]{2,4}$/i.test(n))return n;const m=/^data:([^;,]+)/.exec(url||"");return m&&EXT[m[1]]?n+"."+EXT[m[1]]:n};
+/* enlace que descarga el archivo directamente (sin abrir otra página) */
+const dlA=(url,n,cls="btn sm",inner)=>`<a class="${cls}" href="${h(url)}" download="${h(dlName(url,n))}">${inner??(fileIc+h(n))}</a>`;
 const empty=t=>`<div class="empty">${h(t)}</div>`;
 const fileIc=`<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 4h17l9 9v27H10Z" fill="var(--tint)" stroke="var(--pine2)" stroke-width="2"/><path d="M27 4v9h9" fill="none" stroke="var(--pine2)" stroke-width="2"/><rect x="14" y="22" width="18" height="3" rx="1.5" fill="var(--red)"/><rect x="14" y="28" width="14" height="3" rx="1.5" fill="var(--pine2)"/></svg>`;
 const size=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
@@ -231,7 +235,7 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
 
 /* ---------- render ---------- */
 let onCol=null;const admSub={};
-function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}}
+function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}}
 function renderHead(){
  admin=owner||perms().includes('director');document.body.classList.toggle('admin',admin);document.body.classList.toggle('owner',owner);subAdm();
  if(Array.isArray(S.config.unidadesList)&&S.config.unidadesList.length)UNIDADES=S.config.unidadesList.slice();
@@ -444,8 +448,8 @@ function renderElec(){
 function renderArchivos(){
  const cats=['Todo',...new Set(S.archivos.map(a=>a.categoria).filter(Boolean))];
  $('#arCats').innerHTML=cats.map(c=>`<button class="${c===st.arCat?'on':''}" data-act="arcat" data-v="${h(c)}">${h(c)}</button>`).join('');
- $('#arList').innerHTML=S.archivos.filter(a=>st.arCat==='Todo'||a.categoria===st.arCat).sort((a,b)=>n0(b.t)-n0(a.t)).map(a=>`<div class="file">${fileIc}<div><strong>${h(a.titulo)}</strong><small>${h(a.categoria)}${a.size?', '+h(size(a.size)):''}${a.t?', '+h(fT(a.t)):''}</small></div><div class="acts">${okUrl(a.url)?`<a class="btn sm pri" href="${h(a.url)}" target="_blank" rel="noopener">Abrir</a>`:''}<button class="adm sm" data-act="delar" data-col="archivos" data-id="${h(a.id)}">Quitar</button></div></div>`).join('')||empty('Aún no hay archivos. El director puede subir guías, tarjetas y cuadernillos aquí.');
- $('#enList').innerHTML=S.entregas.filter(inP).sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,40).map(a=>`<div class="file">${fileIc}<div><strong>${h(a.titulo)}</strong><small>${h(a.nombre)}, ${h(fT(a.t))}</small> <span class="tag ${a.estado==='revisado'?'ok':'p'}">${h(a.estado||'pendiente')}</span></div><div class="acts">${okUrl(a.url)?`<a class="btn sm" href="${h(a.url)}" target="_blank" rel="noopener">Ver</a>`:''}${a.estado!=='revisado'?`<button class="ins sm pri" data-act="revisar" data-id="${h(a.id)}">Revisado</button>`:''}<button class="adm sm" data-act="delar" data-col="entregas" data-id="${h(a.id)}">Quitar</button></div></div>`).join('')||empty('Sin entregas en este periodo.');
+ $('#arList').innerHTML=S.archivos.filter(a=>st.arCat==='Todo'||a.categoria===st.arCat).sort((a,b)=>n0(b.t)-n0(a.t)).map(a=>`<div class="file">${fileIc}<div><strong>${h(a.titulo)}</strong><small>${h(a.categoria)}${a.size?', '+h(size(a.size)):''}${a.t?', '+h(fT(a.t)):''}</small></div><div class="acts">${okUrl(a.url)?dlA(a.url,a.titulo,"btn sm pri","Descargar"):''}<button class="adm sm" data-act="delar" data-col="archivos" data-id="${h(a.id)}">Quitar</button></div></div>`).join('')||empty('Aún no hay archivos. El director puede subir guías, tarjetas y cuadernillos aquí.');
+ $('#enList').innerHTML=S.entregas.filter(inP).sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,40).map(a=>`<div class="file">${fileIc}<div><strong>${h(a.titulo)}</strong><small>${h(a.nombre)}, ${h(fT(a.t))}</small> <span class="tag ${a.estado==='revisado'?'ok':'p'}">${h(a.estado||'pendiente')}</span></div><div class="acts">${okUrl(a.url)?dlA(a.url,a.titulo,"btn sm","Descargar"):''}${a.estado!=='revisado'?`<button class="ins sm pri" data-act="revisar" data-id="${h(a.id)}">Revisado</button>`:''}<button class="adm sm" data-act="delar" data-col="entregas" data-id="${h(a.id)}">Quitar</button></div></div>`).join('')||empty('Sin entregas en este periodo.');
 }
 const dayN=()=>Math.floor(Date.UTC(...hoy().split('-').map((v,i)=>i===1?v-1:+v))/864e5);
 function dayQs(){const qs=S.quiz.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)));if(!qs.length)return [];const n=qs.length,d=dayN();const i1=(d*2)%n,i2=(d*2+1)%n;return i1===i2?[qs[i1]]:[qs[i1],qs[i2]]}
@@ -499,6 +503,32 @@ function renderTes(){
   return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong><small>${h([r.nac&&'Nació '+fD(r.nac),r.unidad&&'Unidad '+r.unidad,r.clase,r.apoderado&&'Apoderado: '+r.apoderado,r.telefono].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}<div class="acts" style="margin-top:6px"><span class="tag ${r.inscripcion==='Pendiente'||!r.inscripcion?'p':'ok'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span><span class="tag ${r.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((r.seguro||'pendiente').toLowerCase())}</span><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.estado||'Nueva')}</span>${ya?'<span class="tag ok">ya es miembro</span>':''}</div></div>
   <div class="acts"><button class="sm ${pag?'':'pri'}" data-act="regpag" data-id="${h(r.id)}" data-v="${pag?'Pendiente':'Pagada'}">${pag?'Marcar inscripción pendiente':'Pago de inscripción: marcar pagada'}</button>${ya||!admin?'':`<button class="sm" data-act="regmiembro" data-id="${h(r.id)}">Crear miembro</button>`}<button class="sm" data-act="edit" data-col="registro" data-id="${h(r.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay fichas. Los padres pueden llenar la ficha de inscripción de esta página.');
 }
+/* ---------- miembros (solo directiva) ---------- */
+const isDir=()=>admin||can('tesoreria')||can('secretaria');
+const priv=id=>S.privados.find(x=>x.id===id)||{};
+const privP=id=>((priv(id).p||{})[P])||{};
+function renderMiembros(){if(!isDir())return;$('#miP').textContent=P;
+ fillSelect($('#miU'),'<option value="">Todas las unidades</option>'+unidades().map(u=>`<option>${h(u)}</option>`).join('')+'<option value="-">Sin unidad</option>');
+ const q=norm($('#miQ').value),uf=$('#miU').value,ff=$('#miF').value;
+ const all=S.miembros.slice().sort((a,b)=>String(pv(a,'unidad')||'~').localeCompare(String(pv(b,'unidad')||'~'))||byName(a,b));
+ const act2=all.filter(m=>pv(m,'unidad'));
+ $('#miStats').innerHTML=[[act2.length,'miembros en '+P],[act2.filter(m=>privP(m.id).seguro==='Sí').length,'con seguro'],[act2.filter(m=>['Pagada','Exonerada'].includes(privP(m.id).inscripcion)).length,'inscripción pagada'],[act2.filter(m=>!pv(m,'clase')).length,'sin clase']].map(([v,l])=>`<div><b>${h(v)}</b><span>${h(l)}</span></div>`).join('');
+ const sel=(attr,id,arr,v,lab)=>`<select ${attr}="${h(id)}" aria-label="${lab}">${arr.map(x=>`<option value="${h(x)}"${x===(v||'')?' selected':''}>${h(x||'—')}</option>`).join('')}</select>`;
+ const pag=m=>['Pagada','Exonerada'].includes(privP(m.id).inscripcion);
+ const ms=all.filter(m=>(!q||norm(fullN(m)).includes(q))&&(!uf||(uf==='-'?!pv(m,'unidad'):pv(m,'unidad')===uf))&&(!ff||(ff==='ns'&&privP(m.id).seguro!=='Sí')||(ff==='ni'&&!pag(m))||(ff==='nc'&&!pv(m,'clase'))));
+ $('#miTb').innerHTML=ms.map(m=>{const pp=privP(m.id),pr=priv(m.id),c=pv(m,'clase');
+  return `<tr><td><span class="who2">${av(m,'s')}<span><b title="${h(fullN(m))}">${h(m.nombre)}</b>${pr.telefono||pr.apoderado?`<br><span class="note">${h([pr.apoderado,pr.telefono].filter(Boolean).join(', '))}</span>`:''}</span></span></td>
+  <td>${sel('data-mu',m.id,['',...unidades()],pv(m,'unidad'),'Unidad')}</td><td><span class="mic">${c?pin(c):''}${sel('data-mc',m.id,['',...CLASES],c,'Clase')}</span></td>
+  <td>${sel('data-mp',m.id,['','Sí','No','En trámite'],pp.seguro,'Seguro')}</td><td>${sel('data-mi',m.id,['','Pagada','Pendiente','Exonerada'],pp.inscripcion,'Inscripción')}</td><td>${sel('data-mpl',m.id,['','Regular','Plus'],pp.plan,'Plan')}</td>
+  <td class="r"><button class="sm" data-act="mficha" data-id="${h(m.id)}">Ficha</button></td></tr>`}).join('')||`<tr><td colspan="7">${empty('Nadie con ese filtro.')}</td></tr>`}
+function openFicha(id){const m=mById(id);if(!m)return;const pr=priv(id);const f=$('#edf');
+ f.innerHTML=`<h3>Ficha de ${h(fullN(m))}</h3><p class="note">Datos privados: solo la directiva los ve.</p>
+ <div class="cols"><label for="fiN">Fecha de nacimiento<input type="date" id="fiN" value="${h(pr.nac)}"></label><label for="fiA">Padre, madre o apoderado<input id="fiA" value="${h(pr.apoderado)}"></label><label for="fiT">Teléfono<input id="fiT" type="tel" value="${h(pr.telefono)}"></label></div>
+ <label for="fiS">Alergias o condición de salud<textarea id="fiS">${h(pr.salud)}</textarea></label><label for="fiO">Notas de la directiva<textarea id="fiO">${h(pr.nota)}</textarea></label>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const g=k=>$('#fi'+k).value.trim();if(await act(()=>db.doc('privados/'+id).update({nac:g('N'),apoderado:g('A'),telefono:g('T'),salud:g('S'),nota:g('O')}))){$('#ed').close();toast('Ficha guardada.')}};
+ $('#ed').showModal()}
 let profiles={};
 async function renderAjustes(){
  if(!owner)return;
@@ -553,7 +583,7 @@ function rqDet(i,mark){const d=S.reqinfo.find(x=>x.id===rqKey(i.id))||{};const c
  const adj=(d.adj||[]).filter(a=>okUrl(a.url));const has=d.det||okUrl(d.img)||d.esp||adj.length;
  return `<details class="rqd" data-rqd="${h(i.id)}"${st.rqOpen.has(i.id)?' open':''}><summary>${has?'Explicación':'Detalles'}${adj.length?', '+adj.length+' archivos':''} · ${cm.length} ${cm.length===1?'comentario':'comentarios'}</summary>
  ${d.esp?`<p><b>Especialidad:</b> ${h(d.esp)}</p>`:''}${d.det?`<p style="white-space:pre-wrap">${h(d.det)}</p>`:''}${okUrl(d.img)?`<img class="rqimg" src="${h(d.img)}" alt="">`:''}
- ${adj.length?`<div class="acts">${adj.map(a=>`<a class="btn sm" href="${h(a.url)}" target="_blank" rel="noopener">${fileIc}${h(a.n)}</a>`).join('')}</div>`:''}
+ ${adj.length?`<div class="acts">${adj.map(a=>dlA(a.url,a.n)).join('')}</div>`:''}
  ${!has&&!mark?'<p class="note">El instructor aún no añadió una explicación.</p>':''}
  ${mark?`<div class="acts"><button class="sm" data-act="rqdet" data-id="${h(i.id)}">Editar explicación</button><label class="btn sm">Subir foto<input type="file" accept="image/*" data-rqimg="${h(i.id)}" hidden></label><select data-rqadjn="${h(i.id)}" aria-label="Tipo de archivo" style="max-width:130px;min-height:36px;padding:4px 8px">${opts(['Ficha','Examen','Práctica','Foto','Otro'])}</select><label class="btn sm">Adjuntar archivo<input type="file" data-rqadj="${h(i.id)}" hidden></label></div>`:''}
  <div class="cms">${cm.map(c=>`<div class="cm"><b>${h(c.nombre||'Anónimo')}</b> <span class="note">${h(fT(c.t))}</span><p>${h(c.texto)}</p>${mark?`<button class="sm" data-act="cmdel" data-id="${h(c.id)}">Quitar</button>`:''}</div>`).join('')}</div>
@@ -562,7 +592,7 @@ function renderSes(mark){const c=st.rqClase,ss=S.sesiones.filter(s=>s.clase===c)
  const it=tarjeta(c);const card=(s,big)=>{const items=(s.items||[]).map(id=>it.find(i=>i.id===id)).filter(Boolean);const g=[];items.forEach(i=>{let x=g.find(y=>y.s===i.s);if(!x){x={s:i.s,a:[]};g.push(x)}x.a.push(i)});
   return `<div class="${big?'ses top':'ses'}"><div class="price"><h3>${big?'Lo trabajado el ':''}${h(fD(s.fecha,{weekday:'long',day:'numeric',month:'long'}))}</h3>${s.autor?`<span class="tag">${h(s.autor)}</span>`:''}</div>
   ${g.length?`<div class="sesreq">${g.map(x=>`<p><b>${h(x.s)}:</b> ${x.a.map(i=>h(i.t)).join('; ')}</p>`).join('')}</div>`:''}
-  ${s.actividad?`<p><b>Actividad:</b> ${h(s.actividad)}</p>`:''}${s.tarea?`<p class="tarea"><b>Tarea para la casa:</b> ${h(s.tarea)}</p>`:''}${s.comentario?`<p><b>Comentario del instructor:</b> ${h(s.comentario)}</p>`:''}
+  ${s.actividad?`<p><b>Actividad:</b> ${h(s.actividad)}</p>`:''}${s.tarea||s.comentario||(s.adj||[]).length?`<div class="tarea">${s.tarea?`<p><b>Tarea para la casa:</b> ${h(s.tarea)}</p>`:''}${s.comentario?`<p><b>Indicaciones del instructor:</b> ${h(s.comentario)}</p>`:''}${(s.adj||[]).filter(a=>okUrl(a.url)).length?`<p class="note" style="margin:6px 0 4px">Toca para descargar:</p><div class="acts">${s.adj.filter(a=>okUrl(a.url)).map(a=>dlA(a.url,a.n)).join('')}</div>`:''}</div>`:''}
   ${(s.fotos||[]).filter(okUrl).length?`<div class="photos">${s.fotos.filter(okUrl).map(u=>`<img src="${h(u)}" alt="">`).join('')}</div>`:''}
   ${mark?`<div class="acts"><button class="sm" data-act="sesedit" data-id="${h(s.id)}">Editar</button><label class="btn sm">Añadir foto<input type="file" accept="image/*" data-sesfoto="${h(s.id)}" hidden></label></div>`:''}</div>`};
  $('#rqSesT').innerHTML=`${pin(c)} Lo trabajado en ${h(c)}`;
@@ -571,11 +601,19 @@ function renderSes(mark){const c=st.rqClase,ss=S.sesiones.filter(s=>s.clase===c)
 function openSes(id){const c=st.rqClase,s=S.sesiones.find(x=>x.id===id)||{fecha:domingo(),items:[]};const it=tarjeta(c);const secs=[];it.forEach(i=>{let g=secs.find(x=>x.s===i.s);if(!g){g={s:i.s,a:[]};secs.push(g)}g.a.push(i)});const f=$('#edf');
  f.innerHTML=`<h3>${id?'Editar':'Publicar'} lo trabajado: ${h(c)}</h3><label for="seF">Fecha<input type="date" id="seF" value="${h(s.fecha)}"></label>
  <fieldset class="sesck"><legend>Requisitos que se trabajaron</legend>${secs.map(g=>`<b>${h(g.s)}</b>${g.a.map(i=>`<label class="ck"><input type="checkbox" value="${h(i.id)}"${(s.items||[]).includes(i.id)?' checked':''}>${h(i.t)}</label>`).join('')}`).join('')}</fieldset>
- <label for="seA">Actividad que se hizo<textarea id="seA" style="min-height:70px">${h(s.actividad)}</textarea></label><label for="seT">Tarea para la casa<textarea id="seT" style="min-height:70px">${h(s.tarea)}</textarea></label><label for="seC">Comentario del instructor<textarea id="seC" style="min-height:70px">${h(s.comentario)}</textarea></label>
+ <label for="seA">Actividad que se hizo<textarea id="seA" style="min-height:70px">${h(s.actividad)}</textarea></label>
+ <details class="sesx"${s.tarea||s.comentario||(s.adj||[]).length?' open':''}><summary>Tarea para la casa</summary>
+ <label for="seT">Qué deben hacer en casa<textarea id="seT" style="min-height:70px">${h(s.tarea)}</textarea></label><label for="seC">Comentario o indicaciones del instructor para la tarea<textarea id="seC" style="min-height:70px">${h(s.comentario)}</textarea></label>
+ ${(s.adj||[]).length?`<fieldset><legend>Archivos de la tarea (desmarca para quitar)</legend>${s.adj.map((a,j)=>`<label class="ck"><input type="checkbox" data-sj="${j}" checked>${h(a.n)}</label>`).join('')}</fieldset>`:''}
+ <label for="seFl">Añadir fotos o archivos para que los descarguen<input id="seFl" type="file" multiple></label><p class="note" id="seFm"></p></details>
  <div class="acts" style="justify-content:space-between"><span>${id?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Publicar</button></span></div>`;
  $('#edX').onclick=()=>$('#ed').close();
  const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('sesiones/'+id).delete())){$('#ed').close();toast('Eliminado')}};
  f.onsubmit=async e=>{e.preventDefault();const l=myLider();const d={clase:c,fecha:$('#seF').value,items:[...f.querySelectorAll('.sesck input:checked')].map(i=>i.value),actividad:$('#seA').value.trim(),tarea:$('#seT').value.trim(),comentario:$('#seC').value.trim(),autor:s.autor||(l?short(l.nombre):admin?'Dirección':''),per:P};
+  const keep=new Set([...f.querySelectorAll('[data-sj]:checked')].map(x=>+x.dataset.sj));d.adj=(s.adj||[]).filter((a,j)=>keep.has(j));
+  const sb=f.querySelector('[type=submit]');sb.disabled=true;
+  for(const fl of [...$('#seFl').files]){$('#seFm').textContent='Subiendo '+fl.name+'…';const url=await up(/^image\//.test(fl.type)?await shrink(fl,1400):fl);if(url)d.adj.push({n:fl.name,url})}
+  $('#seFm').textContent='';sb.disabled=false;
   if(await act(()=>id?db.doc('sesiones/'+id).update(d):db.collection('sesiones').add({...d,fotos:[],t:Date.now()}))){$('#ed').close();toast('Publicado.')}};
  $('#ed').showModal()}
 function openDet(rid){const k=rqKey(rid),d=S.reqinfo.find(x=>x.id===k)||{};const i=tarjeta(st.rqClase).find(x=>x.id===rid)||{};const f=$('#edf');
@@ -640,7 +678,7 @@ function renderCB(){const can=canCB();
  $('#cbList').innerHTML=ss.map(s=>{const rg=Object.entries(s.regs||{}).filter(([,r])=>r&&(r.a||n0(r.x)));const pres=rg.filter(([,r])=>r.a).length;
   return `<div class="item"><div class="price"><span class="tag p">${h(fD(s.fecha,{weekday:'long',day:'numeric',month:'short'}))}</span><span class="tag ok">${pres} asistieron · +${h(s.pa||0)}</span></div><h3>${h(s.tema||'Clase bíblica')}</h3>
   ${s.antes?`<p><b>Lo que se trabajará:</b> ${h(s.antes)}</p>`:''}${s.hecho?`<p><b>Lo que se hizo:</b> ${h(s.hecho)}</p>`:''}
-  ${(s.mat||[]).filter(a=>okUrl(a.url)).length?`<div class="acts">${s.mat.filter(a=>okUrl(a.url)).map(a=>`<a class="btn sm" href="${h(a.url)}" target="_blank" rel="noopener">${fileIc}${h(a.n)}</a>`).join('')}</div>`:''}
+  ${(s.mat||[]).filter(a=>okUrl(a.url)).length?`<div class="acts">${s.mat.filter(a=>okUrl(a.url)).map(a=>dlA(a.url,a.n)).join('')}</div>`:''}
   ${(s.fotos||[]).filter(a=>okUrl(a.url)).length?`<div class="photos">${s.fotos.filter(a=>okUrl(a.url)).map(a=>`<img src="${h(a.url)}" alt="">`).join('')}</div>`:''}
   ${rg.length?`<details class="pa"><summary>Asistencia y extras</summary><p>${rg.map(([id,r])=>{const m=mById(id);return m?`${h(short(m.nombre))} <b>+${(r.a?n0(s.pa):0)+n0(r.x)}</b>`:''}).filter(Boolean).join(', ')}</p></details>`:''}
   <div class="acts cbo"><button class="sm" data-act="cbedit" data-id="${h(s.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay clases bíblicas registradas en '+P+'.');
@@ -682,13 +720,13 @@ function renderAcc(){
 let raf=0;
 function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
  try{BON=bonusOf(P)}catch(e){BON={}}
- for(const f of [renderHead,renderInicio,renderClub,renderRanking,renderUnidad,renderBanca,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderAjustes]){try{f()}catch(e){console.error(e)}}
+ for(const f of [renderHead,renderInicio,renderClub,renderRanking,renderUnidad,renderBanca,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderMiembros,renderAjustes]){try{f()}catch(e){console.error(e)}}
  if($('#acc').open)renderAcc();
 })}
 
 /* ---------- routing ---------- */
 const GV=['inicio','club','ranking','asistencia','requisitos','especialidades','tesoreria'];
-const VIEWS=['inicio','club','ranking','unidad','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
+const VIEWS=['inicio','club','ranking','unidad','miembros','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
@@ -737,6 +775,7 @@ document.addEventListener('click',async e=>{
   if(k){toast(`Primero cambia de unidad a sus ${k} integrantes de ${P}.`);return}
   if(!confirm(`Confirmación del editor: ¿quitar la unidad «${u}»? Su logo y datos se guardan por si vuelve.`))return;
   if(await act(()=>db.doc('club/config').update({unidadesList:UNIDADES.filter(x=>x!==u)}))){st.unSel='';toast('Unidad '+u+' quitada.')}}
+ else if(a==='mficha')openFicha(id);
  else if(a==='regpag'){if(await act(()=>db.doc('registro/'+id).update({inscripcion:b.dataset.v})))toast(b.dataset.v==='Pagada'?'Inscripción marcada como pagada.':'Inscripción marcada como pendiente.')}
  else if(a==='ticat'){st.tiCat=b.dataset.v;render()}
  else if(a==='arcat'){st.arCat=b.dataset.v;render()}
@@ -830,6 +869,8 @@ document.addEventListener('change',async e=>{
   if(!await act(()=>db.doc('avance/'+mid+'_'+P).set({mid,per:P,clase:st.rqClase,hechos:[...s],t:Date.now()})))c.checked=!c.checked}
  else if(c.dataset.as){const A=st.as;if(!A)return;const r=A.regs[c.dataset.as]=A.regs[c.dataset.as]||{};r[c.dataset.k]=c.type==='checkbox'?c.checked:c.value;if(c.type==='checkbox'&&c.checked&&!r.ll)r.ll='te';render()}
  else if(c.dataset.cb){const C=st.cb;if(!C)return;const r=C.regs[c.dataset.cb]=C.regs[c.dataset.cb]||{};if(c.dataset.k==='a')r.a=c.checked;else{r.x=n0(c.value);if(r.x&&!r.a){}}}
+ else if(c.dataset.mu||c.dataset.mc){const id=c.dataset.mu||c.dataset.mc,k=c.dataset.mu?'unidad':'clase',m=mById(id);if(await act(()=>updM(id,{[k]:c.value})))toast(`${m?m.nombre:''}: ${k} ${c.value||'quitada'} en ${P}.`)}
+ else if(c.dataset.mp||c.dataset.mi||c.dataset.mpl){const id=c.dataset.mp||c.dataset.mi||c.dataset.mpl,k=c.dataset.mp?'seguro':c.dataset.mi?'inscripcion':'plan';if(await act(()=>db.doc('privados/'+id).update({p:{[P]:{[k]:c.value}}})))toast('Guardado.')}
  else if(c.dataset.cargou){if(await act(()=>updM(c.dataset.cargou,{cargoU:c.value})))toast(c.value?'Cargo asignado.':'Cargo quitado.')}
  else if(c.dataset.perm){const l=S.lideres.find(x=>x.id===c.dataset.perm);if(!l)return;const p=new Set(Array.isArray(l.permisos)?l.permisos:[]);c.checked?p.add(c.value):p.delete(c.value);
   if(await act(()=>db.doc('lideres/'+l.id).update({permisos:[...p]})))toast('Permisos de '+short(l.nombre)+' guardados.');else c.checked=!c.checked}
@@ -850,7 +891,7 @@ async function shrink(file,max){try{if(!/^image\/(jpeg|png|webp)/.test(file.type
  const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));return bl?new File([bl],'foto.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
 async function up(file){if(!assets){toast('Subir archivos no está disponible con tu acceso.');return null}
  try{const r=await assets.upload(file);return r.url||('/_blob/'+r.id)}catch(e){toast('No se pudo subir: '+(e&&e.message||e));return null}}
-$('#tsCu').onchange=()=>render();
+$('#tsCu').onchange=()=>render();$('#miQ').oninput=()=>render();$('#miU').onchange=()=>render();$('#miF').onchange=()=>render();
 $('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!admin||!FB)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('Ese archivo no es un respaldo válido.');return}await restore(j)};
 async function restore(j){if(!admin||!FB)return;
  if(!j||j.app!=='club-emanuel'||!j.cols){toast('Ese archivo no es un respaldo del club.');return}

@@ -44,8 +44,10 @@
   return{url:'#blob/'+r.id}}};
 
  document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('a[href^="#blob/"]');if(!a)return;e.preventDefault();
-  const w=window.open('','_blank');try{const s=await fs.doc('blobs/'+a.getAttribute('href').slice(6)).get();if(!s.exists)throw 0;
-   const b=await (await fetch(s.data().d)).blob();const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u}catch(x){if(w)w.close();alert('No se pudo abrir el archivo.')}});
+  /* descarga directa al equipo o celular, sin abrir otra página */
+  try{const s=await fs.doc('blobs/'+a.getAttribute('href').slice(6)).get();if(!s.exists)throw 0;const d=s.data();
+   const b=await (await fetch(d.d)).blob();const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=d.n||a.getAttribute('download')||'archivo';
+   document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(x){alert('No se pudo descargar el archivo.')}});
 
  /* Cuentas: inicio de sesión real con Firebase. */
  async function login(u,p){await auth.signInWithEmailAndPassword(toEmail(u),p);return auth.currentUser}

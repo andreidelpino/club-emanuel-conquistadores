@@ -20,7 +20,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos']);
+      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados']);
       allow write: if admin();
     }
 
@@ -36,6 +36,9 @@ service cloud.firestore {
     match /cuotas/{id}      { allow write: if tes(); }
     match /pagos/{id}       { allow read, write: if tes(); }
     match /miembros/{id}    { allow update: if tes() || sec(); }
+    match /miembros/{id}    { allow create: if sec(); }
+    // Datos privados de cada miembro (seguro, inscripción, contacto, salud): solo la directiva
+    match /privados/{id}    { allow read, write: if tes() || sec(); }
     match /tienda/{id}      { allow update: if tes(); }
     match /subasta/{id}     { allow update: if tes(); }
     match /pedidos/{id}     { allow create: if miembro(); allow update, delete: if tes(); }

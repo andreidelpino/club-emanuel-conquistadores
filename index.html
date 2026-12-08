@@ -300,6 +300,10 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 .udl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}.udl dt{font-weight:800}.udl dd{margin:0}
 .album{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.album>div{flex:1;min-width:16em}
 @media print{#chatBtn,#chat{display:none!important}}
+body:not(.admin):not(.p-sec):not(.p-tes) .dirz{display:none!important}
+.mitb select{min-width:110px;min-height:38px;padding:4px 8px}.mic{display:flex;gap:6px;align-items:center}
+details.sesx{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}details.sesx>summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center}details.sesx>summary::-webkit-details-marker{display:none}details.sesx>summary::after{content:"\25B8";transition:transform .2s;font-size:20px}details.sesx[open]>summary::after{transform:rotate(90deg)}
+.tarea{background:var(--tint);border-radius:12px;padding:10px 14px;margin:8px 0}
 body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 .top .hills{transition:opacity .2s}.top.nohills .hills{display:none}
 .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px}
@@ -329,7 +333,7 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
       </div>
     </div>
     <div class="tabbar" id="tabbar"><button type="button" class="tbArr" id="tbL" aria-label="Ver pestañas anteriores" hidden>&lsaquo;</button><nav class="tabs" id="tabs">
-      <a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#requisitos" class="gst">Requisitos</a><a href="#asistencia" class="gst">Asistencia</a><a href="#actividades">Actividades</a><a href="#especialidades" class="gst">Especialidades</a><a href="#clasebiblica">Clase bíblica</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#preguntas">Preguntas</a><a href="#elecciones">Elecciones</a><a href="#archivos">Archivos</a><a href="#informes">Informes</a><a href="#ajustes" class="own">Ajustes</a>
+      <a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#miembros" class="dirz">Miembros</a><a href="#requisitos" class="gst">Requisitos</a><a href="#asistencia" class="gst">Asistencia</a><a href="#actividades">Actividades</a><a href="#especialidades" class="gst">Especialidades</a><a href="#clasebiblica">Clase bíblica</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#preguntas">Preguntas</a><a href="#elecciones">Elecciones</a><a href="#archivos">Archivos</a><a href="#informes">Informes</a><a href="#ajustes" class="own">Ajustes</a>
     </nav><button type="button" class="tbArr" id="tbR" aria-label="Ver más pestañas" hidden>&rsaquo;</button></div>
   </div>
 </header>
@@ -382,6 +386,13 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
         <div class="panel mt"><h3>Más especialidades</h3><div class="rows gold" id="rkEsp" style="margin-top:12px"></div></div>
       </div>
     </div>
+  </section>
+
+  <section class="view dirz" id="v-miembros">
+    <div class="head"><div><h2>Miembros del club</h2><p>Solo la directiva. Cambia la unidad, la clase, el seguro y la inscripción de cada conquistador en <b id="miP"></b>: requisitos, clase bíblica, especialidades y ranking se actualizan solos.</p></div><button class="pri" data-act="new" data-col="miembros">+ Nuevo miembro</button></div>
+    <div class="stats" id="miStats"></div>
+    <div class="cols" style="margin:16px 0"><label for="miQ">Buscar<input id="miQ" placeholder="Nombre"></label><label for="miU">Unidad<select id="miU"></select></label><label for="miF">Mostrar<select id="miF"><option value="">Todos</option><option value="ns">Sin seguro</option><option value="ni">Inscripción pendiente</option><option value="nc">Sin clase</option></select></label></div>
+    <div class="scroll"><table class="stack mitb"><thead><tr><th>Miembro</th><th>Unidad</th><th>Clase</th><th>Seguro</th><th>Inscripción</th><th>Plan</th><th></th></tr></thead><tbody id="miTb"></tbody></table></div>
   </section>
 
   <section class="view secz" id="v-unidad">
@@ -595,6 +606,6 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208f"></script><script src="backend.js?v=20261208f"></script><script src="app.js?v=20261208f"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208g"></script><script src="backend.js?v=20261208g"></script><script src="app.js?v=20261208g"></script>
 </body>
 </html>
