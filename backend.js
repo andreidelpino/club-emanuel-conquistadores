@@ -37,17 +37,27 @@
   for(let i=0;i<6;i++){cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
    out=cv.toDataURL('image/jpeg',q);if(out.length<180000)break;k*=.8;q=Math.max(.5,q-.06)}
   return out}
+ /* archivos grandes (audios, videos, PPT): se parten en trozos de 700 KB, hasta 20 MB */
+ const CH=700000,MAXF=20*1024*1024;
+ const b64=f=>readURL(f).then(u=>u.slice(u.indexOf(',')+1));
  const assets={upload:async file=>{
   if(/^image\/(jpeg|png|webp|gif|bmp)/.test(file.type))return{url:await imgURL(file,900)};
-  if(file.size>650000)throw new Error('el archivo pesa más de 650 KB. Redúcelo o súbelo como foto.');
-  const r=await fs.collection('blobs').add({d:await readURL(file),n:file.name||'archivo',type:file.type||'',t:Date.now()});
-  return{url:'#blob/'+r.id}}};
+  if(file.size<=650000){const r=await fs.collection('blobs').add({d:await readURL(file),n:file.name||'archivo',type:file.type||'',t:Date.now()});return{url:'#blob/'+r.id}}
+  if(file.size>MAXF)throw new Error('el archivo pesa más de 20 MB. Redúcelo o pega un enlace de YouTube o Drive.');
+  const ref=fs.collection('blobs').doc(),parts=Math.ceil(file.size/CH);
+  for(let k=0;k<parts;k++)await fs.doc('blobs/'+ref.id+'_'+k).set({c:await b64(file.slice(k*CH,(k+1)*CH)),t:Date.now()});
+  await ref.set({n:file.name||'archivo',type:file.type||'',size:file.size,parts,t:Date.now()});
+  return{url:'#blob/'+ref.id}}};
+ async function blobOf(id){const s=await fs.doc('blobs/'+id).get();if(!s.exists)throw 0;const d=s.data();
+  if(!d.parts)return{blob:await (await fetch(d.d)).blob(),n:d.n};
+  const arr=[];for(let k=0;k<d.parts;k++){const x=await fs.doc('blobs/'+id+'_'+k).get();const bin=atob(x.data().c);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);arr.push(u)}
+  return{blob:new Blob(arr,{type:d.type||'application/octet-stream'}),n:d.n}}
+ const blobURL=async id=>URL.createObjectURL((await blobOf(id)).blob);
 
  document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('a[href^="#blob/"]');if(!a)return;e.preventDefault();
   /* descarga directa al equipo o celular, sin abrir otra página */
-  try{const s=await fs.doc('blobs/'+a.getAttribute('href').slice(6)).get();if(!s.exists)throw 0;const d=s.data();
-   const b=await (await fetch(d.d)).blob();const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=d.n||a.getAttribute('download')||'archivo';
-   document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(x){alert('No se pudo descargar el archivo.')}});
+  try{const r=await blobOf(a.getAttribute('href').slice(6));const u=URL.createObjectURL(r.blob);const l=document.createElement('a');l.href=u;l.download=r.n||a.getAttribute('download')||'archivo';
+   document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(x){alert('No se pudo descargar el archivo. Inicia sesión para descargar.')}});
 
  /* Cuentas: inicio de sesión real con Firebase. */
  async function login(u,p){await auth.signInWithEmailAndPassword(toEmail(u),p);return auth.currentUser}
@@ -66,6 +76,6 @@
    const uid=r.user.uid;await a.signOut();return uid}
   catch(e){if(e.code==='auth/too-many-requests'&&i<4){await wait(4000*(i+1));continue}throw e}}}
 
- window.club={firebase:true,domain:DOM,ready,login,loginGoogle,logout,createAccount,
+ window.club={firebase:true,domain:DOM,ready,login,loginGoogle,logout,createAccount,blobURL,
   use:async k=>{await ready;return k==='db'?db:k==='user'?(auth.currentUser?user:null):k==='assets'?(auth.currentUser?assets:null):null}};
 })();

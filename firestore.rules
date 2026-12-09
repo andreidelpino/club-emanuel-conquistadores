@@ -16,17 +16,17 @@ service cloud.firestore {
 
     // Lo que cualquiera puede ver (portada del club)
     match /{c}/{id} {
-      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios'];
+      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos'];
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados']);
+      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes']);
       allow write: if admin();
     }
 
     // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
     match /{c}/{id} {
-      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs']);
+      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog']);
     }
     match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
     match /lideres/{id} { allow create: if dir() && !('permisos' in request.resource.data); allow update: if dir() && request.resource.data.get('permisos', []) == resource.data.get('permisos', []); }
@@ -74,9 +74,31 @@ service cloud.firestore {
     match /solicitudes/{uid}   { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid; }
     match /cuentas/{u}         { allow read: if signed(); }
+    // Planes de trabajo, carpetas, especialidades evaluadas y libros
+    match /planes/{id}    { allow write: if sec() || inst(); }
+    match /planesp/{id}   { allow write: if sec(); }
+    match /espcarp/{id}   { allow write: if sec(); }
+    match /espeval/{id}   { allow write: if sec() || inst(); }
+    match /libros/{id}    { allow write: if sec() || inst(); }
+    match /capitulos/{id} { allow write: if sec() || inst(); }
+    // Avance de cada conquistador en los libros: lo escribe él mismo (solo su documento) o la directiva
+    match /libprog/{id}   { allow read: if signed(); allow write: if sec() || inst() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
+    // Avisos y mensajes: cada quien ve los suyos
+    match /avisos/{id} {
+      allow create: if admin() || (hasRole() && request.resource.data.de == role().tipo + ':' + role().ref);
+      allow read: if admin() || (hasRole() && ((role().tipo + ':' + role().ref) in resource.data.para || resource.data.de == role().tipo + ':' + role().ref));
+      allow delete: if admin();
+    }
+    // Comprobantes de Yape: el conquistador envía y ve los suyos; tesorería los revisa
+    match /comprobantes/{id} {
+      allow create: if tes() || (hasRole() && request.resource.data.mid == role().ref);
+      allow read: if tes() || (hasRole() && resource.data.mid == role().ref);
+      allow update, delete: if tes();
+    }
+    match /club/yape { allow write: if tes(); }
 
     // Ficha de inscripción: cualquiera la puede enviar; solo la directiva y tesorería la ven y marcan el pago.
-    match /registro/{id} { allow create: if request.resource.data.keys().hasAll(['nombre','apoderado','telefono']) && request.resource.data.size() < 20; allow read, update: if tes(); }
+    match /registro/{id} { allow create: if request.resource.data.keys().hasAll(['nombre','apoderado','telefono']) && request.resource.data.size() < 20 && request.resource.data.get('yapeImg', '').size() < 300000; allow read, update: if tes(); }
     match /credenciales/{id} { allow read: if admin(); }
   }
 }

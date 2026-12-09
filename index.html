@@ -320,6 +320,39 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 .swatches button{width:44px;height:30px;border-radius:8px;border:2px solid #fff6;padding:0;cursor:pointer}
 .bgprev{height:70px;border-radius:12px;margin:6px 0;border:1px solid var(--line);background:var(--pine)}body.fb #accBtn{display:none}
+[hidden]{display:none!important}
+/* especialidad del mes, carpetas y plan */
+.espm{border-top:6px solid var(--gold)}.carpw{border-top:6px solid var(--pine2)}
+.emh{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.emlg{width:76px;height:76px;border-radius:50%;object-fit:cover;flex:none;background:var(--tint);display:inline-grid;place-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:26px;color:var(--pine2);border:2px solid var(--line)}.emlg.s{width:46px;height:46px;font-size:17px}
+.evt tr.g1 td{background:color-mix(in srgb,var(--gold) 16%,var(--card))}
+.evm{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 10px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px}
+.evg input{min-height:34px;padding:2px 6px;width:72px}.evg td,.evg th{padding:4px}
+.evc{grid-template-columns:1fr}.evcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.cg{display:block;font-size:13px;color:var(--pine2);margin:2px 0 4px}
+.trig{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:16px}.tri{border-top:5px solid var(--line)}.tri.now{border-top-color:var(--ok)}
+.pecat{margin:22px 0 10px;color:var(--cc)}.item.pe .track{margin:4px 0}
+fieldset.fl{grid-template-columns:1fr}
+/* libros */
+.libw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}.libc{position:sticky;top:12px;display:grid;gap:12px}
+.libc img,.libph{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;box-shadow:0 12px 28px #0004}
+.libph{background:linear-gradient(160deg,var(--pine2),var(--pine));color:#fff;display:grid;place-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:30px;text-align:center;padding:20px}
+.libt{font-size:clamp(38px,6vw,64px);color:var(--pine2);margin:6px 0 4px;letter-spacing:-.02em}
+.libp .libt{font-size:clamp(30px,4vw,44px)}.libp .libw{grid-template-columns:minmax(0,220px) minmax(0,1fr)}
+.cap{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card);display:grid;gap:10px;margin-bottom:12px}.cap.lock{background:var(--tint)}.cap.done{border-color:var(--ok)}
+.caph{display:flex;gap:12px;align-items:center}.caph>div{flex:1}.capn{font-family:"Barlow Condensed";font-weight:700;font-size:32px;width:54px;height:54px;border-radius:14px;background:var(--pine);color:#fff;display:grid;place-items:center;flex:none}.cap.done .capn{background:var(--ok)}.cap.lock .capn{background:var(--mut)}
+.captx{white-space:pre-wrap;margin:0}.capb{background:var(--tint);border-radius:12px;padding:12px 14px;display:grid;gap:8px}.capb p{margin:0}.capimg{max-width:min(100%,520px);border-radius:12px}
+audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
+.exh{display:flex;justify-content:space-between;align-items:center;gap:10px}.extm{font-family:"Barlow Condensed";font-size:30px;color:var(--pine2)}.extm.poco{color:var(--red)}
+#exd .vote button.on{background:var(--pine);color:#fff;border-color:var(--pine)}#exd h3{font-size:22px}
+.cqr{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}.cqr .cols{grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}
+.avt input{width:80px;min-height:34px;padding:2px 6px}.avt td,.avt th{padding:6px 4px}
+/* avisos, mensajes y Yape */
+.avb b{background:var(--red);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
+.msg.nuevo{border-left:5px solid var(--red)}.msg p{margin:4px 0;white-space:pre-wrap}.msg strong{display:block;margin-top:4px}
+.cpr{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.cpr>div{flex:1;min-width:12em}
+.cpimg{width:84px;height:84px;object-fit:cover;border-radius:10px;cursor:zoom-in;flex:none;display:block}.cpimg.z{width:100%;max-width:420px;height:auto;cursor:zoom-out}
+@media(max-width:760px){.libw,.libp .libw{grid-template-columns:minmax(0,1fr)}.libc{position:static;max-width:190px;justify-self:center;width:100%}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.tHead&&t.tHead.rows[0].cells[i])?t.tHead.rows[0].cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -333,12 +366,12 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
       <div class="who">
         <label for="per">Periodo<select id="per"></select></label>
         <label for="yo">Soy<select id="yo"><option value="">Invitado</option></select></label>
-        <button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="bgBtn" class="own">Editar fondo</button><button type="button" id="accBtn">Acceso</button>
+        <button type="button" id="avBtn" class="avb" hidden aria-label="Avisos y mensajes">&#128276; Avisos<b id="avN" hidden></b></button><button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="bgBtn" class="own">Editar fondo</button><button type="button" id="accBtn">Acceso</button>
         <span class="role" id="roleTag" hidden></span>
       </div>
     </div>
     <div class="tabbar" id="tabbar"><button type="button" class="tbArr" id="tbL" aria-label="Ver pestañas anteriores" hidden>&lsaquo;</button><nav class="tabs" id="tabs">
-      <a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#miembros" class="dirz">Miembros</a><a href="#requisitos" class="gst">Requisitos</a><a href="#asistencia" class="gst">Asistencia</a><a href="#actividades">Actividades</a><a href="#especialidades" class="gst">Especialidades</a><a href="#clasebiblica">Clase bíblica</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#preguntas">Preguntas</a><a href="#elecciones">Elecciones</a><a href="#archivos">Archivos</a><a href="#informes">Informes</a><a href="#ajustes" class="own">Ajustes</a>
+      <a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#libro" class="gst">Libro del año</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#miembros" class="dirz">Miembros</a><a href="#requisitos" class="gst">Requisitos</a><a href="#plan" class="gst">Plan de clase</a><a href="#asistencia" class="gst">Asistencia</a><a href="#actividades">Actividades</a><a href="#especialidades" class="gst">Especialidades</a><a href="#planesp" class="gst">Plan de especialidades</a><a href="#mensajes">Mensajes</a><a href="#clasebiblica">Clase bíblica</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#preguntas">Preguntas</a><a href="#elecciones">Elecciones</a><a href="#archivos">Archivos</a><a href="#informes">Informes</a><a href="#ajustes" class="own">Ajustes</a>
     </nav><button type="button" class="tbArr" id="tbR" aria-label="Ver más pestañas" hidden>&rsaquo;</button></div>
   </div>
 </header>
@@ -381,6 +414,31 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
     <div class="cards" id="clInfo"></div>
   </section>
 
+  <section class="view" id="v-libro">
+    <div id="lbBody"></div>
+  </section>
+
+  <section class="view" id="v-plan">
+    <div class="pills" id="plClases"></div>
+    <div id="plBody"></div>
+  </section>
+
+  <section class="view" id="v-planesp">
+    <div class="head"><div><h2>Plan de trabajo de especialidades</h2><p>Qué especialidades se desarrollan, en qué fechas y hasta cuándo, generales del club y de cada clase. Muestra quiénes ya las completaron.</p></div><button class="pri" id="peNew" data-act="penew" hidden>Añadir especialidad al plan</button></div>
+    <div class="pills" id="pePills"></div>
+    <div id="peBody"></div>
+  </section>
+
+  <section class="view" id="v-mensajes">
+    <div class="head"><div><h2>Avisos y mensajes</h2><p>Aquí te llegan los avisos del club (pagos, comentarios, actividades en físico) y los mensajes de la directiva, instructores y conquistadores.</p></div></div>
+    <div id="msNo" class="empty" hidden>Inicia sesión con tu usuario para ver tus avisos y escribir mensajes.</div>
+    <div class="grid2" id="msWrap" style="align-items:start">
+      <div><div class="panel tinted" id="msPend" hidden style="margin-bottom:20px"></div><div class="panel"><h3>Recibidos</h3><div class="list" id="msRec" style="margin-top:10px"></div></div></div>
+      <div><div class="panel"><h3>Escribir un mensaje</h3><div class="form" style="margin-top:10px"><label for="msTo">Para<select id="msTo"></select></label><label for="msS">Asunto<input id="msS" maxlength="80"></label><label for="msT">Mensaje<textarea id="msT" maxlength="1500"></textarea></label><button type="button" class="pri" id="msGo" data-act="msgo">Enviar</button></div></div>
+        <div class="panel mt"><h3>Enviados</h3><div class="list" id="msEnv" style="margin-top:10px"></div></div></div>
+    </div>
+  </section>
+
   <section class="view" id="v-ranking">
     <div class="head"><div><h2>Ranking del club</h2><p>Los conquistadores con más pioneros en el periodo elegido.</p></div><a class="btn sm" href="#banca">Ver la banca</a></div>
     <div class="podium" id="rkPod"></div>
@@ -389,6 +447,7 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
       <div class="rkside">
         <div class="panel"><h3>Ranking de unidades</h3><div class="rows gold" id="rkUni" style="margin-top:12px"></div></div>
         <div class="panel mt"><h3>Más especialidades</h3><div class="rows gold" id="rkEsp" style="margin-top:12px"></div></div>
+        <div class="panel mt"><h3>Mejores notas en especialidades</h3><p class="note">Promedio de las especialidades evaluadas (sobre 20).</p><div class="rows gold" id="rkEv" style="margin-top:12px"></div></div>
       </div>
     </div>
   </section>
@@ -481,6 +540,7 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
       </div>
       <div class="panel tinted"><h3>Avance de la clase</h3><div class="rows" id="rqProg" style="margin-top:14px"></div></div>
     </div>
+    <div class="panel mt libp"><div class="head" style="margin-bottom:10px"><div><h2>Libro de clase</h2><p>El libro de la clase elegida: capítulo por capítulo, con su actividad y su examen.</p></div></div><div id="rqLib"></div></div>
   </section>
 
   <section class="view" id="v-clasebiblica">
@@ -499,7 +559,9 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
   </section>
 
   <section class="view secz" id="v-especialidades">
-    <div class="head"><div><h2>Especialidades conseguidas</h2><p>Por unidad y por conquistador, en el periodo elegido.</p></div><span class="big" id="esTot"></span></div>
+    <div id="esMes" style="margin-bottom:24px"></div>
+    <div id="esCarp" style="margin-bottom:24px"></div>
+    <div class="head"><div><h2>Especialidades conseguidas</h2><p>Por unidad y por conquistador, en el periodo elegido. <a href="#planesp">Ver el plan de especialidades</a></p></div><span class="big" id="esTot"></span></div>
     <div class="panel ins esreg" style="margin-bottom:20px"><h3>Registrar especialidad</h3>
       <div class="cols" style="margin-top:12px"><label for="esPara">Para<select id="esPara"></select></label><label for="esM" id="esMWrap">Conquistador<select id="esM"></select></label><label for="esN">Especialidad<input id="esN" list="esDl" placeholder="Nudos y amarras"></label><label for="esA">Área<select id="esA"></select></label><label for="esF">Fecha<input type="date" id="esF"></label><button class="pri" id="esGo">Registrar</button></div>
       <div id="esSelBox" class="selbox" hidden></div>
@@ -522,9 +584,14 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
     <div class="tsgrid">
       <div class="tsmain">
         <div class="stats tes" id="tsStats"></div>
+        <div class="panel tes" style="margin-bottom:24px"><h3>Comprobantes de Yape por revisar</h3><p class="note">Los conquistadores suben la captura de su Yape. Al aprobarla, el pago queda registrado y le llega un aviso.</p><div class="list" id="cpAdm" style="margin-top:10px"></div></div>
         <div class="panel tes"><div class="head"><div><h3>¿Quién ya pagó?</h3><p>Marca el pago de cada conquistador por concepto.</p></div><select id="tsCu" style="max-width:300px"></select></div><div id="tsChk"></div></div>
         <div class="panel tes mt"><h3>Pagos del periodo</h3><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Fecha</th><th>Conquistador</th><th>Concepto</th><th>Medio</th><th>Estado</th><th class="r">Monto</th><th></th></tr></thead><tbody id="tsTb"></tbody></table></div></div>
         <div class="panel tes mt"><div class="head"><div><h3>Registro especial: fichas de inscripción</h3><p>Datos de contacto y salud. Solo la directiva y tesorería los ven. Marca aquí el pago de inscripción de cada ficha.</p></div><button class="sm" data-act="new" data-col="registro">Nueva ficha</button></div><div class="list" id="tsReg"></div></div>
+        <div class="panel tinted mt"><h3>Ya pagué por Yape</h3><p class="note">Sube la captura de tu Yape. La tesorería la revisa y te llega un aviso cuando tu pago quede registrado. Si solo marcas «pagar» sin yapear, no es válido.</p>
+          <div id="cpForm" class="form" style="margin-top:10px" hidden><div class="cols"><label for="cpC">Concepto<select id="cpC"></select></label><label for="cpM">Monto (S/)<input id="cpM" type="number" min="0" step="0.5"></label></div><label for="cpF">Foto o captura del Yape<input id="cpF" type="file" accept="image/*"></label><button type="button" class="pri" id="cpGo">Enviar comprobante</button></div>
+          <p class="note" id="cpNo" style="margin-top:8px">Entra con tu usuario de conquistador para enviar tu comprobante. Si aún no tienes usuario, llena la ficha de inscripción de abajo y adjunta ahí la foto del Yape.</p>
+          <div id="cpMine" class="list" style="margin-top:12px"></div></div>
         <div class="panel mt" id="tsPlanes"></div>
         <div class="panel tinted noadm mt"><h3>Ficha de inscripción</h3><p class="note">Para padres y apoderados. Solo la directiva del club puede ver estos datos. Una ficha por cuenta; si tienes otro hijo, avisa a la directiva.</p>
           <form id="rgF" class="form" style="margin-top:10px">
@@ -533,13 +600,15 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
             <div class="cols"><label for="rgU">Unidad (si la sabes)<input id="rgU" list="rgUl"><datalist id="rgUl"></datalist></label><label for="rgK">Clase<select id="rgK"></select></label></div>
             <label for="rgP">Tipo de inscripción<select id="rgP"><option value="Regular">Regular</option><option value="Plus">Plus (incluye el polo del club)</option></select></label>
             <label for="rgS">Alergias o condición de salud<textarea id="rgS" style="min-height:70px"></textarea></label>
+            <label for="rgY">Foto del Yape de la inscripción (opcional)<input id="rgY" type="file" accept="image/*"></label>
             <button class="pri" type="submit">Enviar ficha</button>
           </form></div>
       </div>
       <aside class="panel qr">
-        <img src="qr.png" alt="Código QR de Yape de la tesorería del club" width="480" height="480">
+        <img src="qr.png" id="tsQrImg" alt="Código QR de Yape de la tesorería del club" width="480" height="480">
         <div class="paga">Paga aquí con Yape</div>
         <div id="tsQrWho" class="qrwho"></div>
+        <button type="button" class="sm tes" data-act="yapeedit" style="justify-self:center">Editar tesorero, número y QR</button>
         <p class="note" id="tsMine"></p>
         <p class="aviso" id="tsNota" hidden style="margin:0"></p>
         <h4>Cuotas de este periodo</h4>
@@ -608,9 +677,10 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 
 <dialog id="ed"><form id="edf" method="dialog"></form></dialog>
 <dialog id="acc"><div id="accBody"></div></dialog>
+<dialog id="exd"><div id="exb"></div></dialog>
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261208h"></script><script src="backend.js?v=20261208h"></script><script src="app.js?v=20261208h"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261209a"></script><script src="backend.js?v=20261209a"></script><script src="app.js?v=20261209a"></script>
 </body>
 </html>

@@ -17,8 +17,8 @@ const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const ESP=['Arte de acampar','Campamento I','Campamento II','Campamento III','Nudos y amarras','Natación principiante I','Natación principiante II','Aptitud física','Primeros auxilios básico','Orientación','Rescate básico','Temperancia','Civismo cristiano','Fogata y cocina al aire libre','Caminata con mochila','Mamíferos','Felinos','Perros','Aves','Aves mascotas','Árboles','Arbustos','Astronomía','Flores','Cactus','Rastreo de animales','Orden cerrado','Vida silvestre','Mayordomía','Liderazgo al aire libre','Presupuesto familiar','Ecología','Conservación ambiental','Modales cristianos','Vida familiar','Testificación de menores','Aventurero para Cristo II','Nutrición','Construcciones rústicas'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat'];
-const ADMCOLS=['registro','credenciales','privados'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog'];
+const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
@@ -48,6 +48,7 @@ function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto
  S.clasebiblica.filter(c=>perOf(c)===per).forEach(c=>Object.entries(c.regs||{}).forEach(([mid,r])=>add(mid,(r&&r.a?n0(c.pa):0)+n0(r&&r.x),'Clase bíblica'+(c.tema?': '+c.tema:''),c.fecha,'cb')));
  S.participa.filter(p=>perOf(p)===per).forEach(p=>Object.entries(p.part||{}).forEach(([mid,v])=>add(mid,v,'Actividad: '+(p.titulo||''),p.fecha,'ev')));
  S.respuestas.filter(r=>perOf(r)===per&&r.ok).forEach(r=>add(r.mid,r.pts,'Pregunta del día',r.fecha,'q'));
+ (S.espeval||[]).filter(e=>perOf(e)===per).forEach(e=>Object.entries(e.premios||{}).forEach(([mid,v])=>add(mid,v,'Especialidad: '+(e.nombre||''),e.fecha,'es')));
  return out}
 const bonusOf=per=>{const b={};extras(per).forEach(x=>b[x.mid]=(b[x.mid]||0)+x.monto);return b};
 const updM=(id,o)=>db.doc('miembros/'+id).update({p:{[P]:o}});
@@ -127,7 +128,7 @@ const SCH={
  unidades:{t:'Unidad',f:[['nombre','Nombre'],['lema','Lema'],['versiculo','Versículo'],['cancion','Canción'],['edad','Edades (ej. 10 a 11 años)'],['genero','Género','sel',['','Femenino','Masculino','Mixto']],['capitan','Capitán(a)'],['clases','Clases'],['grito','Grito o canto','area'],['desc','Descripción','area']]},
  especialidades:{t:'Especialidad',per:1,f:[['mid','Conquistador','mem'],['nombre','Especialidad'],['area','Área','sel',AREAS],['fecha','Fecha','date']]},
  elecciones:{t:'Elección',per:1,f:[['titulo','Título'],['desc','Descripción','area'],['opciones','Opciones (una por línea)','area'],['abierta','Votación abierta','sel',['Sí','No']]]},
- config:{t:'Datos del club',f:[['nombre','Nombre del club'],['sub','Iglesia y ciudad'],['about','Quiénes somos','area'],['direccion','Dirección'],['horario','Horario de reuniones'],['mapa','Enlace de Google Maps (https://…)'],['facebook','Enlace de Facebook (https://…)'],['telefonos','Teléfonos'],['tesorero','Tesorero(a) que recibe Yape'],['yape','Número de Yape'],['insReg','Inscripción regular (S/)','num'],['insPlus','Inscripción plus (S/)','num'],['pagosNota','Nota de pagos','area'],['aviso','Aviso en portada','area'],['periodos','Periodos (separados por coma)'],['periodo','Periodo por defecto'],['asTe','Asistencia: llegó temprano','num'],['asTa','Asistencia: llegó tarde','num'],['asB','Asistencia: trajo Biblia','num'],['asPo','Asistencia: polo o uniforme','num'],['asCu','Asistencia: cuadernillo y materiales','num'],['asAm','Asistencia: invitó a un amigo','num'],['asUc','Asistencia: unidad completa (a cada uno)','num']]}
+ config:{t:'Datos del club',f:[['nombre','Nombre del club'],['sub','Iglesia y ciudad'],['about','Quiénes somos','area'],['direccion','Dirección'],['horario','Horario de reuniones'],['mapa','Enlace de Google Maps (https://…)'],['facebook','Enlace de Facebook (https://…)'],['telefonos','Teléfonos'],['tesorero','Tesorero(a) que recibe Yape'],['yape','Número de Yape'],['insReg','Inscripción regular (S/)','num'],['insPlus','Inscripción plus (S/)','num'],['pagosNota','Nota de pagos','area'],['aviso','Aviso en portada','area'],['periodos','Periodos (separados por coma)'],['periodo','Periodo por defecto'],['notaA','Nota mínima para aprobar: Amigo, Compañero y Explorador (13.5 si lo dejas vacío)','num'],['notaB','Nota mínima para aprobar: Pionero, Excursionista y Guía (15.5 si lo dejas vacío)','num'],['asTe','Asistencia: llegó temprano','num'],['asTa','Asistencia: llegó tarde','num'],['asB','Asistencia: trajo Biblia','num'],['asPo','Asistencia: polo o uniforme','num'],['asCu','Asistencia: cuadernillo y materiales','num'],['asAm','Asistencia: invitó a un amigo','num'],['asUc','Asistencia: unidad completa (a cada uno)','num']]}
 };
 function openEd(col,id,pre={}){
  const sc=SCH[col];if(!sc)return;
@@ -243,7 +244,7 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
 
 /* ---------- render ---------- */
 let onCol=null;const admSub={};
-function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}}
+function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}}
 function renderHead(){
  admin=owner||perms().includes('director');document.body.classList.toggle('admin',admin);document.body.classList.toggle('owner',owner);subAdm();
  if(Array.isArray(S.config.unidadesList)&&S.config.unidadesList.length)UNIDADES=S.config.unidadesList.slice();
@@ -419,8 +420,8 @@ function renderEsp(){
  fillSelect($('#esM'),memberOpts('<option value="">Elige</option>'));
  if(!$('#esA').options.length)$('#esA').innerHTML=opts(AREAS);
  if(!$('#esF').value)$('#esF').value=hoy();
- const names=[...new Set([...ESP,...S.especialidades.map(e=>e.nombre).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'es'));
- $('#esDl').innerHTML=names.map(n=>`<option>${h(n)}</option>`).join('');
+ const names=espNames();
+ if($('#esDl').options.length!==names.length)$('#esDl').innerHTML=names.map(n=>`<option>${h(n)}</option>`).join('');
  const es=S.especialidades.filter(inP);$('#esTot').textContent=es.length+' en '+P;
  const us=['Todas',...unidades()];
  $('#esPills').innerHTML=us.map(u=>`<button class="${u===st.esU?'on':''}" data-act="esu" data-v="${h(u)}">${u!=='Todas'&&ulogo(u)?`<img class="plg" src="${h(ulogo(u))}" alt="">`:''}${h(u)}</button>`).join('');
@@ -440,7 +441,7 @@ function renderEsp(){
  const okK=x=>st.esK==='Todas'||pv(x,'clase')===st.esK;
  $('#esList').innerHTML=unidades().filter(u=>st.esU==='Todas'||u===st.esU).map(u=>{const ms=S.miembros.filter(x=>pv(x,'unidad')===u&&okK(x)).sort(byName);if(!ms.length)return '';const cnt=es.filter(e=>ms.some(x=>x.id===e.mid)).length;
   return `<div class="panel"><div class="head" style="margin-bottom:8px"><h3>${h(u)}</h3><span class="tag p">${cnt} ${cnt===1?'especialidad':'especialidades'}</span></div>${ms.map(x=>{const mine=es.filter(e=>e.mid===x.id);const c=pv(x,'clase');return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="who2" style="justify-content:space-between"><span class="who2">${av(x,'s')}<b>${h(x.nombre)}</b>${c?pin(c):''}</span><span class="escnt" title="Especialidades">${mine.length}</span></div><div class="chips" style="margin-top:6px">${mine.map(e=>`<span class="chip t" title="${h(e.area)}">${dot(e)}${h(e.nombre)}${can?`<button data-act="esdel" data-id="${h(e.id)}" aria-label="Quitar">×</button>`:''}</span>`).join('')||'<span class="note">Ninguna todavía</span>'}</div></div>`}).join('')}</div>`}).join('')||empty('Sin conquistadores con ese filtro.');
- if(can){const nm=[...new Set(es.map(e=>e.nombre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ if(can){const nm=[...new Set([...S.especialidades.map(e=>e.nombre),...S.espeval.map(e=>e.nombre),...S.planesp.map(e=>e.nombre),...S.espcarp.map(e=>e.nombre)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   $('#esLogos').innerHTML=nm.map(n=>{const c=S.espcat.find(x=>x.id===slugU(n));return `<div class="file n"><div class="who2">${logo(n)||'<i class="esdot" style="background:var(--line)"></i>'}<strong>${h(n)}</strong></div><span class="acts"><label class="btn sm">${c&&okUrl(c.img)?'Cambiar':'Subir logo'}<input type="file" accept="image/*" data-esplogo="${h(n)}" hidden></label>${c&&okUrl(c.img)?`<button class="sm" data-act="esplogodel" data-v="${h(n)}">Quitar</button>`:''}</span></div>`}).join('')||empty('Registra especialidades para subir sus logos.')}
 }
 function renderElec(){
@@ -489,7 +490,7 @@ function renderInf(){
 }
 function renderTes(){
  const c=S.config;
- $('#tsQrWho').innerHTML=`<b>${h(c.tesorero||'Tesorería del club')}</b>${c.yape?`<span>Yape <a href="tel:${h(String(c.yape).replace(/\s/g,''))}">${h(c.yape)}</a></span>`:''}`;
+ const Y=yp();$('#tsQrWho').innerHTML=`<b>${h(Y.tesorero||'Tesorería del club')}</b>${Y.yape?`<span>Yape <a href="tel:${h(String(Y.yape).replace(/\s/g,''))}">${h(Y.yape)}</a></span>`:''}${Y.titular?`<span class="note">A nombre de ${h(Y.titular)}</span>`:''}${Y.nota?`<span class="note">${h(Y.nota)}</span>`:''}`;
  renderPlanes(c);$('#tsNota').textContent=c.pagosNota||'';$('#tsNota').hidden=!c.pagosNota;
  const cu=S.cuotas.filter(inP).sort((a,b)=>(a.vence||'').localeCompare(b.vence||''));
  $('#tsCuotas').innerHTML=cu.map(x=>`<li><div><b>${h(x.concepto)}</b>${x.vence?`<small class="note"> vence ${h(fD(x.vence,{day:'numeric',month:'short'}))}</small>`:''}${x.desc?`<p class="note">${h(x.desc)}</p>`:''}</div><span class="num">${soles(x.monto)}</span><button class="adm sm" data-act="edit" data-col="cuotas" data-id="${h(x.id)}">Editar</button></li>`).join('')||`<li class="note">Aún no hay cuotas publicadas para ${h(P)}.</li>`;
@@ -508,7 +509,7 @@ function renderTes(){
    return `<li><span class="who2">${av(x,'s')}${h(x.nombre)}</span><span class="acts">${p?`<span class="tag ${p.estado==='Pendiente'?'p':'ok'}">${h(p.estado)}${p.metodo?', '+h(p.metodo):''}</span>`:`<button class="sm pri" data-act="pago" data-id="${h(x.id)}" data-v="Yape">Yape</button><button class="sm" data-act="pago" data-id="${h(x.id)}" data-v="Efectivo">Efectivo</button><button class="sm" data-act="pago" data-id="${h(x.id)}" data-v="Exonerado">Exonerar</button>`}</span></li>`}).join('')}</ul>`}).join(''):empty('Elige un concepto para ver quién ya pagó.');
  $('#tsTb').innerHTML=pg.slice(0,150).map(p=>{const x=mById(p.mid);return `<tr><td>${h(fD(p.fecha,{day:'numeric',month:'short'}))}</td><td>${h(x?x.nombre:p.nombreM)}</td><td>${h(p.concepto)}</td><td>${h(p.metodo)}</td><td><span class="tag ${p.estado==='Pendiente'?'p':p.estado==='Pagado'?'ok':''}">${h(p.estado)}</span></td><td class="r num">${soles(p.monto)}</td><td class="r"><button class="sm" data-act="edit" data-col="pagos" data-id="${h(p.id)}">Editar</button></td></tr>`}).join('')||`<tr><td colspan="7">${empty('Aún no hay pagos registrados en '+P+'.')}</td></tr>`;
  $('#tsReg').innerHTML=S.registro.slice().sort((a,b)=>(a.estado==='Archivada')-(b.estado==='Archivada')||n0(b.t)-n0(a.t)).map(r=>{const ya=S.miembros.find(x=>String(fullN(x)).toLowerCase()===String(r.nombre).toLowerCase());const pag=r.inscripcion==='Pagada'||r.inscripcion==='Exonerada';
-  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong><small>${h([r.nac&&'Nació '+fD(r.nac),r.unidad&&'Unidad '+r.unidad,r.clase,r.apoderado&&'Apoderado: '+r.apoderado,r.telefono].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}<div class="acts" style="margin-top:6px"><span class="tag ${r.inscripcion==='Pendiente'||!r.inscripcion?'p':'ok'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span><span class="tag ${r.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((r.seguro||'pendiente').toLowerCase())}</span><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.estado||'Nueva')}</span>${ya?'<span class="tag ok">ya es miembro</span>':''}</div></div>
+  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong><small>${h([r.nac&&'Nació '+fD(r.nac),r.unidad&&'Unidad '+r.unidad,r.clase,r.apoderado&&'Apoderado: '+r.apoderado,r.telefono].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}${okUrl(r.yapeImg)?`<img class="cpimg" src="${h(r.yapeImg)}" alt="Yape de la inscripción" data-act="cpz" title="Toca para ampliar" style="margin-top:6px">`:''}<div class="acts" style="margin-top:6px"><span class="tag ${r.inscripcion==='Pendiente'||!r.inscripcion?'p':'ok'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span><span class="tag ${r.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((r.seguro||'pendiente').toLowerCase())}</span><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.estado||'Nueva')}</span>${ya?'<span class="tag ok">ya es miembro</span>':''}</div></div>
   <div class="acts"><button class="sm ${pag?'':'pri'}" data-act="regpag" data-id="${h(r.id)}" data-v="${pag?'Pendiente':'Pagada'}">${pag?'Marcar inscripción pendiente':'Pago de inscripción: marcar pagada'}</button>${ya||!admin?'':`<button class="sm" data-act="regmiembro" data-id="${h(r.id)}">Crear miembro</button>`}<button class="sm" data-act="edit" data-col="registro" data-id="${h(r.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay fichas. Los padres pueden llenar la ficha de inscripción de esta página.');
 }
 /* ---------- miembros (solo directiva) ---------- */
@@ -729,13 +730,13 @@ function renderAcc(){
 let raf=0;
 function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
  try{BON=bonusOf(P)}catch(e){BON={}}
- for(const f of [renderHead,renderInicio,renderClub,renderRanking,renderUnidad,renderBanca,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderMiembros,renderAjustes]){try{f()}catch(e){console.error(e)}}
+ for(const f of [renderHead,renderInicio,renderClub,renderRanking,renderUnidad,renderBanca,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderMiembros,renderAjustes,renderNuevo]){try{f()}catch(e){console.error(e)}}
  if($('#acc').open)renderAcc();
 })}
 
 /* ---------- routing ---------- */
-const GV=['inicio','club','ranking','asistencia','requisitos','especialidades','tesoreria'];
-const VIEWS=['inicio','club','ranking','unidad','miembros','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
+const GV=['inicio','club','libro','ranking','asistencia','requisitos','plan','especialidades','planesp','tesoreria'];
+const VIEWS=['inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
@@ -802,7 +803,8 @@ document.addEventListener('click',async e=>{
  else if(a==='sesedit')openSes(id);
  else if(a==='cmgo'){const inp=document.querySelector(`[data-cmt="${CSS.escape(id)}"]`);const t=inp&&inp.value.trim();if(!t)return;const m=buyer()||me(),l=myLider();
   const nombre=m?m.nombre:l?l.nombre:admin?'Dirección':(ses&&ses.n)||'';if(!nombre){toast('Entra con tu usuario o elige tu nombre en “Soy” para comentar.');return}
-  if(await act(()=>db.collection('comentarios').add({clase:st.rqClase,rid:id,nombre,texto:t,t:Date.now()}))){inp.value='';toast('Comentario enviado.')}}
+  if(await act(()=>db.collection('comentarios').add({clase:st.rqClase,rid:id,nombre,texto:t,t:Date.now()}))){inp.value='';toast('Comentario enviado.');const rq=tarjeta(st.rqClase).find(x=>x.id===id);
+   avisar([...instKeys(st.rqClase),...dirKeys()],'Nuevo comentario en requisitos de '+st.rqClase,`${nombre}: “${t.slice(0,200)}”${rq?' — en el requisito: '+rq.t.slice(0,90):''}`,'#requisitos')}}
  else if(a==='cmdel'){if(await act(()=>db.doc('comentarios/'+id).delete()))toast('Comentario quitado.')}
  else if(a==='ulogodel'||a==='ulogores'){const u=b.dataset.v,i=S.unidades.find(x=>x.nombre===u);const v=a==='ulogodel'?'none':'';
   if(await act(()=>i?db.doc('unidades/'+i.id).update({img:v}):db.doc('unidades/'+slugU(u)).set({nombre:u,img:v})))toast(a==='ulogodel'?'Logo quitado.':'Mascota restaurada.')}
@@ -914,6 +916,7 @@ async function restore(j){if(!admin||!FB)return;
 $('#rgUl').innerHTML=UNIDADES.map(u=>`<option>${h(u)}</option>`).join('');$('#rgK').innerHTML=opts(['',...CLASES]);
 $('#rgF').onsubmit=async e=>{e.preventDefault();const g=k=>$('#rg'+k).value.trim();const d={nombre:g('N'),nac:g('Nac'),apoderado:g('A'),telefono:g('T'),unidad:g('U'),clase:$('#rgK').value,salud:g('S'),plan:$('#rgP').value||'Regular',seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
  if(!d.nombre||!d.apoderado||!d.telefono){toast('Completa nombre, apoderado y teléfono.');return}
+ const yf=$('#rgY')&&$('#rgY').files[0];if(yf){try{d.yapeImg=await imgData(yf,1000)}catch(x){toast('No se pudo leer la foto del Yape.');return}}
  if(!myId&&!FB){toast('Entra con tu cuenta de claude.ai para enviar la ficha.');return}
  if(await act(()=>myId?db.doc('registro/'+myId).set(d):db.collection('registro').add(d))){e.target.reset();toast('Ficha enviada. La directiva se comunicará contigo.')}};
 $('#evFile').onchange=async e=>{const f=e.target.files[0],id=e.target.dataset.id;if(!f||!id)return;const ev=S.eventos.find(x=>x.id===id);toast('Subiendo foto…');const url=await up(await shrink(f,1400));
@@ -946,43 +949,441 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
   await db.doc('miembros/'+m.id).update({p:{[P]:{unidad:u,clase:nc,saldo:pasa?n0(pvAt(m,'saldo',from))+(bf[m.id]||0):n0(pvAt(m,'saldo',P))}}});n++;$('#ajMsg').textContent=`${n} preparados…`}});
  b.disabled=false;b.dataset.s='';b.textContent='Preparar periodo';$('#ajMsg').textContent=`Listo: ${n} conquistadores en ${P}.`};
 
+/* ======================================================================
+   NUEVO (dic 2026): planes de trabajo, libro del año y libros de clase con examen,
+   especialidades evaluadas con ranking, carpetas, avisos y mensajes, comprobantes de Yape
+   ====================================================================== */
+['avisos','enviados','miscomp','comprobantes'].forEach(c=>{if(!S[c])S[c]=[]});S.yape=S.yape||{};
+/* catálogo de especialidades por área (solo nombres; se pueden escribir otras) */
+const ESPCAT={
+ 'Actividades misioneras y comunitarias':['Arte de contar historias','Ciudadanía cristiana','Colportaje','Comunicaciones','Discipulado','Evangelismo personal','Herencia cristiana','Idiomas','Lenguaje de señas','Liderazgo de menores','Marcación bíblica','Mayordomía','Modales cristianos','Predicación','Servicio comunitario','Temperancia','Testificación de menores','Vida familiar','Visitación'],
+ 'Actividades profesionales':['Albañilería','Carpintería','Computación','Contabilidad','Diseño gráfico','Electricidad','Fotografía','Imprenta','Mecánica automotriz','Peluquería','Periodismo','Pintura de casas','Plomería','Programación','Radioaficionado','Robótica','Secretariado','Soldadura','Video'],
+ 'Actividades agropecuarias':['Agricultura','Apicultura','Avicultura','Cría de cabras','Cría de conejos','Cría de ovejas','Cría de palomas','Floricultura','Fruticultura','Ganadería','Horticultura','Huerto familiar','Jardinería','Piscicultura'],
+ 'Ciencia y salud':['Aeronáutica','Aptitud física','Cohetería','Física','Higiene oral','Magnetismo','Nutrición','Óptica','Primeros auxilios básico','Primeros auxilios avanzado','Química','Reanimación cardiopulmonar','Rescate básico','Rescate avanzado','Salud y curación'],
+ 'Estudio de la naturaleza':['Algas','Anfibios','Arañas','Árboles','Arbustos','Astronomía','Aves','Aves domésticas','Aves mascotas','Cactus','Climatología','Conservación ambiental','Ecología','Felinos','Flores','Fósiles','Gatos','Geología','Gramíneas','Helechos','Hongos','Insectos','Invertebrados marinos','Líquenes','Mamíferos','Mamíferos marinos','Mariposas','Meteorología','Minerales','Moluscos','Musgos','Orquídeas','Palmeras','Peces','Perros','Plantas medicinales','Plantas silvestres comestibles','Rastreo de animales','Reptiles','Rocas y minerales','Semillas','Vida silvestre'],
+ 'Habilidades domésticas':['Arte culinario','Cocina','Cocina vegetariana','Conservas','Costura','Cuidado del bebé','Economía doméstica','Lavandería','Limpieza del hogar','Panadería','Presupuesto familiar','Tejido','Tejido a crochet'],
+ 'Artes y habilidades manuales':['Acuarela','Arte de dibujar','Artesanía en cuero','Bordado','Caligrafía','Canto','Cerámica','Cestería','Escultura','Instrumento musical','Macramé','Modelismo','Mosaicos','Música','Origami','Papel maché','Pintura','Pintura en tela','Pirograbado','Tallado en madera','Títeres','Trabajos en madera','Trabajos en vidrio'],
+ 'Actividades recreativas':['Ajedrez','Arte de acampar','Atletismo','Básquetbol','Buceo','Caminata con mochila','Campamento I','Campamento II','Campamento III','Campamento IV','Canotaje','Ciclismo','Construcciones rústicas','Equitación','Escalada','Excursionismo','Fogata y cocina al aire libre','Fútbol','Gimnasia','Juegos al aire libre','Kayak','Liderazgo al aire libre','Marchas','Montañismo','Natación principiante I','Natación principiante II','Natación intermedio','Natación avanzado','Nudos y amarras','Orden cerrado','Orientación','Patinaje','Pesca','Salvavidas','Señales','Tenis de mesa','Tiro con arco','Vóleibol'],
+ 'ADRA':['Alfabetización','Alivio del hambre','Desarrollo comunitario','Evaluación de la comunidad','Prevención de desastres','Recuperación de desastres','Resolución de conflictos','Respuesta a emergencias']
+};
+const ESPALL=[...new Set([...ESP,...Object.values(ESPCAT).flat()])];
+const espNames=()=>[...new Set([...ESPALL,...S.especialidades.map(e=>e.nombre),...S.espeval.map(e=>e.nombre),...S.planesp.map(e=>e.nombre),...S.espcarp.map(e=>e.nombre)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+const areaDe=n=>{const k=norm(n);if(!k)return '';for(const [a,l] of Object.entries(ESPCAT))if(l.some(x=>norm(x)===k))return a;const e=[...S.especialidades,...S.espeval,...S.planesp,...S.espcarp].find(x=>norm(x.nombre)===k&&x.area);return e?e.area:''};
+const espLogo=(n,cls='eslg')=>{const c=S.espcat.find(x=>x.id===slugU(n));return c&&okUrl(c.img)?`<img class="${cls}" src="${h(c.img)}" alt="">`:''};
+const espPh=(n,cls='emlg s')=>espLogo(n,cls)||`<span class="${cls} ph">${h(ini(n))}</span>`;
+const espDl=()=>`<datalist id="espAllDl">${espNames().map(n=>`<option>${h(n)}</option>`).join('')}</datalist>`;
+const notaMin=c=>['Pionero','Excursionista','Guía'].includes(c)?(n0(S.config.notaB)||15.5):(n0(S.config.notaA)||13.5);
+const minDe=m=>notaMin(m?pv(m,'clase'):'');
+const r1=v=>Math.round(v*10)/10;
+const PRZ=[150,100,75],PRZ_OTROS=50;
+const mesDe=f=>{const d=pd(f);return d?d.toLocaleDateString('es-PE',{month:'long',year:'numeric'}):''};
+const actor=()=>sesM()||(myId&&S.miembros.find(x=>x.uid===myId))||null; /* el conquistador que usa la página */
+const isMedia=n=>/\.(mp3|m4a|ogg|oga|wav|aac|opus|mp4|webm|mov|m4v)$/i.test(n||'');
+const fileA=a=>a.url.startsWith('https://')?`<a class="btn sm" href="${h(a.url)}" target="_blank" rel="noopener">${h(a.n||'Abrir enlace')} &#8599;</a>`:dlA(a.url,a.n)+(a.url.startsWith('#blob/')&&isMedia(a.n)?`<button type="button" class="sm" data-act="play" data-v="${h(a.url.slice(6))}" data-n="${h(a.n)}">&#9654; Reproducir</button>`:'');
+const okFiles=l=>(l||[]).filter(a=>a&&okUrl(a.url));
+/* limpia los manejadores de un formulario del cuadro de diálogo al cerrarse */
+const dlgClean=f=>$('#ed').addEventListener('close',()=>{f.oninput=f.onchange=f.onclick=null},{once:true});
+function filesUI(key,list,label){return `<fieldset class="fl"><legend>${h(label)}</legend>${(list||[]).map((a,j)=>`<label class="ck"><input type="checkbox" data-fk="${key}" data-j="${j}" checked>${h(a.n)}</label>`).join('')}<label>Añadir archivos (hasta 20 MB cada uno)<input type="file" multiple data-fu="${key}"></label><label>O pega un enlace (YouTube, Drive…)<input data-fx="${key}" placeholder="https://"></label></fieldset>`}
+async function filesGet(f,key,list){const keep=new Set([...f.querySelectorAll(`[data-fk="${key}"]:checked`)].map(x=>+x.dataset.j));const out=(list||[]).filter((a,j)=>keep.has(j));
+ const inp=f.querySelector(`[data-fu="${key}"]`);for(const fl of [...(inp?inp.files:[])]){toast('Subiendo '+fl.name+'…');const url=await up(/^image\//.test(fl.type)?await shrink(fl,1400):fl);if(url)out.push({n:fl.name,url})}
+ const x=((f.querySelector(`[data-fx="${key}"]`)||{}).value||'').trim();if(/^https:\/\/\S+$/.test(x))out.push({n:x.replace(/^https:\/\/(www\.)?/,'').slice(0,40),url:x});return out}
+async function imgData(file,max){const bm=await createImageBitmap(file);let k=Math.min(1,max/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');let q=.72,out='';
+ for(let i=0;i<6;i++){cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<170000)break;k*=.8;q=Math.max(.5,q-.06)}return out}
+
+/* ---------- avisos y mensajes ---------- */
+const myKey=()=>owner?'owner':ses&&ses.tipo&&ses.id?ses.tipo+':'+ses.id:'';
+const keyN=k=>k==='owner'?'Dirección del club':String(k).startsWith('m:')?((mById(k.slice(2))||{}).nombre||'Conquistador'):String(k).startsWith('l:')?((S.lideres.find(l=>l.id===k.slice(2))||{}).nombre||'Líder'):'Club';
+const lp=l=>Array.isArray(l.permisos)?l.permisos:[];
+const ldK=f=>S.lideres.filter(f).map(l=>'l:'+l.id);
+const dirKeys=()=>['owner',...ldK(l=>lp(l).includes('director')||/director/i.test(l.cargo||''))];
+const tesKeys=()=>['owner',...ldK(l=>lp(l).includes('tesoreria'))];
+const instKeys=c=>ldK(l=>(lp(l).includes('requisitos')&&(!l.clase||l.clase===c))||l.clase===c);
+const isDirK=()=>admin||dirKeys().includes(myKey());
+async function avisar(para,titulo,texto,link,tipo,grupo){const k=myKey();if(!db||!k)return false;const p=[...new Set(para)].filter(x=>x&&x!==k);if(!p.length)return false;
+ try{await db.collection('avisos').add({para:p,de:k,deN:keyN(k),titulo:titulo||'',texto:texto||'',link:link||'',tipo:tipo||'sis',grupo:grupo||'',t:Date.now()});return true}catch(e){console.warn('aviso',e);return false}}
+let subK='';
+function subMine(){const k=myKey();if(!db||!onCol||!k||subK===k)return;subK=k;
+ onCol('avisos',db.collection('avisos').where('para','array-contains',k));
+ onCol('enviados',db.collection('avisos').where('de','==',k));
+ if(ses&&ses.tipo==='m')onCol('miscomp',db.collection('comprobantes').where('mid','==',ses.id))}
+function subYape(){if(!db||subYape.on)return;subYape.on=1;try{db.doc('club/yape').onSnapshot(d=>{S.yape=d.exists?d.data():{};render()},()=>{})}catch(e){}}
+const avSeen=()=>n0(ls('club-avs-'+myKey()));
+function pendientes(){const out=[];if(can('tesoreria')){const nf=S.registro.filter(r=>(r.estado||'Nueva')==='Nueva').length;if(nf)out.push([`${nf} ${nf===1?'ficha de inscripción nueva':'fichas de inscripción nuevas'}`,'#tesoreria']);
+  const nc=S.comprobantes.filter(c=>c.estado==='enviado').length;if(nc)out.push([`${nc} ${nc===1?'comprobante de Yape por revisar':'comprobantes de Yape por revisar'}`,'#tesoreria'])}
+ if(isDirK()){const nfis=S.libprog.filter(p=>p.act&&p.act.modo==='fisico'&&!p.act.rec).length;if(nfis)out.push([`${nfis} ${nfis===1?'actividad en físico por recibir':'actividades en físico por recibir'}`,'#mensajes'])}return out}
+function renderAvisos(){const b=$('#avBtn');if(!b)return;const k=myKey();b.hidden=!k;if(!k)return;const s=avSeen();const nu=S.avisos.filter(a=>n0(a.t)>s).length+pendientes().length;$('#avN').textContent=nu||'';$('#avN').hidden=!nu}
+const msgCard=(a,nuevo,rec)=>`<div class="q msg${nuevo?' nuevo':''}"><div class="price"><b>${h(rec?(a.deN||keyN(a.de)):'Para: '+(a.grupo||(a.para||[]).map(keyN).slice(0,3).join(', ')+((a.para||[]).length>3?' y '+((a.para.length-3))+' más':'')))}</b><span class="note">${h(fT(a.t))} ${h(new Date(n0(a.t)).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}))}</span></div>${a.titulo?`<strong>${h(a.titulo)}</strong>`:''}<p>${h(a.texto)}</p><div class="acts">${/^#[a-z]+$/.test(a.link||'')?`<a class="btn sm" href="${h(a.link)}">Ver</a>`:''}${rec&&a.de?`<button class="sm" data-act="msrep" data-v="${h(a.de)}" data-s="${h(a.titulo)}">Responder</button>`:''}</div></div>`;
+function msgTargets(){const k=myKey(),lead=k==='owner'||k.startsWith('l:'),m=k.startsWith('m:')?mById(k.slice(2)):null;const g=[['g:dir','La dirección del club'],['g:tes','Tesorería']];
+ if(m){const c=pv(m,'clase'),u=pv(m,'unidad');if(c)g.push(['g:inst:'+c,'Instructor(es) de '+c]);if(u)g.push(['g:cons:'+u,'Consejeros de la unidad '+u])}
+ if(lead){g.push(['g:lid','Todos los líderes'],['g:club','Todo el club (conquistadores y líderes)']);CLASES.forEach(c=>g.push(['g:c:'+c,'Clase '+c+' (conquistadores)']));unidades().forEach(u=>g.push(['g:u:'+u,'Unidad '+u+' (conquistadores y consejeros)']))}
+ return `<optgroup label="Grupos">${g.map(([v,l])=>`<option value="${h(v)}">${h(l)}</option>`).join('')}</optgroup><optgroup label="Líderes">${k!=='owner'?'<option value="k:owner">Dirección del club (Iván)</option>':''}${S.lideres.slice().sort(byName).filter(l=>'l:'+l.id!==k).map(l=>`<option value="k:l:${h(l.id)}">${h(l.nombre)}${l.cargo?' ('+h(l.cargo)+')':''}</option>`).join('')}</optgroup>${lead?`<optgroup label="Conquistadores">${S.miembros.filter(x=>pv(x,'unidad')).sort(byName).map(x=>`<option value="k:m:${h(x.id)}">${h(x.nombre)}</option>`).join('')}</optgroup>`:''}`}
+function resolveTo(v){if(v.startsWith('k:'))return {para:[v.slice(2)],grupo:''};const o=[...$('#msTo').options].find(x=>x.value===v);const lab=o?o.textContent:'';
+ const mk=f=>S.miembros.filter(x=>pv(x,'unidad')&&f(x)).map(x=>'m:'+x.id);let p=[];
+ if(v==='g:dir')p=dirKeys();else if(v==='g:tes')p=tesKeys();else if(v.startsWith('g:inst:'))p=instKeys(v.slice(7));else if(v.startsWith('g:cons:'))p=ldK(l=>l.unidad===v.slice(7));
+ else if(v==='g:lid')p=['owner',...ldK(()=>true)];else if(v==='g:club')p=['owner',...ldK(()=>true),...mk(()=>true)];else if(v.startsWith('g:c:'))p=mk(x=>pv(x,'clase')===v.slice(4));else if(v.startsWith('g:u:'))p=[...mk(x=>pv(x,'unidad')===v.slice(4)),...ldK(l=>l.unidad===v.slice(4))];
+ if(!p.length&&(v.startsWith('g:inst:')||v.startsWith('g:cons:')))p=dirKeys();return {para:p,grupo:lab}}
+let msSeenT=0;
+function renderMsgs(){const box=$('#msRec');if(!box)return;const k=myKey();$('#msNo').hidden=!!k;$('#msWrap').hidden=!k;if(!k)return;
+ fillSelect($('#msTo'),msgTargets());const s=avSeen(),pe=pendientes();
+ const fis=isDirK()?S.libprog.filter(p=>p.act&&p.act.modo==='fisico'&&!p.act.rec):[];
+ $('#msPend').hidden=!pe.length;
+ $('#msPend').innerHTML=`<h3>Pendientes</h3><ul class="ppl" style="margin-top:8px">${pe.map(([t,l])=>`<li><span>${h(t)}</span>${l!=='#mensajes'?`<a class="btn sm" href="${l}">Ver</a>`:''}</li>`).join('')}</ul>${fis.length?`<h4>Actividades en físico</h4><ul class="ppl">${fis.map(p=>{const m=mById(p.mid),cap=S.capitulos.find(c=>c.id===p.cap)||{},L=libOf(cap.lib||p.lib);return `<li><span>${h(m?m.nombre:'')} <span class="note">capítulo ${h(cap.n||'')} de ${h(L.titulo||(String(cap.lib||'').startsWith('anio')?'Libro del año':'Libro de clase'))}</span></span><button class="sm pri" data-act="fisrec" data-id="${h(p.id)}">Recibido</button></li>`}).join('')}</ul>`:''}`;
+ box.innerHTML=S.avisos.slice().sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,80).map(a=>msgCard(a,n0(a.t)>s,true)).join('')||empty('No tienes avisos todavía.');
+ $('#msEnv').innerHTML=S.enviados.slice().sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,40).map(a=>msgCard(a,false,false)).join('')||empty('Aún no enviaste mensajes.');
+ if($('#v-mensajes').classList.contains('on')){const mx=Math.max(s,...S.avisos.map(a=>n0(a.t)));if(mx>s&&mx!==msSeenT){msSeenT=mx;setTimeout(()=>{ls('club-avs-'+k,String(mx));renderAvisos()},2500)}}}
+
+/* ---------- plan de trabajo de clase ---------- */
+const TRI=[['t1','I trimestre','enero, febrero y marzo'],['t2','II trimestre','abril, mayo y junio'],['t3','III trimestre','julio, agosto y setiembre'],['t4','IV trimestre','octubre, noviembre y diciembre']];
+const canPlan=c=>admin||can('secretaria')||canMark(c);
+const planOf=c=>S.planes.find(x=>x.id===SLUG[c]+'_'+P)||{};
+function renderPlan(){const box=$('#plBody');if(!box)return;const m=me(),l=myLider();if(!st.plC)st.plC=(m&&pv(m,'clase'))||(l&&l.clase)||CLASES[0];
+ $('#plClases').innerHTML=CLASES.map(c=>`<button class="${c===st.plC?'on':''}" data-act="plc" data-v="${h(c)}">${pin(c)}${h(c)}</button>`).join('');
+ const c=st.plC,d=planOf(c),it=tarjeta(c),ed=canPlan(c),tq=Math.floor(new Date().getMonth()/3)+1,esteA=String(P)===String(new Date().getFullYear());
+ box.innerHTML=`<div class="panel cl" style="--cc:${CC[c]}"><div class="head" style="margin-bottom:6px"><div><h2>${pin(c)}Plan de trabajo: ${h(c)}</h2><p>Lo que se trabajará cada trimestre de ${h(P)}: requisitos, cuadernillos y materiales. Así los papás saben qué aprenden sus hijos.</p></div>${ed?'<button class="sm" data-act="pltri" data-v="gen">Editar archivo del plan</button>':''}</div>${d.desc?`<p style="white-space:pre-wrap;margin:4px 0">${h(d.desc)}</p>`:''}${okFiles(d.adj).length?`<div class="acts">${okFiles(d.adj).map(fileA).join('')}</div>`:(ed?`<p class="note">Aún no hay archivo del plan de ${h(c)}. Súbelo con «Editar archivo del plan».</p>`:'')}</div>
+ <div class="trig">${TRI.map(([k,t,ms],i)=>{const x=d[k]||{};const items=(x.items||[]).map(id=>it.find(q=>q.id===id)).filter(Boolean);const now=esteA&&i+1===tq;
+  return `<div class="panel tri${now?' now':''}"><div class="price"><h3>${t}</h3>${now?'<span class="tag ok">Trimestre actual</span>':''}</div><p class="note" style="margin:2px 0 8px">${ms}</p>${x.txt?`<p style="white-space:pre-wrap;margin:0 0 8px">${h(x.txt)}</p>`:''}${items.length?`<details class="pa"><summary>${items.length} ${items.length===1?'requisito':'requisitos'} de la tarjeta</summary><ul class="tkl">${items.map(q=>`<li><b>${h(q.s)}:</b> ${h(q.t)}</li>`).join('')}</ul></details>`:''}${x.cuad?`<p style="margin:8px 0 0"><b>Cuadernillos y materiales:</b> ${h(x.cuad)}</p>`:''}${okFiles(x.adj).length?`<div class="acts" style="margin-top:8px">${okFiles(x.adj).map(fileA).join('')}</div>`:''}${!x.txt&&!items.length&&!x.cuad&&!okFiles(x.adj).length?'<p class="note">Aún sin plan para este trimestre.</p>':''}${ed?`<div class="acts" style="margin-top:8px"><button class="sm" data-act="pltri" data-v="${k}">Editar</button></div>`:''}</div>`}).join('')}</div>`}
+function openPlanT(k){const c=st.plC,id=SLUG[c]+'_'+P,d=planOf(c),f=$('#edf');
+ if(k==='gen'){f.innerHTML=`<h3>Archivo del plan de ${h(c)} (${h(P)})</h3><label for="plD">Descripción general (opcional)<textarea id="plD">${h(d.desc)}</textarea></label>${filesUI('adj',d.adj,'Archivo del plan (PDF, Word, Excel…)')}<div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+  f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;const adj=await filesGet(f,'adj',d.adj);sb.disabled=false;if(await act(()=>db.doc('planes/'+id).update({clase:c,per:P,desc:$('#plD').value.trim(),adj}))){$('#ed').close();toast('Plan guardado.')}}}
+ else{const x=d[k]||{},it=tarjeta(c),tr=TRI.find(y=>y[0]===k);const secs=[];it.forEach(i=>{let g=secs.find(z=>z.s===i.s);if(!g){g={s:i.s,a:[]};secs.push(g)}g.a.push(i)});
+  f.innerHTML=`<h3>${h(c)}: ${tr[1]} (${tr[2]})</h3><label for="plX">Qué se trabajará<textarea id="plX" placeholder="Ej. Sección I y II del cuadernillo, salida al campo…">${h(x.txt)}</textarea></label>
+  <fieldset class="sesck tk"><legend>Requisitos de la tarjeta que se trabajarán (toca la sección)</legend>${secs.map(g=>{const n=g.a.filter(i=>(x.items||[]).includes(i.id)).length;return `<details class="tks"${n?' open':''}><summary>${h(g.s)}${n?` <span class="tag ok">${n}</span>`:''}</summary>${g.a.map(i=>`<label class="ck"><input type="checkbox" data-pi="${h(i.id)}"${(x.items||[]).includes(i.id)?' checked':''}>${h(i.t)}</label>`).join('')}</details>`}).join('')||'<p class="note">La tarjeta de esta clase aún no tiene requisitos.</p>'}</fieldset>
+  <label for="plCu">Cuadernillos y materiales<input id="plCu" value="${h(x.cuad)}" placeholder="Cuadernillo de clase, cuadernillo de especialidades…"></label>${filesUI('adj',x.adj,'Archivos del trimestre')}
+  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+  f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;const adj=await filesGet(f,'adj',x.adj);sb.disabled=false;
+   const o={txt:$('#plX').value.trim(),items:[...f.querySelectorAll('[data-pi]:checked')].map(i=>i.dataset.pi),cuad:$('#plCu').value.trim(),adj};
+   if(await act(()=>db.doc('planes/'+id).update({clase:c,per:P,[k]:o}))){$('#ed').close();toast('Plan del trimestre guardado.')}}}
+ $('#edX').onclick=()=>$('#ed').close();dlgClean(f);$('#ed').showModal()}
+
+/* ---------- plan de trabajo de especialidades ---------- */
+const PECAT=['Club (todos)',...CLASES];
+function renderPlanEsp(){const box=$('#peBody');if(!box)return;const ed=admin||can('secretaria');$('#peNew').hidden=!ed;if(!st.peC)st.peC='Todas';
+ $('#pePills').innerHTML=['Todas',...PECAT].map(c=>`<button class="${c===st.peC?'on':''}" data-act="pec" data-v="${h(c)}">${CLASES.includes(c)?pin(c):''}${h(c==='Club (todos)'?'Generales del club':c)}</button>`).join('');
+ const ps=S.planesp.filter(inP).sort((a,b)=>(a.desde||'9').localeCompare(b.desde||'9')),t=hoy();
+ box.innerHTML=PECAT.filter(c=>st.peC==='Todas'||c===st.peC).map(cat=>{const xs=ps.filter(p=>(p.cat||'Club (todos)')===cat);if(!xs.length)return '';
+  return `<h3 class="pecat" style="--cc:${CC[cat]||'var(--pine2)'}">${CLASES.includes(cat)?pin(cat):''}${h(cat==='Club (todos)'?'Especialidades generales del club':'Especialidades de '+cat)}</h3><div class="cards">${xs.map(p=>{
+   const target=S.miembros.filter(x=>pv(x,'unidad')&&(cat==='Club (todos)'||pv(x,'clase')===cat));
+   const done=target.filter(x=>S.especialidades.some(e=>inP(e)&&e.mid===x.id&&norm(e.nombre)===norm(p.nombre)));
+   const fin=p.hasta&&p.hasta<t,dl=p.hasta&&pd(p.hasta)&&pd(t)?Math.round((pd(p.hasta)-pd(t))/864e5):null,carp=S.espcarp.some(c=>norm(c.nombre)===norm(p.nombre));
+   return `<div class="item pe"><div class="who2" style="white-space:normal">${espPh(p.nombre)}<div><h3>${h(p.nombre)}</h3><span class="note">${h(p.area||'')}</span></div></div>
+   <p style="color:var(--ink)"><b>Del</b> ${p.desde?h(fD(p.desde)):'—'} <b>al</b> ${p.hasta?h(fD(p.hasta)):'—'}</p>${p.hasta?`<span class="tag ${fin?'no':dl<=7?'p':'ok'}" style="justify-self:start">${fin?'Fecha límite pasada':'Fecha límite: '+h(fD(p.hasta,{day:'numeric',month:'short'}))+(dl!=null?` (faltan ${dl} ${dl===1?'día':'días'})`:'')}</span>`:''}
+   ${p.resp?`<p style="color:var(--ink)"><b>Instructor:</b> ${h(p.resp)}</p>`:''}${p.desc?`<p>${h(p.desc)}</p>`:''}${okFiles(p.adj).length?`<div class="acts">${okFiles(p.adj).map(fileA).join('')}</div>`:''}
+   <div><div class="track"><i style="width:${target.length?done.length/target.length*100:0}%"></i></div><span class="note">${done.length} de ${target.length} la completaron</span></div>
+   ${done.length?`<details class="pa"><summary>Quiénes la completaron</summary><p>${done.sort(byName).map(x=>h(short(x.nombre))).join(', ')}</p></details>`:''}
+   <div class="acts">${carp?'<a class="btn sm" href="#especialidades">Ver su carpeta</a>':''}${ed?`<button class="sm" data-act="peedit" data-id="${h(p.id)}">Editar</button>`:''}</div></div>`}).join('')}</div>`}).join('')||empty('Aún no hay especialidades planificadas en '+P+'.')}
+function openPlanEsp(id){const p=S.planesp.find(x=>x.id===id)||{cat:st.peC&&st.peC!=='Todas'?st.peC:'Club (todos)',desde:hoy()},f=$('#edf');
+ f.innerHTML=`<h3>${id?'Editar':'Nueva'} especialidad del plan</h3><div class="cols"><label for="peN">Especialidad<input id="peN" list="espAllDl" value="${h(p.nombre)}" placeholder="Nudos y amarras"></label><label for="peA">Área<select id="peA">${opts(['',...AREAS],p.area||'')}</select></label></div>${espDl()}
+ <label for="peC">Para<select id="peC">${PECAT.map(c=>`<option value="${h(c)}"${c===(p.cat||'Club (todos)')?' selected':''}>${h(c==='Club (todos)'?'Todo el club (especialidad general)':'Clase '+c)}</option>`).join('')}</select></label>
+ <div class="cols"><label for="peD">Desde<input id="peD" type="date" value="${h(p.desde)}"></label><label for="peH">Fecha límite<input id="peH" type="date" value="${h(p.hasta)}"></label></div>
+ <label for="peR">Instructor o responsable<input id="peR" list="peRl" value="${h(p.resp)}"><datalist id="peRl">${S.lideres.map(l=>`<option>${h(l.nombre)}</option>`).join('')}</datalist></label><label for="peX">Detalles<textarea id="peX" style="min-height:70px">${h(p.desc)}</textarea></label>${filesUI('adj',p.adj,'Archivos')}
+ <div class="acts" style="justify-content:space-between"><span>${id&&owner?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
+ $('#peN').onchange=()=>{const a=areaDe($('#peN').value);if(a)$('#peA').value=a};
+ f.onsubmit=async e=>{e.preventDefault();const n=$('#peN').value.trim();if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;const adj=await filesGet(f,'adj',p.adj);sb.disabled=false;
+  const d={nombre:n,area:$('#peA').value,cat:$('#peC').value,desde:$('#peD').value,hasta:$('#peH').value,resp:$('#peR').value.trim(),desc:$('#peX').value.trim(),adj,per:p.per||P,t:p.t||Date.now()};
+  if(await act(()=>id?db.doc('planesp/'+id).set(d):db.collection('planesp').add(d))){$('#ed').close();toast('Guardado en el plan.')}};
+ $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('planesp/'+id).delete())){$('#ed').close();toast('Eliminado')}};
+ dlgClean(f);$('#ed').showModal()}
+
+/* ---------- carpetas: desarrolla una especialidad conmigo ---------- */
+const CARPG=[['ppt','Diapositivas'],['ficha','Ficha de evaluación'],['otros','Otros materiales']];
+function renderCarp(){const box=$('#esCarp');if(!box)return;const ed=admin||can('secretaria');const cs=S.espcarp.slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+ box.innerHTML=`<div class="panel carpw"><div class="head"><div><h2>Desarrolla una especialidad conmigo</h2><p>La carpeta de cada especialidad: diapositivas, ficha de evaluación y más. Toca un archivo y se descarga.</p></div>${ed?'<button class="pri sm" data-act="carpnew">Nueva carpeta</button>':''}</div>
+ <div class="cards">${cs.map(c=>`<div class="item carp"><div class="who2" style="white-space:normal">${espPh(c.nombre)}<div><h3>${h(c.nombre)}</h3><span class="note">${h(c.area||'')}</span></div></div>${c.desc?`<p>${h(c.desc)}</p>`:''}
+ ${CARPG.map(([k,l])=>okFiles(c[k]).length?`<div><b class="cg">${l}</b><div class="acts">${okFiles(c[k]).map(fileA).join('')}</div></div>`:'').join('')}
+ ${ed?`<div class="acts"><button class="sm" data-act="carpedit" data-id="${h(c.id)}">Editar carpeta</button></div>`:''}</div>`).join('')||empty('Aún no hay carpetas. La secretaría o la dirección pueden crear la primera.')}</div></div>`}
+function openCarp(id){const c=S.espcarp.find(x=>x.id===id)||{},f=$('#edf');
+ f.innerHTML=`<h3>${id?'Editar':'Nueva'} carpeta de especialidad</h3><div class="cols"><label for="caN">Especialidad<input id="caN" list="espAllDl" value="${h(c.nombre)}" placeholder="Nudos y amarras"></label><label for="caA">Área<select id="caA">${opts(['',...AREAS],c.area||'')}</select></label></div>${espDl()}
+ <label for="caD">Descripción (opcional)<textarea id="caD" style="min-height:60px">${h(c.desc)}</textarea></label>${CARPG.map(([k,l])=>filesUI(k,c[k],l)).join('')}
+ <div class="acts" style="justify-content:space-between"><span>${id&&owner?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
+ $('#caN').onchange=()=>{const a=areaDe($('#caN').value);if(a)$('#caA').value=a};
+ f.onsubmit=async e=>{e.preventDefault();const n=$('#caN').value.trim();if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;
+  const d={nombre:n,area:$('#caA').value,desc:$('#caD').value.trim(),t:c.t||Date.now()};for(const [k] of CARPG)d[k]=await filesGet(f,k,c[k]);sb.disabled=false;
+  if(await act(()=>db.doc('espcarp/'+(id||slugU(n))).set(d))){$('#ed').close();toast('Carpeta guardada.')}};
+ $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('espcarp/'+id).delete())){$('#ed').close();toast('Eliminada')}};
+ dlgClean(f);$('#ed').showModal()}
+
+/* ---------- especialidad del mes: 3 notas, ranking y pioneros ---------- */
+const COMPS=(area,n)=>{const s=norm(n);if(/auxilio|rescate|reanimacion|salud|enfermer|nutricion|higiene/.test(s))return ['Ficha','Examen','Práctica'];
+ if(area==='Ciencia y salud')return ['Ficha','Examen','Actividad práctica'];if(area==='Estudio de la naturaleza')return ['Ficha','Examen','Actividad de campo'];if(area==='Actividades recreativas')return ['Ficha','Examen','Práctica'];
+ if(['Artes y habilidades manuales','Habilidades domésticas','Actividades profesionales','Actividades agropecuarias'].includes(area))return ['Ficha','Examen','Trabajo práctico'];return ['Ficha','Examen','Actividad']};
+function evRes(E){const nc=(E.comps||[]).length;const rows=Object.entries(E.regs||{}).map(([mid,r])=>{const m=mById(mid);const ns=Array.from({length:nc},(_,i)=>{const v=r&&r.n?r.n[i]:null;return v===''||v==null||isNaN(+v)?null:+v});
+  const prom=nc&&ns.every(v=>v!=null)?r1(ns.reduce((a,b)=>a+b,0)/nc):null;const min=minDe(m);return {mid,m,ns,prom,min,ap:prom!=null&&prom>=min}}).filter(x=>x.m);
+ rows.sort((a,b)=>(b.prom??-1)-(a.prom??-1)||byName(a.m,b.m));let pos=0,last=null,k=0;
+ rows.forEach(x=>{if(!x.ap){x.pos=null;x.pts=0;return}k++;if(x.prom!==last){pos=k;last=x.prom}x.pos=pos;x.pts=pos<=3?PRZ[pos-1]:PRZ_OTROS});return rows}
+function renderEspMes(){const box=$('#esMes');if(!box)return;const ev=S.espeval.filter(inP).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||n0(b.t)-n0(a.t));const ed=admin||isInst()||can('secretaria');
+ if(!st.evSel||!ev.some(e=>e.id===st.evSel))st.evSel=ev[0]?ev[0].id:'';const E=ev.find(e=>e.id===st.evSel);
+ const head=`<div class="head"><div><h2>Especialidad del mes</h2><p>Se evalúa con ${E?E.comps.length:3} notas (ficha, examen y práctica o actividad) y se promedia. Los aprobados ganan pioneros: 1° 150, 2° 100, 3° 75 y los demás 50.</p></div><div class="acts">${ev.length>1?`<select data-evsel aria-label="Elegir especialidad evaluada" style="max-width:260px">${ev.map(e=>`<option value="${h(e.id)}"${e.id===st.evSel?' selected':''}>${h(e.nombre)} · ${h(mesDe(e.fecha))}</option>`).join('')}</select>`:''}${ed?'<button class="pri sm" data-act="evnew">Evaluar una especialidad</button>':''}</div></div>`;
+ if(!E){box.innerHTML=`<div class="panel espm">${head}${empty('Aún no hay especialidades evaluadas en '+P+'.')}</div>`;return}
+ const rs=evRes(E),ap=rs.filter(x=>x.ap).length;
+ box.innerHTML=`<div class="panel espm">${head}<div class="emh">${espPh(E.nombre,'emlg')}<div><span class="tag p">${h(E.titulo||('Especialidad de '+mesDe(E.fecha)))}</span><h3 style="font-size:30px;margin-top:4px">${h(E.nombre)}</h3><p class="note" style="margin:2px 0 0">${h(E.area||'')}${E.fecha?' · '+h(fD(E.fecha)):''} · ${rs.length} evaluados, ${ap} aprobados</p></div></div>
+ <div class="scroll"><table class="stack evt"><thead><tr><th>Puesto</th><th>Conquistador</th>${E.comps.map(c=>`<th class="r">${h(c)}</th>`).join('')}<th class="r">Promedio</th><th>Estado</th><th class="r">Pioneros</th></tr></thead><tbody>${rs.map(x=>`<tr class="${x.pos===1?'g1':''}"><td>${x.pos?`<b class="pos">${x.pos}°</b>`:'—'}</td><td><span class="who2">${av(x.m,'s')}${h(x.m.nombre)}${pv(x.m,'clase')?pin(pv(x.m,'clase')):''}</span></td>${x.ns.map(v=>`<td class="r num">${v==null?'—':h(v)}</td>`).join('')}<td class="r num"><b>${x.prom==null?'—':x.prom}</b></td><td>${x.prom==null?'<span class="tag">Falta nota</span>':x.ap?'<span class="tag ok">Aprobado</span>':`<span class="tag no">Necesita ${x.min}</span>`}</td><td class="r num">${x.pts?'+'+x.pts:''}</td></tr>`).join('')}</tbody></table></div>
+ ${ed?`<div class="acts" style="margin-top:10px"><button class="sm" data-act="evedit" data-id="${h(E.id)}">Editar notas</button></div>`:''}</div>`}
+function openEval(id){const E0=S.espeval.find(x=>x.id===id)||{};const E={comps:(E0.comps||[]).slice(),regs:JSON.parse(JSON.stringify(E0.regs||{})),touched:!!id};if(!E.comps.length)E.comps=['Ficha','Examen','Práctica'];
+ let filt='';const f=$('#edf');
+ f.innerHTML=`<h3>${id?'Editar notas de la':'Evaluar una'} especialidad</h3>
+ <div class="cols"><label for="evN">Especialidad<input id="evN" list="espAllDl" value="${h(E0.nombre||'')}" placeholder="Nudos y amarras"></label><label for="evA">Área<select id="evA">${opts(['',...AREAS],E0.area||'')}</select></label></div>${espDl()}
+ <div class="cols"><label for="evF">Fecha<input type="date" id="evF" value="${h(E0.fecha||hoy())}"></label><label for="evT">Título (opcional)<input id="evT" value="${h(E0.titulo||'')}" placeholder="Especialidad del mes de diciembre"></label></div>
+ <fieldset class="evc"><legend>Las notas (de 0 a 20; se promedian por igual)</legend><div class="evcs" id="evCs"></div><label class="ck"><input type="checkbox" id="evX">Agregar una cuarta nota</label></fieldset>
+ <p class="note">Para aprobar: Amigo, Compañero y Explorador <b>${notaMin('Amigo')}</b>; Pionero, Excursionista y Guía <b>${notaMin('Guía')}</b>. Al guardar, a los aprobados se les registra la especialidad y reciben sus pioneros.</p>
+ <label for="evK">Seleccionar a los evaluados<select id="evK"><option value="">Todos los miembros</option>${CLASES.map(c=>`<option>${h(c)}</option>`).join('')}</select></label>
+ <div class="acts"><button type="button" class="sm" id="evAll">Marcar a todos los de la lista</button><button type="button" class="sm" id="evNone">Quitar a los de la lista</button></div>
+ <div class="evm" id="evMs"></div><h4 style="margin:6px 0 0">Notas</h4><div class="scroll"><table class="evg"><thead id="evTh"></thead><tbody id="evTb"></tbody></table></div>
+ <div class="acts" style="justify-content:space-between"><span>${id&&owner?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar y premiar</button></span></div>`;
+ const comps=()=>{$('#evCs').innerHTML=E.comps.map((c,i)=>`<input data-ec="${i}" value="${h(c)}" aria-label="Nombre de la nota ${i+1}">`).join('');$('#evX').checked=E.comps.length>3};
+ const mems=()=>{const ms=S.miembros.filter(x=>pv(x,'unidad')&&(!filt||pv(x,'clase')===filt)).sort(byName);$('#evMs').innerHTML=ms.map(x=>`<label class="ck"><input type="checkbox" data-em="${h(x.id)}"${E.regs[x.id]?' checked':''}>${h(short(x.nombre))} <span class="note">${h(pv(x,'clase'))}</span></label>`).join('')||'<p class="note">Nadie en esa clase.</p>'};
+ const proms=()=>f.querySelectorAll('[data-ep]').forEach(td=>{const r=E.regs[td.dataset.ep]||{};const ns=E.comps.map((c,i)=>r.n?r.n[i]:null);const ok=ns.every(v=>v!=null&&v!==''&&!isNaN(v));const p=ok?r1(ns.reduce((a,b)=>a+ +b,0)/ns.length):null;const mn=minDe(mById(td.dataset.ep));td.innerHTML=p==null?'—':`<b class="${p>=mn?'plus':'minus'}">${p}</b>`});
+ const grid=()=>{$('#evTh').innerHTML=`<tr><th>Conquistador</th>${E.comps.map(c=>`<th>${h(c)}</th>`).join('')}<th class="r">Prom.</th></tr>`;const ids=Object.keys(E.regs).filter(x=>mById(x)).sort((a,b)=>byName(mById(a),mById(b)));
+  $('#evTb').innerHTML=ids.map(x=>{const r=E.regs[x];return `<tr><td>${h(short(mById(x).nombre))}</td>${E.comps.map((c,i)=>`<td><input type="number" min="0" max="20" step="0.5" data-en="${h(x)}" data-i="${i}" value="${r.n&&r.n[i]!=null?h(r.n[i]):''}" aria-label="${h(c)}"></td>`).join('')}<td class="r num" data-ep="${h(x)}"></td></tr>`}).join('')||`<tr><td colspan="${E.comps.length+2}" class="note">Marca arriba a quiénes evaluaste.</td></tr>`;proms()};
+ comps();mems();grid();
+ f.oninput=e=>{const t=e.target;if(t.dataset.ec!=null){E.comps[+t.dataset.ec]=t.value;E.touched=true;const th=$('#evTh').rows[0].cells[+t.dataset.ec+1];if(th)th.textContent=t.value}else if(t.dataset.en){const r=E.regs[t.dataset.en];r.n=r.n||[];r.n[+t.dataset.i]=t.value===''?null:Math.max(0,Math.min(20,+t.value));proms()}};
+ f.onchange=e=>{const t=e.target;if(t.id==='evN'||t.id==='evA'){if(t.id==='evN'){const a=areaDe(t.value);if(a)$('#evA').value=a}if(!E.touched){E.comps=COMPS($('#evA').value,$('#evN').value).concat(E.comps.slice(3));comps();grid()}}
+  else if(t.id==='evK'){filt=t.value;mems()}else if(t.id==='evX'){if(t.checked)E.comps.push('Nota extra');else E.comps=E.comps.slice(0,3);comps();grid()}
+  else if(t.dataset.em){if(t.checked)E.regs[t.dataset.em]=E.regs[t.dataset.em]||{n:[]};else delete E.regs[t.dataset.em];grid()}};
+ $('#evAll').onclick=()=>{f.querySelectorAll('[data-em]').forEach(x=>{x.checked=true;E.regs[x.dataset.em]=E.regs[x.dataset.em]||{n:[]}});grid()};
+ $('#evNone').onclick=()=>{f.querySelectorAll('[data-em]').forEach(x=>{x.checked=false;delete E.regs[x.dataset.em]});grid()};
+ f.onsubmit=async e=>{e.preventDefault();const nombre=$('#evN').value.trim();if(!nombre){toast('Escribe la especialidad.');return}if(!Object.keys(E.regs).length){toast('Marca al menos a un conquistador.');return}
+  const d={nombre,area:$('#evA').value,fecha:$('#evF').value||hoy(),titulo:$('#evT').value.trim(),comps:E.comps.map((c,i)=>String(c).trim()||'Nota '+(i+1)),regs:{},per:E0.per||P,t:E0.t||Date.now()};
+  Object.entries(E.regs).forEach(([k,r])=>d.regs[k]={n:d.comps.map((c,i)=>r.n&&r.n[i]!=null&&r.n[i]!==''?+r.n[i]:null)});
+  const rs=evRes(d);d.premios={};rs.forEach(x=>{if(x.pts)d.premios[x.mid]=x.pts});const sb=f.querySelector('[type=submit]');sb.disabled=true;
+  const ok=await act(async()=>{if(id)await db.doc('espeval/'+id).set(d);else{const r=await db.collection('espeval').add(d);st.evSel=r.id}
+   for(const x of rs.filter(y=>y.ap))if(!S.especialidades.some(z=>perOf(z)===d.per&&z.mid===x.mid&&norm(z.nombre)===norm(nombre)))await db.collection('especialidades').add({mid:x.mid,nombreM:x.m.nombre,nombre,area:d.area,fecha:d.fecha,per:d.per,auto:1,t:Date.now()})});
+  sb.disabled=false;if(ok){$('#ed').close();toast(`Guardado: ${rs.filter(x=>x.ap).length} aprobados. Sus pioneros ya están en la banca.`)}};
+ $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Se quitan sus pioneros. Toca otra vez';return}if(await act(()=>db.doc('espeval/'+id).delete())){$('#ed').close();toast('Evaluación eliminada')}};
+ dlgClean(f);$('#ed').showModal()}
+function renderRkEv(){const el=$('#rkEv');if(!el)return;const acc={};S.espeval.filter(inP).forEach(E=>evRes(E).forEach(x=>{if(x.prom==null)return;const a=acc[x.mid]=acc[x.mid]||[0,0,0];a[0]+=x.prom;a[1]++;a[2]+=x.pts}));
+ const tp=Object.entries(acc).map(([k,[s,n,p]])=>[mById(k),r1(s/n),n,p]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]||b[3]-a[3]).slice(0,10);
+ el.innerHTML=tp.map(([m,p,n],i)=>`<div class="row"><span class="who2" title="${h(m.nombre)}"><b class="pos">${i+1}°</b>${av(m,'s')}${h(short(m.nombre))}</span><div class="track"><i style="width:${p/20*100}%"></i></div><span class="num" title="${n} ${n===1?'especialidad':'especialidades'}">${p}</span></div>`).join('')||empty('Aún no hay especialidades evaluadas en '+P+'.')}
+
+/* ---------- libro del año y libros de clase ---------- */
+const libId=(tipo,c)=>(tipo==='anio'?'anio':SLUG[c])+'_'+P;
+const libOf=id=>S.libros.find(x=>x.id===id)||{};
+const libClase=id=>{const s=String(id||'').split('_')[0];return Object.keys(SLUG).find(k=>SLUG[k]===s)||''};
+const capsOf=id=>S.capitulos.filter(x=>x.lib===id).sort((a,b)=>n0(a.n)-n0(b.n)||(a.fecha||'').localeCompare(b.fecha||''));
+const progOf=(mid,cid)=>S.libprog.find(x=>x.id===mid+'_'+cid)||{};
+const canBook=(tipo,c)=>admin||can('secretaria')||(tipo==='clase'&&canMark(c));
+const exOk=(cap,pr,m)=>!(cap.ex||[]).filter(q=>q.q).length||!!(pr.ex&&pr.ex.ok)||!!(pr.fis&&pr.fis.nota!=null&&pr.fis.nota!==''&&n0(pr.fis.nota)>=minDe(m));
+const actHas=cap=>(cap.act||[]).filter(Boolean).length||okFiles(cap.actA).length;
+const actOk=(cap,pr)=>!actHas(cap)||!!(pr.act&&pr.act.modo);
+const capDone=(cap,m)=>{const pr=progOf(m.id,cap.id);return exOk(cap,pr,m)&&actOk(cap,pr)};
+function exState(cap,pr,m){const e=pr.ex||{},fi=pr.fis||{};const ok=exOk(cap,pr,m);
+ return `${e.intentos?`<p>Tu mejor nota: <b class="${e.ok?'plus':'minus'}">${h(e.mejor??e.nota)}</b> de 20 (${e.intentos} ${e.intentos===1?'intento':'intentos'})</p>`:''}${fi.nota!=null&&fi.nota!==''?`<p>Examen en físico: <b>${h(fi.nota)}</b></p>`:''}${ok?'<span class="tag ok" style="justify-self:start">Examen aprobado</span>':`<button class="pri" data-act="capex" data-id="${h(cap.id)}" style="justify-self:start">${e.intentos?'Volver a dar el examen':'Comenzar examen del capítulo '+h(cap.n)}</button>`}`}
+function renderBook(el,tipo,c){if(!el)return;const id=libId(tipo,c),L=libOf(id),caps=capsOf(id),ed=canBook(tipo,c),t=hoy();
+ const m=actor(),lid=!!myLider()||admin,vis=caps.filter(x=>ed||!x.fecha||x.fecha<=t),nom=tipo==='anio'?'Libro del año '+P:'Libro de la clase '+c;let prev=true,nd=0;
+ const cards=vis.map(cap=>{const pr=m?progOf(m.id,cap.id):{};const fut=cap.fecha&&cap.fecha>t;const open=ed||(lid&&!m)||(!!m&&prev);const done=m?capDone(cap,m):false;if(m){if(done)nd++;prev=prev&&done}
+  const media=okFiles(cap.media),imgs=media.filter(a=>a.url.startsWith('data:image/')),fls=media.filter(a=>!a.url.startsWith('data:image/'));
+  const aQ=(cap.act||[]).filter(Boolean),aA=okFiles(cap.actA),xQ=(cap.ex||[]).filter(q=>q.q),pa=pr.act||{};
+  const tag=fut?`<span class="tag p">Se publica el ${h(fD(cap.fecha,{day:'numeric',month:'short'}))}</span>`:m?(done?'<span class="tag ok">Completado</span>':open?'<span class="tag p">En curso</span>':'<span class="tag">Bloqueado</span>'):'';
+  const body=`${cap.txt?`<p class="captx">${h(cap.txt)}</p>`:''}${imgs.map(a=>`<img class="capimg" src="${h(a.url)}" alt="">`).join('')}${fls.length?`<div class="acts">${fls.map(fileA).join('')}</div>`:''}
+  ${aQ.length||aA.length?`<div class="capb"><b>Actividad del capítulo ${h(cap.n)}</b><p class="note" style="margin:0">Se puede completar en digital (una pregunta a la vez) o descargar, imprimir y completar en físico.</p><div class="acts">${aA.map(fileA).join('')}${m&&aQ.length&&!pa.modo?`<button class="sm pri" data-act="capact" data-id="${h(cap.id)}">Responder en digital (${aQ.length})</button>`:''}${m&&!pa.modo?`<button class="sm" data-act="capfis" data-id="${h(cap.id)}">Completaré en físico</button>`:''}</div>${m&&pa.modo?`<span class="tag ok" style="justify-self:start">${pa.modo==='digital'?'Actividad respondida en digital':pa.rec?'Actividad en físico recibida':'Actividad en físico: ya se avisó al director'}</span>`:''}</div>`:''}
+  ${xQ.length?`<div class="capb"><b>Examen del capítulo ${h(cap.n)}</b><p class="note" style="margin:0">${xQ.length} preguntas, ${n0(cap.tiempo)||5} minutos, nota sobre 20. Aparece una pregunta a la vez. El examen no se descarga: también se puede dar en físico con el director.</p>${m?exState(cap,pr,m):''}</div>`:''}
+  ${ed?`<div class="acts"><button class="sm" data-act="capedit" data-id="${h(cap.id)}">Editar capítulo</button><button class="sm" data-act="capav" data-id="${h(cap.id)}">Ver avance y notas</button></div>`:''}`;
+  const lock=`<p class="note" style="margin:0">${m?'Se abre cuando completes el capítulo anterior: su actividad y su examen aprobado.':'Inicia sesión con tu usuario para leer el capítulo y dar el examen.'}</p>`;
+  return `<div class="cap ${done?'done':open?'':'lock'}"><div class="caph"><span class="capn">${h(cap.n)}</span><div><h3>${h(cap.titulo||'Capítulo '+cap.n)}</h3>${cap.fecha&&!fut?`<span class="note">Desde el ${h(fD(cap.fecha))}</span>`:''}</div>${tag}</div>${open?body:lock}</div>`});
+ el.innerHTML=`<div class="libw"><div class="libc">${okUrl(L.img)?`<img src="${h(L.img)}" alt="Portada de ${h(L.titulo||nom)}">`:`<div class="libph">${h(L.titulo||nom)}</div>`}${m&&vis.length?`<div><div class="track"><i style="width:${nd/vis.length*100}%"></i></div><span class="note">${nd} de ${vis.length} capítulos completados</span></div>`:''}</div>
+ <div><span class="tag p">${h(nom)}</span><h2 class="libt">${h(L.titulo||'Por anunciar')}</h2>${L.autor?`<p class="note" style="margin:4px 0">${h(L.autor)}</p>`:''}${L.desc?`<p style="white-space:pre-wrap">${h(L.desc)}</p>`:''}
+ <p class="note">Para pasar al siguiente capítulo hay que completar la actividad y aprobar el examen del anterior. Nota mínima: ${notaMin('Amigo')} (Amigo, Compañero y Explorador) y ${notaMin('Guía')} (Pionero, Excursionista y Guía).</p>
+ ${ed?`<div class="acts" style="margin:10px 0 14px"><button class="sm" data-act="libedit" data-v="${tipo}" data-c="${h(c||'')}">Editar libro y portada</button><button class="sm pri" data-act="capnew" data-v="${tipo}" data-c="${h(c||'')}">Añadir capítulo</button></div>`:''}
+ <div class="caps">${cards.join('')||empty(ed?'Añade el primer capítulo con su fecha de publicación.':'Aún no hay capítulos publicados.')}</div></div></div>`}
+function openLib(tipo,c){const id=libId(tipo,c),L=libOf(id),f=$('#edf');
+ f.innerHTML=`<h3>${tipo==='anio'?'Libro del año '+h(P):'Libro de la clase '+h(c)+' ('+h(P)+')'}</h3><label for="lbT">Nombre del libro<input id="lbT" value="${h(L.titulo)}"></label><label for="lbA">Autor<input id="lbA" value="${h(L.autor)}"></label><label for="lbD">Descripción<textarea id="lbD">${h(L.desc)}</textarea></label>
+ <label for="lbI">Portada (foto del libro)<input id="lbI" type="file" accept="image/*"></label>${okUrl(L.img)?'<label class="ck"><input type="checkbox" id="lbK" checked>Mantener la portada actual</label>':''}
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;let img=$('#lbK')&&!$('#lbK').checked?'':(L.img||'');const fl=$('#lbI').files[0];if(fl){const u=await up(await shrink(fl,1200));if(u)img=u}sb.disabled=false;
+  if(await act(()=>db.doc('libros/'+id).update({titulo:$('#lbT').value.trim(),autor:$('#lbA').value.trim(),desc:$('#lbD').value.trim(),img,tipo,clase:c||'',per:P}))){$('#ed').close();toast('Libro guardado.')}};
+ dlgClean(f);$('#ed').showModal()}
+function openCap(tipo,c,cid){const cap=S.capitulos.find(x=>x.id===cid)||{},lib=cap.lib||libId(tipo,c);const C={n:cap.n||capsOf(lib).length+1,fecha:cap.fecha||hoy(),tiempo:cap.tiempo||5,...cap};let Q=(cap.ex||[]).map(q=>({...q}));const f=$('#edf');
+ f.innerHTML=`<h3>${cid?'Editar':'Nuevo'} capítulo</h3><div class="cols"><label for="cpN">Número<input id="cpN" type="number" min="1" value="${h(C.n)}"></label><label for="cpD">Se publica el<input id="cpD" type="date" value="${h(C.fecha)}"></label></div>
+ <label for="cpT">Título<input id="cpT" value="${h(C.titulo)}" placeholder="Capítulo 1"></label><label for="cpX">Resumen o lectura del capítulo<textarea id="cpX">${h(C.txt)}</textarea></label>
+ ${filesUI('media',C.media,'Imágenes, audios, videos o archivos del capítulo')}
+ <h4 style="margin:6px 0 0">Actividad</h4><label for="cpAQ">Preguntas de la actividad (una por línea; se responden una por una)<textarea id="cpAQ" style="min-height:80px">${h((C.act||[]).join('\n'))}</textarea></label>${filesUI('actA',C.actA,'Archivo de la actividad (para descargar e imprimir)')}
+ <h4 style="margin:6px 0 0">Examen (una pregunta a la vez, nota sobre 20)</h4><label for="cpTm">Tiempo para el examen (minutos)<input id="cpTm" type="number" min="1" value="${h(C.tiempo)}"></label>
+ <div id="cqL" class="list"></div><div class="acts"><button type="button" class="sm" id="cqAdd">+ Pregunta</button><button type="button" class="sm" id="cqEq">Repartir 20 puntos por igual</button><button type="button" class="sm" id="cqDf">Repartir según dificultad</button></div><p class="note" id="cqTot" style="margin:0"></p>
+ <div class="acts" style="justify-content:space-between"><span>${cid?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar capítulo</button></span></div>`;
+ const sync=()=>f.querySelectorAll('.cqr').forEach((r,i)=>r.querySelectorAll('[data-q]').forEach(x=>{if(Q[i])Q[i][x.dataset.q]=x.value}));
+ const tot=()=>{const s=Q.reduce((a,q)=>a+n0(q.pts),0);$('#cqTot').textContent=Q.length?`${Q.length} preguntas, ${r1(s)} puntos en total. La nota final se calcula sobre 20.`:''};
+ const draw=()=>{$('#cqL').innerHTML=Q.map((q,i)=>`<div class="cqr"><div class="price"><b>Pregunta ${i+1}</b><button type="button" class="sm dan" data-qdel="${i}">Quitar</button></div><textarea data-q="q" style="min-height:56px" placeholder="Escribe la pregunta">${h(q.q)}</textarea><div class="cols">${['a','b','c','d'].map(k=>`<input data-q="${k}" value="${h(q[k])}" placeholder="Opción ${k.toUpperCase()}" aria-label="Opción ${k.toUpperCase()}">`).join('')}</div><div class="cols"><label>Respuesta correcta<select data-q="ok">${opts(['A','B','C','D'],q.ok||'A')}</select></label><label>Dificultad<select data-q="dif">${opts(['Fácil','Media','Difícil'],q.dif||'Fácil')}</select></label><label>Puntos<input data-q="pts" type="number" min="0" step="0.5" value="${h(q.pts??'')}"></label></div></div>`).join('')||'<p class="note">Sin preguntas todavía.</p>';tot()};
+ f.oninput=e=>{if(e.target.dataset.q){sync();if(e.target.dataset.q==='pts')tot()}};f.onchange=f.oninput;
+ f.onclick=e=>{const d=e.target.closest('[data-qdel]');if(d){sync();Q.splice(+d.dataset.qdel,1);draw()}};
+ $('#cqAdd').onclick=()=>{sync();Q.push({q:'',a:'',b:'',c:'',d:'',ok:'A',dif:'Fácil',pts:''});draw();const t=f.querySelectorAll('.cqr textarea');if(t.length)t[t.length-1].focus()};
+ $('#cqEq').onclick=()=>{sync();Q.forEach(q=>q.pts=r1(20/Q.length));draw()};
+ $('#cqDf').onclick=()=>{sync();const w={'Fácil':1,'Media':2,'Difícil':3};const s=Q.reduce((a,q)=>a+(w[q.dif]||1),0);Q.forEach(q=>q.pts=r1((w[q.dif]||1)*20/s));draw()};
+ draw();
+ f.onsubmit=async e=>{e.preventDefault();sync();const ex=Q.filter(q=>String(q.q||'').trim()&&q.a&&q.b).map(q=>({q:q.q.trim(),a:q.a||'',b:q.b||'',c:q.c||'',d:q.d||'',ok:q.ok||'A',dif:q.dif||'Fácil',pts:n0(q.pts)}));const z=ex.length&&!ex.some(q=>q.pts)?r1(20/ex.length):0;if(z)ex.forEach(q=>q.pts=z);
+  const sb=f.querySelector('[type=submit]');sb.disabled=true;
+  const d={lib,n:n0($('#cpN').value)||1,fecha:$('#cpD').value,titulo:$('#cpT').value.trim(),txt:$('#cpX').value.trim(),act:$('#cpAQ').value.split('\n').map(s=>s.trim()).filter(Boolean),tiempo:n0($('#cpTm').value)||5,ex,media:await filesGet(f,'media',C.media),actA:await filesGet(f,'actA',C.actA),t:cap.t||Date.now()};
+  sb.disabled=false;if(JSON.stringify(d).length>950000){toast('Hay demasiadas fotos en este capítulo. Deja como máximo 4 fotos y sube lo demás como archivo.');return}
+  if(await act(()=>cid?db.doc('capitulos/'+cid).set(d):db.collection('capitulos').add(d))){$('#ed').close();toast('Capítulo guardado.')}};
+ $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('capitulos/'+cid).delete())){$('#ed').close();toast('Capítulo eliminado')}};
+ dlgClean(f);$('#ed').showModal()}
+function openAvance(cid){const cap=S.capitulos.find(x=>x.id===cid);if(!cap)return;const L=libOf(cap.lib),cl=libClase(cap.lib);const ms=S.miembros.filter(x=>pv(x,'unidad')&&(!cl||pv(x,'clase')===cl)).sort(byName);const f=$('#edf');
+ f.innerHTML=`<h3>Avance del capítulo ${h(cap.n)}</h3><p class="note">${h(L.titulo||(cl?'Libro de '+cl:'Libro del año'))}${cl?' · clase '+h(cl):''}. Registra la nota del examen dado en físico y marca las actividades en físico que ya recibiste.</p>
+ <div class="scroll"><table class="avt"><thead><tr><th>Conquistador</th><th>Actividad</th><th>Examen virtual</th><th>Examen en físico</th></tr></thead><tbody>${ms.map(x=>{const p=progOf(x.id,cid),a=p.act||{},e=p.ex||{},fi=p.fis||{};
+  return `<tr><td>${h(short(x.nombre))}</td><td>${a.modo==='digital'?`<details><summary>Digital</summary>${(a.resp||[]).map((r,i)=>`<p class="note" style="margin:4px 0"><b>${i+1}.</b> ${h(r)}</p>`).join('')}</details>`:a.modo==='fisico'?`<label class="ck"><input type="checkbox" data-fr="${h(x.id)}"${a.rec?' checked':''}>Físico recibido</label>`:'—'}</td><td class="num" style="text-align:left">${e.intentos?`${h(e.mejor??e.nota)} <span class="note">(${e.intentos})</span>`:'—'}</td><td><input type="number" min="0" max="20" step="0.5" data-fn="${h(x.id)}" value="${fi.nota!=null?h(fi.nota):''}" aria-label="Nota en físico de ${h(x.nombre)}"></td></tr>`}).join('')||'<tr><td colspan="4" class="note">No hay conquistadores en esta clase.</td></tr>'}</tbody></table></div>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cerrar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;let n=0;
+  const ok=await act(async()=>{for(const i of f.querySelectorAll('[data-fn]')){const mid=i.dataset.fn,p=progOf(mid,cid),old=p.fis&&p.fis.nota!=null?String(p.fis.nota):'';if(i.value===old)continue;const v=i.value===''?null:Math.max(0,Math.min(20,+i.value));
+    await db.doc('libprog/'+mid+'_'+cid).update({mid,lib:cap.lib,cap:cid,fis:{nota:v,por:keyN(myKey()),t:Date.now()}});n++;
+    if(v!=null){const m=mById(mid);avisar(['m:'+mid],'Nota del examen en físico',`Capítulo ${cap.n}: tu nota es ${v}. ${v>=minDe(m)?'¡Aprobaste! Ya puedes seguir con el siguiente capítulo.':'Necesitas '+minDe(m)+' para aprobar.'}`,cl?'#requisitos':'#libro')}}
+   for(const i of f.querySelectorAll('[data-fr]')){const mid=i.dataset.fr,p=progOf(mid,cid);if(!!(p.act&&p.act.rec)===i.checked)continue;await db.doc('libprog/'+mid+'_'+cid).update({mid,lib:cap.lib,cap:cid,act:{rec:i.checked}});n++}});
+  sb.disabled=false;if(ok){$('#ed').close();toast(n?'Avance guardado.':'Sin cambios.')}};
+ dlgClean(f);$('#ed').showModal()}
+/* examen y actividad: una pregunta a la vez */
+function openExam(cid){const cap=S.capitulos.find(x=>x.id===cid),m=actor();if(!cap)return;if(!m){toast('Entra con tu usuario de conquistador para dar el examen.');return}
+ const Q=(cap.ex||[]).filter(q=>q.q);if(!Q.length)return;const tot=Q.reduce((s,q)=>s+(n0(q.pts)||1),0),secs=Math.max(1,n0(cap.tiempo)||5)*60;let i=0,sc=0,end=0,tm=null,fin=false,started=false;const resp=[],d=$('#exd'),b=$('#exb');
+ const tick=()=>{const r=Math.max(0,Math.round((end-Date.now())/1000));const e=$('#exT');if(e){e.textContent=Math.floor(r/60)+':'+pad(r%60);e.classList.toggle('poco',r<=30)}if(r<=0)finish()};
+ const show=()=>{const q=Q[i];let pick='';b.innerHTML=`<div class="exh"><b>Examen · capítulo ${h(cap.n)}</b><span class="extm" id="exT"></span></div><div class="track"><i style="width:${i/Q.length*100}%"></i></div><p class="note" style="margin:0">Pregunta ${i+1} de ${Q.length} · ${h(n0(q.pts)||1)} ${(n0(q.pts)||1)===1?'punto':'puntos'}</p><h3>${h(q.q)}</h3><div class="vote">${['a','b','c','d'].filter(k=>q[k]).map(k=>`<button type="button" data-xo="${k.toUpperCase()}"><span><b>${k.toUpperCase()})</b> ${h(q[k])}</span></button>`).join('')}</div><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exN" disabled>${i<Q.length-1?'Siguiente':'Terminar examen'}</button></div>`;tick();
+  b.querySelectorAll('[data-xo]').forEach(x=>x.onclick=()=>{pick=x.dataset.xo;b.querySelectorAll('[data-xo]').forEach(y=>y.classList.toggle('on',y===x));$('#exN').disabled=false});
+  $('#exN').onclick=()=>{resp[i]=pick;if(pick===String(q.ok||'A'))sc+=n0(q.pts)||1;i++;i<Q.length?show():finish()}};
+ async function finish(){if(fin)return;fin=true;clearInterval(tm);const nota=r1(sc/tot*20),min=minDe(m),ok=nota>=min,pr=progOf(m.id,cid),pe=pr.ex||{};
+  b.innerHTML=`<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${ok?'Muy bien. Ya puedes pasar al siguiente capítulo (si completaste la actividad).':`Necesitas ${min} para aprobar. Vuelve a leer el capítulo e inténtalo otra vez.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;
+  $('#exC').onclick=()=>d.close();
+  const okS=await act(()=>db.doc('libprog/'+m.id+'_'+cid).update({mid:m.id,lib:cap.lib,cap:cid,ex:{nota,ok:ok||!!pe.ok,mejor:Math.max(nota,n0(pe.mejor)),intentos:n0(pe.intentos)+1,resp,t:Date.now()}}));
+  const s=$('#exS');if(s)s.textContent=okS?'Tu nota quedó guardada.':'No se pudo guardar la nota. Avísale a tu instructor.'}
+ d.oncancel=e=>{e.preventDefault();if(!started||fin){d.close();return}if(confirm('¿Terminar el examen ahora? Las preguntas sin responder cuentan como incorrectas.'))finish()};
+ b.innerHTML=`<h3>Examen del capítulo ${h(cap.n)}${cap.titulo?': '+h(cap.titulo):''}</h3><p>${Q.length} preguntas · ${Math.round(secs/60)} minutos · nota sobre 20.</p><p>Aparece una pregunta a la vez y no se puede regresar. Si se acaba el tiempo, el examen se entrega solo. Necesitas <b>${minDe(m)}</b> para aprobar.</p><div class="acts" style="justify-content:flex-end"><button type="button" id="exC">Ahora no</button><button type="button" class="pri" id="exGo">Comenzar</button></div>`;
+ $('#exC').onclick=()=>d.close();$('#exGo').onclick=()=>{started=true;end=Date.now()+secs*1000;tm=setInterval(tick,500);show()};
+ d.addEventListener('close',()=>{clearInterval(tm);d.oncancel=null},{once:true});d.showModal()}
+function openAct(cid){const cap=S.capitulos.find(x=>x.id===cid),m=actor();if(!cap)return;if(!m){toast('Entra con tu usuario de conquistador para responder.');return}
+ const Q=(cap.act||[]).filter(Boolean);if(!Q.length)return;let i=0;const resp=[],d=$('#exd'),b=$('#exb');
+ const show=()=>{b.innerHTML=`<div class="exh"><b>Actividad · capítulo ${h(cap.n)}</b><span class="note">${i+1} de ${Q.length}</span></div><div class="track"><i style="width:${i/Q.length*100}%"></i></div><h3>${h(Q[i])}</h3><label for="acR">Tu respuesta<textarea id="acR"></textarea></label><div class="acts" style="justify-content:space-between"><button type="button" id="exC">Salir</button><button type="button" class="pri" id="acN">${i<Q.length-1?'Siguiente':'Enviar mis respuestas'}</button></div>`;
+  setTimeout(()=>$('#acR').focus(),30);$('#exC').onclick=()=>d.close();
+  $('#acN').onclick=async()=>{const v=$('#acR').value.trim();if(!v){toast('Escribe tu respuesta.');return}resp[i]=v;i++;if(i<Q.length){show();return}
+   $('#acN').disabled=true;if(await act(()=>db.doc('libprog/'+m.id+'_'+cid).update({mid:m.id,lib:cap.lib,cap:cid,act:{modo:'digital',resp,t:Date.now()}}))){b.innerHTML=`<h3>¡Actividad enviada!</h3><p>Tu instructor podrá ver tus respuestas.${(cap.ex||[]).length?' Ahora puedes dar el examen del capítulo.':''}</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;$('#exC').onclick=()=>d.close()}else $('#acN').disabled=false}};
+ d.oncancel=null;show();d.showModal()}
+
+/* ---------- tesorería: comprobantes de Yape y datos editables ---------- */
+const yp=()=>{const c=S.config||{},y=S.yape||{};return {tesorero:y.tesorero||c.tesorero||'',yape:y.yape||c.yape||'',titular:y.titular||'',qr:okUrl(y.qr)?y.qr:'qr.png',nota:y.nota||''}};
+function renderComp(){const box=$('#cpForm');if(!box)return;const m=actor(),cu=S.cuotas.filter(inP),c=S.config||{};
+ const qi=$('#tsQrImg');if(qi&&qi.getAttribute('src')!==yp().qr)qi.setAttribute('src',yp().qr);
+ fillSelect($('#cpC'),cu.map(x=>`<option value="${h(x.concepto)}" data-m="${n0(x.monto)}">${h(x.concepto)} (${soles(x.monto)})</option>`).join('')+`<option value="Inscripción regular" data-m="${n0(c.insReg)||25}">Inscripción regular (${soles(n0(c.insReg)||25)})</option><option value="Inscripción plus" data-m="${n0(c.insPlus)||50}">Inscripción plus (${soles(n0(c.insPlus)||50)})</option><option value="Otro" data-m="">Otro pago</option>`);
+ if(!$('#cpM').value){const o=$('#cpC').selectedOptions[0];if(o&&o.dataset.m)$('#cpM').value=o.dataset.m}
+ box.hidden=!m;$('#cpNo').hidden=!!m;
+ $('#cpMine').innerHTML=m?S.miscomp.slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(x=>`<div class="file n"><div><strong>${h(x.concepto)} · ${soles(x.monto)}</strong><small>${h(fT(x.t))}${x.nota?' · '+h(x.nota):''}</small></div><span class="tag ${x.estado==='aprobado'?'ok':x.estado==='rechazado'?'no':'p'}">${x.estado==='aprobado'?'Pago registrado':x.estado==='rechazado'?'No válido':'En revisión'}</span></div>`).join(''):'';
+ if(!can('tesoreria'))return;const cs=S.comprobantes.slice().sort((a,b)=>(a.estado!=='enviado')-(b.estado!=='enviado')||n0(b.t)-n0(a.t)).slice(0,60);
+ $('#cpAdm').innerHTML=cs.map(x=>`<div class="cpr">${okUrl(x.img)?`<img class="cpimg" src="${h(x.img)}" alt="Captura del Yape" data-act="cpz" title="Toca para ampliar">`:''}<div><strong>${h(x.nombreM)}</strong><p class="note" style="margin:2px 0">${h(x.concepto)} · ${soles(x.monto)} · ${h(fT(x.t))}</p>${x.nota?`<p class="note" style="margin:2px 0">${h(x.nota)}</p>`:''}<div class="acts">${x.estado==='enviado'?`<button class="sm pri" data-act="cpok" data-id="${h(x.id)}">Aprobar y registrar el pago</button><button class="sm" data-act="cpno" data-id="${h(x.id)}">No es válido</button>`:`<span class="tag ${x.estado==='aprobado'?'ok':'no'}">${x.estado==='aprobado'?'Aprobado':'Rechazado'}</span>`}</div></div></div>`).join('')||empty('No hay comprobantes enviados.')}
+function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('#edf');
+ f.innerHTML=`<h3>Datos de Yape de la tesorería</h3><p class="note">Lo ven todos en la pestaña Tesorería. Cámbialos si cambia el tesorero o el número.</p>
+ <label for="ypT">Tesorero(a)<input id="ypT" list="ypTl" value="${h(v.tesorero)}"><datalist id="ypTl">${S.lideres.map(l=>`<option>${h(fullN(l))}</option>`).join('')}</datalist></label>
+ <div class="cols"><label for="ypN">Número de Yape<input id="ypN" type="tel" value="${h(v.yape)}"></label><label for="ypH">Titular de la cuenta (como sale en Yape)<input id="ypH" value="${h(v.titular)}"></label></div>
+ <label for="ypX">Nota (opcional)<input id="ypX" value="${h(v.nota)}" placeholder="Escribe en el mensaje el nombre del conquistador"></label>
+ <label for="ypQ">Código QR de Yape (foto)<input id="ypQ" type="file" accept="image/*"></label>${okUrl(Y.qr)?'<label class="ck"><input type="checkbox" id="ypK" checked>Mantener el QR actual</label>':''}
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;let qr=$('#ypK')&&!$('#ypK').checked?'':(Y.qr||'');const fl=$('#ypQ').files[0];if(fl){const u=await up(await shrink(fl,1000));if(u)qr=u}sb.disabled=false;
+  if(await act(()=>db.doc('club/yape').update({tesorero:$('#ypT').value.trim(),yape:$('#ypN').value.trim(),titular:$('#ypH').value.trim(),nota:$('#ypX').value.trim(),qr,t:Date.now()}))){$('#ed').close();toast('Datos de Yape guardados.')}};
+ dlgClean(f);$('#ed').showModal()}
+
+/* ---------- render de lo nuevo ---------- */
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv])try{fn()}catch(e){console.error(e)}}
+
+/* ---------- eventos de lo nuevo ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==='plc'){st.plC=b.dataset.v;render()}
+ else if(a==='pltri')openPlanT(b.dataset.v);
+ else if(a==='pec'){st.peC=b.dataset.v;render()}
+ else if(a==='penew')openPlanEsp('');else if(a==='peedit')openPlanEsp(id);
+ else if(a==='carpnew')openCarp('');else if(a==='carpedit')openCarp(id);
+ else if(a==='evnew')openEval('');else if(a==='evedit')openEval(id);
+ else if(a==='libedit')openLib(b.dataset.v,b.dataset.c);
+ else if(a==='capnew')openCap(b.dataset.v,b.dataset.c,'');
+ else if(a==='capedit')openCap('','',id);
+ else if(a==='capav')openAvance(id);
+ else if(a==='capex')openExam(id);
+ else if(a==='capact')openAct(id);
+ else if(a==='capfis'){const cap=S.capitulos.find(x=>x.id===id),m=actor();if(!cap)return;if(!m){toast('Entra con tu usuario de conquistador.');return}
+  if(!confirm('¿Vas a completar la actividad en físico (impresa)? Se le avisará al director para que la reciba.'))return;const cl=libClase(cap.lib),L=libOf(cap.lib);
+  if(await act(()=>db.doc('libprog/'+m.id+'_'+id).update({mid:m.id,lib:cap.lib,cap:id,act:{modo:'fisico',rec:false,t:Date.now()}}))){toast('Listo. Ya se avisó al director.');
+   avisar([...dirKeys(),...(cl?instKeys(cl):[])],'Actividad en físico',`${m.nombre} completará en físico la actividad del capítulo ${cap.n} de ${L.titulo?'«'+L.titulo+'»':(cl?'el libro de '+cl:'el libro del año')}. Márcala como recibida cuando te la entregue.`,'#mensajes')}}
+ else if(a==='fisrec'){const p=S.libprog.find(x=>x.id===id);if(p&&await act(()=>db.doc('libprog/'+id).update({act:{rec:true}}))){toast('Marcada como recibida.');avisar(['m:'+p.mid],'Actividad recibida','El director recibió tu actividad en físico. ¡Gracias!','')}}
+ else if(a==='play'){b.disabled=true;try{const u=await BK.blobURL(id);const v=/\.(mp4|webm|mov|m4v)$/i.test(b.dataset.n||'');const el=document.createElement(v?'video':'audio');el.controls=true;el.src=u;el.className='media';b.replaceWith(el);el.play().catch(()=>{})}catch(x){b.disabled=false;toast('No se pudo abrir el archivo. Inicia sesión.')}}
+ else if(a==='msrep'){const k=b.dataset.v,sel=$('#msTo');if(![...sel.options].some(o=>o.value==='k:'+k))sel.add(new Option(keyN(k),'k:'+k));sel.value='k:'+k;$('#msS').value=/^Re:/.test(b.dataset.s||'')?b.dataset.s:'Re: '+(b.dataset.s||'');$('#msT').focus();$('#msT').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(a==='msgo'){const v=$('#msTo').value,s=$('#msS').value.trim(),t=$('#msT').value.trim();if(!t){toast('Escribe el mensaje.');return}const r=resolveTo(v);if(!r.para.filter(x=>x!==myKey()).length){toast('No hay a quién enviar en ese grupo.');return}
+  b.disabled=true;const ok=await avisar(r.para,s||'Mensaje',t,'','msg',r.grupo);b.disabled=false;if(ok){$('#msS').value='';$('#msT').value='';toast('Mensaje enviado.')}else toast('No se pudo enviar el mensaje.')}
+ else if(a==='yapeedit')openYape();
+ else if(a==='cpz')b.classList.toggle('z');
+ else if(a==='cpok'){const c=S.comprobantes.find(x=>x.id===id);if(!c)return;b.disabled=true;const cu=S.cuotas.find(x=>inP(x)&&x.concepto===c.concepto);
+  if(await act(async()=>{await db.collection('pagos').add({mid:c.mid,nombreM:c.nombreM||'',cid:cu?cu.id:'',concepto:c.concepto||'',monto:n0(c.monto),fecha:hoy(),metodo:'Yape',estado:'Pagado',comp:id,per:c.per||P,t:Date.now()});
+   await db.doc('comprobantes/'+id).update({estado:'aprobado',por:keyN(myKey()),tr:Date.now()});
+   if(/inscrip/i.test(c.concepto||''))await db.doc('privados/'+c.mid).update({p:{[c.per||P]:{inscripcion:'Pagada',plan:/plus/i.test(c.concepto)?'Plus':'Regular'}}})})){
+   toast('Pago registrado.');avisar(['m:'+c.mid],'Pago confirmado',`Tu pago de ${c.concepto} por ${soles(c.monto)} se registró correctamente. ¡Gracias!`,'#tesoreria')}else b.disabled=false}
+ else if(a==='cpno'){const c=S.comprobantes.find(x=>x.id===id);if(!c)return;const mot=prompt('¿Por qué no es válido? (se le enviará al conquistador)','No encontramos este Yape en la cuenta del club.');if(mot===null)return;
+  if(await act(()=>db.doc('comprobantes/'+id).update({estado:'rechazado',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Comprobante marcado como no válido.');avisar(['m:'+c.mid],'Comprobante no válido',`Tu comprobante de ${c.concepto} (${soles(c.monto)}) no es válido: ${mot} Si ya pagaste, comunícate con la tesorería.`,'#tesoreria')}}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.evsel!==undefined&&t.matches('[data-evsel]')){st.evSel=t.value;render()}});
+$('#avBtn').onclick=()=>{location.hash='#mensajes'};
+$('#cpC').onchange=()=>{const o=$('#cpC').selectedOptions[0];$('#cpM').value=o&&o.dataset.m||''};
+$('#cpGo').onclick=async()=>{const m=actor(),f=$('#cpF').files[0];if(!m){toast('Entra con tu usuario de conquistador.');return}if(!f){toast('Elige la foto o captura de tu Yape.');return}
+ const b=$('#cpGo');b.disabled=true;toast('Subiendo la captura…');const url=await up(await shrink(f,1400));if(!url){b.disabled=false;return}
+ const d={mid:m.id,nombreM:fullN(m),concepto:$('#cpC').value,monto:n0($('#cpM').value),img:url,estado:'enviado',per:P,t:Date.now()};
+ const ok=await act(()=>db.collection('comprobantes').add(d));b.disabled=false;
+ if(ok){$('#cpF').value='';toast('Comprobante enviado. Te llegará un aviso cuando la tesorería lo revise.');avisar(tesKeys(),'Nuevo comprobante de Yape',`${m.nombre} envió su Yape de ${d.concepto} (${soles(d.monto)}).`,'#tesoreria')}};
+$('#esN').addEventListener('change',()=>{const a=areaDe($('#esN').value);if(a)$('#esA').value=a});
+
 /* ---------- asistente del club (IA) ---------- */
-const AIV='12.0.0',AIM='gemini-3.5-flash-lite';let aiChat=null,aiFail=false,aiBusy=false;
-function clubCtx(){const c=S.config||{},L=[];
+const AIV='12.0.0',AIM='gemini-3.5-flash-lite';let aiChat=null,aiFail=false,aiBusy=false,aiMod=null,aiCtx='';
+const AISYS='Eres el asistente del Club de Conquistadores Emanuel (Iglesia Adventista del Séptimo Día, Tacna, Perú). Responde siempre en español, breve, claro y amable: te escriben conquistadores (niños de 10 a 15 años), padres y líderes.\nReglas:\n1. Para cualquier dato del club (quién es instructor o consejero, fechas de actividades como la clausura o el campamento, planes de trabajo, libro del año, especialidades, cuotas, inscripción, unidades) usa SIEMPRE los DATOS DEL CLUB de abajo y busca en todas sus secciones antes de responder. Da nombres completos y fechas exactas.\n2. Para temas generales (Conquistadores, la Biblia, especialidades, nudos, campamento, ideales) puedes usar tu conocimiento general.\n3. Si un dato del club no aparece en los datos, dilo con sencillez y sugiere preguntar a la directiva. No inventes fechas, montos ni nombres.\n4. Nunca pidas ni des contraseñas, datos de salud ni teléfonos de familias.\n\nDATOS DEL CLUB:\n';
+function clubCtx(){const c=S.config||{},Y=yp(),L=[],cut=(s,n)=>String(s||'').replace(/\s+/g,' ').slice(0,n);
  L.push(`Club: ${c.nombre||'Club Emanuel'} (${c.sub||'Club de Conquistadores'}). ${c.about||''}`);
- if(c.direccion)L.push('Dirección: '+c.direccion);if(c.horario)L.push('Reuniones: '+c.horario);if(c.telefonos)L.push('Teléfonos de contacto: '+c.telefonos);if(c.facebook)L.push('Facebook: '+c.facebook);
- if(c.tesorero||c.yape)L.push(`Pagos por Yape a ${c.tesorero||'tesorería'} ${c.yape||''}`);
+ if(c.direccion)L.push('Dirección: '+c.direccion);if(c.horario)L.push('Reuniones: '+c.horario);if(c.telefonos)L.push('Teléfonos de contacto del club: '+c.telefonos);if(c.facebook)L.push('Facebook: '+c.facebook);
+ L.push(`Tesorería: ${Y.tesorero||'tesorero del club'}. Pagos por Yape${Y.yape?' al número '+Y.yape:''}${Y.titular?' a nombre de '+Y.titular:''}. Después de yapear, el conquistador sube la captura en la pestaña Tesorería y le llega un aviso cuando se registra.`);
  L.push(`Inscripción regular S/ ${n0(c.insReg)||25}: incluye ${INS_REG.join(', ')}. Inscripción plus S/ ${n0(c.insPlus)||50}: todo lo de la regular más el polo del club.`);
  if(c.pagosNota)L.push('Nota de pagos: '+c.pagosNota);if(c.aviso)L.push('Aviso: '+c.aviso);
- S.cuotas.filter(inP).forEach(x=>L.push(`Cuota ${x.concepto}: S/ ${n0(x.monto)}${x.vence?' vence '+x.vence:''}`));
- S.info.forEach(i=>L.push(`${i.titulo}: ${i.contenido}`));
- S.faq.forEach(q=>L.push(`Pregunta frecuente: ${q.p} Respuesta: ${q.r}`));
- S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).slice(0,8).forEach(e=>L.push(`Próxima actividad ${e.fecha} ${e.hora||''}: ${e.titulo}${e.lugar?' en '+e.lugar:''}. ${e.desc||''}${e.premio?' Premio '+e.premio+' pioneros.':''}`));
- L.push('Hoy es '+hoy()+'. Periodo '+P+'.');
- unidades().forEach(u=>{const i=S.unidades.find(x=>x.nombre===u)||{};const cons=S.lideres.filter(l=>l.unidad===u).map(l=>l.nombre);
-  L.push(`Unidad ${u}: `+[i.lema&&'lema '+i.lema,i.versiculo&&'versículo '+i.versiculo,i.cancion&&'canción '+i.cancion,i.edad&&'edades '+i.edad,i.genero,i.capitan&&'capitán '+i.capitan,i.clases&&'clases '+i.clases,cons.length&&'consejeros '+cons.join(', '),S.miembros.filter(m=>pv(m,'unidad')===u).length+' integrantes'].filter(Boolean).join('; '))});
- L.push('Líderes: '+S.lideres.map(l=>`${l.nombre} (${[l.cargo||l.rol,l.clase,l.unidad&&'unidad '+l.unidad].filter(Boolean).join(', ')})`).join('; '));
- L.push('Ranking de unidades por pioneros: '+unitTotals().map(([u,v],i)=>`${i+1}° ${u} ${v}`).join(', '));
+ S.cuotas.filter(inP).forEach(x=>L.push(`Cuota ${x.concepto}: S/ ${n0(x.monto)}${x.vence?', vence el '+x.vence:''}`));
+ S.info.forEach(i=>L.push(`${i.titulo}: ${cut(i.contenido,800)}`));S.faq.forEach(q=>L.push(`Pregunta frecuente: ${q.p} Respuesta: ${q.r}`));
+ L.push('Hoy es '+hoy()+'. Periodo (año) '+P+'.');
+ L.push('\nDIRECTIVA Y LÍDERES (nombre completo: cargo, clase que enseña, unidad que acompaña):');
+ S.lideres.slice().sort((a,b)=>n0(a.orden)-n0(b.orden)).forEach(l=>L.push(`- ${fullN(l)}: ${[l.cargo||l.rol,l.clase&&'instructor(a) de la clase '+l.clase,l.unidad&&'consejero(a) de la unidad '+l.unidad].filter(Boolean).join('; ')}`));
+ L.push('\nCLASES (instructor y conquistadores de '+P+'):');
+ CLASES.forEach(k=>{const ins=S.lideres.filter(l=>l.clase===k).map(fullN);const ms=S.miembros.filter(m=>pv(m,'unidad')&&pv(m,'clase')===k).map(m=>m.nombre);L.push(`- Clase ${k}: instructor(es) ${ins.join(', ')||'sin asignar'}; ${ms.length} conquistadores${ms.length?' ('+ms.join(', ')+')':''}.`)});
+ L.push('\nUNIDADES:');unidades().forEach(u=>{const i=S.unidades.find(x=>x.nombre===u)||{};const cons=S.lideres.filter(l=>l.unidad===u).map(fullN);
+  L.push(`- Unidad ${u}: `+[i.lema&&'lema '+i.lema,i.versiculo&&'versículo '+i.versiculo,i.cancion&&'canción '+i.cancion,i.edad&&'edades '+i.edad,i.genero,i.capitan&&'capitán(a) '+i.capitan,i.clases&&'clases '+i.clases,cons.length&&'consejeros '+cons.join(', '),S.miembros.filter(m=>pv(m,'unidad')===u).length+' integrantes'].filter(Boolean).join('; '))});
+ L.push('\nACTIVIDADES Y FECHAS (calendario):');
+ S.eventos.filter(e=>inP(e)||(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).forEach(e=>L.push(`- ${e.fecha||'sin fecha'}${e.hora?' '+e.hora:''}: ${e.titulo}${e.lugar?' en '+e.lugar:''}${e.tipo==='Importante'?' (importante)':''}. ${cut(e.desc,240)}${e.premio?' Premio '+e.premio+' pioneros.':''}${(e.fecha||'')<hoy()?' (ya se realizó)':''}`));
+ const pls=CLASES.map(k=>{const d=planOf(k);return TRI.map(([t,n,ms])=>{const x=d[t]||{};const it=(x.items||[]).map(id=>(tarjeta(k).find(q=>q.id===id)||{}).t).filter(Boolean);return x.txt||it.length||x.cuad?`- ${k}, ${n} (${ms}): ${cut(x.txt,300)}${it.length?' Requisitos: '+cut(it.join('; '),300):''}${x.cuad?' Materiales: '+x.cuad:''}`:''}).filter(Boolean).join('\n')}).filter(Boolean);
+ if(pls.length)L.push('\nPLAN DE TRABAJO DE CLASES '+P+':\n'+pls.join('\n'));
+ const pe=S.planesp.filter(inP);if(pe.length){L.push('\nPLAN DE ESPECIALIDADES '+P+':');pe.forEach(p=>L.push(`- ${p.nombre} (${p.cat||'todo el club'}): del ${p.desde||'?'} al ${p.hasta||'?'}${p.resp?', instructor '+p.resp:''}. ${cut(p.desc,200)}`))}
+ const ev=S.espeval.filter(inP);if(ev.length){L.push('\nESPECIALIDADES EVALUADAS:');ev.forEach(E=>{const rs=evRes(E).filter(x=>x.ap);L.push(`- ${E.nombre} (${E.fecha}): ${rs.length} aprobados. Primeros: ${rs.slice(0,3).map(x=>x.pos+'° '+x.m.nombre+' '+x.prom).join(', ')||'ninguno'}`)})}
+ const lb=libOf(libId('anio'));const lc=capsOf(libId('anio'));L.push(`\nLIBRO DEL AÑO ${P}: ${lb.titulo||'por anunciar'}${lb.autor?' de '+lb.autor:''}. ${cut(lb.desc,300)}${lc.length?' Capítulos: '+lc.map(x=>`${x.n}. ${x.titulo||''} (desde ${x.fecha||'?'})`).join('; '):''}`);
+ CLASES.forEach(k=>{const b=libOf(libId('clase',k));if(b.titulo)L.push(`Libro de la clase ${k}: ${b.titulo}${b.autor?' de '+b.autor:''}. ${capsOf(libId('clase',k)).length} capítulos.`)});
+ CLASES.forEach(k=>{const s=S.sesiones.filter(x=>x.clase===k).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''))[0];if(s){const it=tarjeta(k);L.push(`Lo último trabajado en ${k} (${s.fecha}): ${cut((s.items||[]).map(id=>(it.find(q=>q.id===id)||{}).t).filter(Boolean).join('; '),300)}${s.tarea?' Tarea: '+cut(s.tarea,200):''}`)}});
+ const cb=S.clasebiblica.filter(inP).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,3);if(cb.length)L.push('Clases bíblicas recientes: '+cb.map(x=>`${x.fecha} ${x.tema||''}`).join('; '));
+ L.push('\nRanking de unidades por pioneros: '+unitTotals().map(([u,v],i)=>`${i+1}° ${u} ${v}`).join(', '));
  L.push('Mejores conquistadores por pioneros: '+S.miembros.filter(m=>pv(m,'unidad')).sort((a,b)=>sal(b)-sal(a)).slice(0,5).map(m=>`${m.nombre} ${sal(m)}`).join(', '));
- L.push('Clases: '+CLASES.join(', ')+'. La moneda del club son los pioneros (billetes de 5, 10, 20, 50 y 100). Se ganan con asistencia los domingos, clase bíblica los sábados, actividades y la pregunta del día; se usan en la tienda y en subastas.');
- return L.join('\n').slice(0,15000)}
-async function aiStart(){if(aiChat||aiFail)return aiChat;
- try{const {initializeApp,getApps}=await import(`https://www.gstatic.com/firebasejs/${AIV}/firebase-app.js`);const {getAI,getGenerativeModel,GoogleAIBackend}=await import(`https://www.gstatic.com/firebasejs/${AIV}/firebase-ai.js`);
-  const app=getApps().find(a=>a.name==='ia')||initializeApp(firebase.app().options,'ia');
-  const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:AIM,systemInstruction:'Eres el asistente del Club de Conquistadores Emanuel (Iglesia Adventista del Séptimo Día, Tacna, Perú). Responde siempre en español, breve, claro y amable: te escriben conquistadores (niños de 10 a 15 años), padres y líderes. Usa primero los DATOS DEL CLUB de abajo. Para temas generales (Conquistadores, la Biblia, especialidades, nudos, campamento, ideales) puedes usar tu conocimiento general. Si un dato del club no está, dilo con sencillez y sugiere preguntar a la directiva. No inventes fechas, montos ni nombres. Nunca pidas ni des contraseñas, datos de salud ni teléfonos de familias.\n\nDATOS DEL CLUB:\n'+clubCtx(),generationConfig:{maxOutputTokens:700,temperature:.4}});
-  aiChat=model.startChat({history:[]})}catch(e){aiFail=true;console.warn('IA no disponible',e)}return aiChat}
-function localAns(q){const w=norm(q).split(/\s+/).filter(x=>x.length>3);if(!w.length)return '';const c=S.config||{};
- const docs=[...S.faq.map(x=>[x.p+' '+x.r,x.r]),...S.info.map(x=>[x.titulo+' '+x.contenido,x.titulo+': '+x.contenido]),['inscripcion inscribirse costo precio cuanto cuesta plus regular polo',`Inscripción regular S/ ${n0(c.insReg)||25} (${INS_REG.join(', ')}). Inscripción plus S/ ${n0(c.insPlus)||50}: lo mismo más el polo del club. Se paga por Yape${c.yape?' al '+c.yape:''}.`],['donde direccion lugar reuniones horario hora',[c.direccion&&'Dirección: '+c.direccion,c.horario&&'Reuniones: '+c.horario].filter(Boolean).join('. ')],['actividad actividades proxima evento salida campamento',(S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''))[0]||{}).titulo?'La próxima actividad: '+(e=>`${e.titulo}, ${fD(e.fecha)}${e.lugar?' en '+e.lugar:''}.`)(S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''))[0]):''],['ranking unidad primera ganando puntos pioneros','Ranking de unidades: '+unitTotals().slice(0,3).map(([u,v],i)=>`${i+1}° ${u} (${v})`).join(', ')]];
- unidades().forEach(u=>{const i=S.unidades.find(x=>x.nombre===u)||{};const cons=S.lideres.filter(l=>l.unidad===u).map(l=>l.nombre);const un=norm(u);
+ L.push('Clases: '+CLASES.join(', ')+`. Nota mínima para aprobar exámenes y especialidades: ${notaMin('Amigo')} (Amigo, Compañero, Explorador) y ${notaMin('Guía')} (Pionero, Excursionista, Guía). La moneda del club son los pioneros (billetes de 5, 10, 20, 50 y 100). Se ganan con asistencia los domingos, clase bíblica los sábados, actividades, especialidades evaluadas (1° 150, 2° 100, 3° 75, demás aprobados 50) y la pregunta del día; se usan en la tienda y en subastas.`);
+ return L.join('\n').slice(0,40000)}
+async function aiStart(){if(aiFail)return null;const ctx=clubCtx();if(aiChat&&ctx===aiCtx)return aiChat;
+ try{if(!aiMod){const {initializeApp,getApps}=await import(`https://www.gstatic.com/firebasejs/${AIV}/firebase-app.js`);const B=await import(`https://www.gstatic.com/firebasejs/${AIV}/firebase-ai.js`);
+   const app=getApps().find(a=>a.name==='ia')||initializeApp(firebase.app().options,'ia');aiMod={B,ai:B.getAI(app,{backend:new B.GoogleAIBackend()})}}
+  let hist=[];if(aiChat){try{hist=await aiChat.getHistory()}catch(e){hist=[]}}
+  const model=aiMod.B.getGenerativeModel(aiMod.ai,{model:AIM,systemInstruction:AISYS+ctx,generationConfig:{maxOutputTokens:700,temperature:.3}});aiChat=model.startChat({history:hist.slice(-12)});aiCtx=ctx}
+ catch(e){aiFail=true;console.warn('IA no disponible',e)}return aiChat}
+const STOPW=new Set(['cual','cuales','como','quien','quienes','cuando','donde','esta','este','estan','para','club','sobre','tiene','tienen','hace','puedo','puede','son','eres','hola','dime','saber','quiero','favor','porfa']);
+function localAns(q){const w=norm(q).split(/\s+/).filter(x=>x.length>3&&!STOPW.has(x));if(!w.length)return '';const c=S.config||{},Y=yp();
+ const next=S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''))[0];
+ const docs=[...S.faq.map(x=>[x.p+' '+x.r,x.r]),...S.info.map(x=>[x.titulo+' '+x.contenido,x.titulo+': '+x.contenido]),
+  ['inscripcion inscribirse costo precio cuanto cuesta plus regular polo',`Inscripción regular S/ ${n0(c.insReg)||25} (${INS_REG.join(', ')}). Inscripción plus S/ ${n0(c.insPlus)||50}: lo mismo más el polo del club. Se paga por Yape${Y.yape?' al '+Y.yape:''} y se sube la captura en Tesorería.`],
+  ['yape pagar pago tesorero tesorera numero',`Pagos por Yape${Y.yape?' al '+Y.yape:''}${Y.tesorero?' (tesorería: '+Y.tesorero+')':''}. Después sube la captura en la pestaña Tesorería.`],
+  ['direccion lugar reuniones horario hora',[c.direccion&&'Dirección: '+c.direccion,c.horario&&'Reuniones: '+c.horario].filter(Boolean).join('. ')],
+  ['actividad actividades proxima evento salida',next?`La próxima actividad: ${next.titulo}, ${fD(next.fecha)}${next.hora?' a las '+next.hora:''}${next.lugar?' en '+next.lugar:''}.`:''],
+  ['ranking unidad primera ganando puntos pioneros','Ranking de unidades: '+unitTotals().slice(0,3).map(([u,v],i)=>`${i+1}° ${u} (${v})`).join(', ')],
+  ['libro lectura capitulo capitulos',(l=>`Libro del año ${P}: ${l.titulo||'por anunciar'}. Está en la pestaña Libro del año.`)(libOf(libId('anio')))]];
+ S.eventos.forEach(e=>{const k=norm(e.titulo);docs.push([`${k} ${k} ${norm(e.desc)} fecha`,`${e.titulo}: ${fD(e.fecha,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${e.hora?' a las '+e.hora:''}${e.lugar?' en '+e.lugar:''}.${(e.fecha||'')<hoy()?' (ya se realizó)':''}`])});
+ CLASES.forEach(k=>{const n=norm(k),ins=S.lideres.filter(l=>l.clase===k).map(fullN);docs.push([`${n} ${n} ${n} clase instructor instructora profesor profesora ensena`,ins.length?`La clase ${k} la enseña ${ins.join(' y ')}.`:`La clase ${k} aún no tiene instructor asignado en la página.`]);
+  const d=planOf(k);const t=TRI.map(([x,nm])=>d[x]&&d[x].txt?`${nm}: ${d[x].txt}`:'').filter(Boolean).join(' · ');if(t)docs.push([`${n} ${n} plan trabajo trimestre`,`Plan de ${k}: ${t}`])});
+ S.lideres.forEach(l=>{docs.push([`${norm(fullN(l))} ${norm(fullN(l))} ${norm(l.cargo)}`,`${fullN(l)}: ${[l.cargo||l.rol,l.clase&&'clase '+l.clase,l.unidad&&'unidad '+l.unidad].filter(Boolean).join(', ')}.`])});
+ unidades().forEach(u=>{const i=S.unidades.find(x=>x.nombre===u)||{};const cons=S.lideres.filter(l=>l.unidad===u).map(fullN);const un=norm(u);
   docs.push([`${un} ${un} ${un} unidad consejeros consejera versiculo cancion capitan edades clases lema`,`Unidad ${u}: `+[cons.length&&'consejería: '+cons.join(', '),i.versiculo&&'versículo '+i.versiculo,i.cancion&&'canción «'+i.cancion+'»',i.capitan&&'capitán(a) '+i.capitan,i.edad&&'edades '+i.edad,i.genero,i.clases&&'clases '+i.clases,i.lema&&'lema '+i.lema].filter(Boolean).join('; ')+'.'])});
- docs.push(['lideres directiva director directora instructor instructores consejeros quien dirige','Directiva y líderes: '+S.lideres.filter(l=>l.rol!=='consejero').map(l=>`${l.nombre} (${l.cargo||l.rol})`).join('; ')+'.']);
- let best=null,bs=0;docs.forEach(([k,a])=>{if(!a)return;const n=norm(k);const s=w.filter(x=>n.includes(x)).length;if(s>bs){bs=s;best=a}});return bs?best:''}
+ docs.push(['lideres directiva director directora directores asociados quien dirige','Directiva: '+S.lideres.filter(l=>/director|tesorer|secretari|capell|anciano/i.test(l.cargo||'')).map(l=>`${fullN(l)} (${l.cargo})`).join('; ')+'.']);
+ S.planesp.filter(inP).forEach(p=>{const k=norm(p.nombre);docs.push([`${k} ${k} especialidad plan fecha limite`,`${p.nombre}: del ${fD(p.desde)} al ${fD(p.hasta)}${p.resp?', con '+p.resp:''}.`])});
+ let best=null,bs=0;docs.forEach(([k,a])=>{if(!a)return;const n=' '+norm(k)+' ';const s=w.filter(x=>n.includes(x)).length;if(s>bs){bs=s;best=a}});return bs?best:''}
 function chatAdd(who,t){const d=document.createElement('div');d.className='cm2 '+who;d.innerHTML=h(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');$('#chatLog').appendChild(d);$('#chatLog').scrollTop=1e9;return d}
 async function chatAsk(q){if(aiBusy||!q)return;aiBusy=true;chatAdd('yo',q);const w=chatAdd('ia','Pensando…');w.classList.add('wait');
- let t='';try{const c=await aiStart();if(c){const r=await c.sendMessage(q);t=r.response.text()}}catch(e){console.warn(e);if(/quota|429|exhaust/i.test(String(e&&e.message)))t='El asistente recibió muchas preguntas. Intenta en un minuto.'}
+ let t='';try{const c=await aiStart();if(c){const r=await c.sendMessage(q);t=r.response.text()}}catch(e){console.warn(e);aiChat=null;if(/quota|429|exhaust/i.test(String(e&&e.message)))t='El asistente recibió muchas preguntas. Intenta en un minuto.'}
  if(!t){const l=localAns(q);t=l?l:'No encontré esa información del club. Pregúntale a la directiva o revisa las pestañas Tu club y Actividades.'}
  w.classList.remove('wait');w.innerHTML=h(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');$('#chatLog').scrollTop=1e9;aiBusy=false}
-$('#chatBtn').onclick=()=>{const c=$('#chat');c.hidden=!c.hidden;if(!c.hidden){if(!$('#chatLog').children.length)chatAdd('ia','¡Hola! Soy el asistente del Club Emanuel. Pregúntame sobre inscripción, actividades, unidades, líderes, pioneros o lo que quieras del club.');setTimeout(()=>$('#chatI').focus(),50)}};
+$('#chatBtn').onclick=()=>{const c=$('#chat');c.hidden=!c.hidden;if(!c.hidden){if(!$('#chatLog').children.length)chatAdd('ia','¡Hola! Soy el asistente del Club Emanuel. Pregúntame sobre inscripción, actividades y fechas, instructores, unidades, el libro del año, especialidades o lo que quieras del club.');setTimeout(()=>$('#chatI').focus(),50)}};
 $('#chatX').onclick=()=>{$('#chat').hidden=true};
 $('#chatQ').onclick=e=>{const b=e.target.closest('button');if(b)chatAsk(b.textContent)};
 $('#chatF').onsubmit=e=>{e.preventDefault();const q=$('#chatI').value.trim();$('#chatI').value='';chatAsk(q)};
@@ -1003,7 +1404,7 @@ const timer=setTimeout(()=>{if(!db)noDb()},10000);
  let first=true;
  const on=(col,q)=>q.onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.id}));if(col==='miembros'||col==='lideres')S[col].forEach(x=>{x.full=x.nombre;x.nombre=nombreCorto(x.nombre)});if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);status.classList.remove('on')}render()},()=>{});
  for(const c of COLS){const q=c==='movimientos'?db.collection(c).orderBy('t','desc').limit(600):db.collection(c);on(c,q)}
- onCol=on;subAdm();
+ onCol=on;subAdm();subMine();subYape();
  db.doc('club/config').onSnapshot(d=>{S.config=d.exists?{...d.data()}:{};if(!perChosen||!periodos().includes(P)){P=S.config.periodo&&periodos().includes(S.config.periodo)?S.config.periodo:periodos()[0]}render()},()=>{});
 })();
 }
