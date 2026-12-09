@@ -1088,9 +1088,9 @@ function openPlanEsp(id){const p=S.planesp.find(x=>x.id===id)||{cat:st.peC&&st.p
 const CARPG=[['ppt','Diapositivas'],['ficha','Ficha de evaluación'],['otros','Otros materiales']];
 function renderCarp(){const box=$('#esCarp');if(!box)return;const ed=admin||can('secretaria');const cs=S.espcarp.slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
  box.innerHTML=`<div class="panel carpw"><div class="head"><div><h2>Desarrolla una especialidad conmigo</h2><p>La carpeta de cada especialidad: diapositivas, ficha de evaluación y más. Toca un archivo y se descarga.</p></div>${ed?'<button class="pri sm" data-act="carpnew">Nueva carpeta</button>':''}</div>
- <div class="cards">${cs.map(c=>`<div class="item carp"><div class="who2" style="white-space:normal">${espPh(c.nombre)}<div><h3>${h(c.nombre)}</h3><span class="note">${h(c.area||'')}</span></div></div>${c.desc?`<p>${h(c.desc)}</p>`:''}
+ ${cs.length?'':empty('Aún no hay carpetas. La secretaría o la dirección pueden crear la primera.')}<div class="cards">${cs.map(c=>`<div class="item carp"><div class="who2" style="white-space:normal">${espPh(c.nombre)}<div><h3>${h(c.nombre)}</h3><span class="note">${h(c.area||'')}</span></div></div>${c.desc?`<p>${h(c.desc)}</p>`:''}
  ${CARPG.map(([k,l])=>okFiles(c[k]).length?`<div><b class="cg">${l}</b><div class="acts">${okFiles(c[k]).map(fileA).join('')}</div></div>`:'').join('')}
- ${ed?`<div class="acts"><button class="sm" data-act="carpedit" data-id="${h(c.id)}">Editar carpeta</button></div>`:''}</div>`).join('')||empty('Aún no hay carpetas. La secretaría o la dirección pueden crear la primera.')}</div></div>`}
+ ${ed?`<div class="acts"><button class="sm" data-act="carpedit" data-id="${h(c.id)}">Editar carpeta</button></div>`:''}</div>`).join('')}</div></div>`}
 function openCarp(id){const c=S.espcarp.find(x=>x.id===id)||{},f=$('#edf');
  f.innerHTML=`<h3>${id?'Editar':'Nueva'} carpeta de especialidad</h3><div class="cols"><label for="caN">Especialidad<input id="caN" list="espAllDl" value="${h(c.nombre)}" placeholder="Nudos y amarras"></label><label for="caA">Área<select id="caA">${opts(['',...AREAS],c.area||'')}</select></label></div>${espDl()}
  <label for="caD">Descripción (opcional)<textarea id="caD" style="min-height:60px">${h(c.desc)}</textarea></label>${CARPG.map(([k,l])=>filesUI(k,c[k],l)).join('')}
