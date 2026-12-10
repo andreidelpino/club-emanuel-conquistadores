@@ -334,7 +334,7 @@ body:not(.fb) .fbonly{display:none}body.guest #tabs a:not(.gst){display:none}
 /* ranking de especialidades */
 .esrk{border-top:6px solid var(--gold);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 12%,var(--card)),var(--card) 220px)}
 .esrkk{display:inline-block;background:var(--gold);color:#2a2100;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:3px 12px;margin-bottom:6px}
-.eskpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 8px}.eskpi>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column}.eskpi b{font-family:"Barlow Condensed";font-size:30px;line-height:1.1;color:var(--ink);text-align:left}.eskpi b.t{font-size:20px;padding-top:6px}.eskpi>div{border-left:5px solid var(--gold)}.eskpi span{font-size:13px;color:var(--mut)}
+.eskpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 8px}.eskpi>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column}.eskpi b{font-family:"Barlow Condensed";font-size:30px;line-height:1.1;color:var(--ink);text-align:left}.eskpi b.t{font-size:20px;padding-top:6px}.eskpi b.t .eslg{width:28px;height:28px;vertical-align:-7px;margin-right:6px}.eskpi>div{border-left:5px solid var(--gold)}.eskpi span{font-size:13px;color:var(--mut)}
 .podium.sm{max-width:760px}.podium.sm .av.xl{width:84px;height:84px;font-size:28px}.podium.sm .p1 .av.xl{width:120px;height:120px;font-size:40px}.podium.sm .blk{font-size:34px}.podium.sm .p1 .blk{height:96px;font-size:48px}.podium.sm .p2 .blk{height:66px}.podium.sm .p3 .blk{height:46px}
 .pdl{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;min-height:4px}.pdl .eslg{width:24px;height:24px;border:2px solid var(--card)}
 .esrows{margin-top:16px}details.esmore{margin-top:10px}details.esmore>summary{cursor:pointer;font-weight:800;color:var(--pine2)}
@@ -603,7 +603,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
     <div class="pills" id="esPills"></div>
     <div class="pills" id="esKPills"></div>
     <div class="grid3" id="esList"></div>
-    <details class="panel adm mt"><summary><b>Logos de las especialidades</b> <span class="note">Sube el parche de cada especialidad (foto o imagen)</span></summary><div class="list" id="esLogos" style="margin-top:12px"></div></details>
+    <details class="panel adm mt"><summary><b>Logos de las áreas y de las especialidades</b> <span class="note">Sube el logo de cada área y el parche de cada especialidad (foto o imagen)</span></summary><h4 style="margin-top:14px">Áreas</h4><div class="list" id="esALogos"></div><h4 style="margin-top:18px">Especialidades</h4><div class="list" id="esLogos"></div></details>
   </section>
 
   <section class="view" id="v-elecciones">
@@ -714,6 +714,6 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261210a"></script><script src="backend.js?v=20261210a"></script><script src="app.js?v=20261210a"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261210b"></script><script src="backend.js?v=20261210b"></script><script src="app.js?v=20261210b"></script>
 </body>
 </html>
