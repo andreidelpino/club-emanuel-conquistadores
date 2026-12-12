@@ -17,7 +17,7 @@ const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const ESP=['Arte de acampar','Campamento I','Campamento II','Campamento III','Nudos y amarras','Natación principiante I','Natación principiante II','Aptitud física','Primeros auxilios básico','Orientación','Rescate básico','Temperancia','Civismo cristiano','Fogata y cocina al aire libre','Caminata con mochila','Mamíferos','Felinos','Perros','Aves','Aves mascotas','Árboles','Arbustos','Astronomía','Flores','Cactus','Rastreo de animales','Orden cerrado','Vida silvestre','Mayordomía','Liderazgo al aire libre','Presupuesto familiar','Ecología','Conservación ambiental','Modales cristianos','Vida familiar','Testificación de menores','Aventurero para Cristo II','Nutrición','Construcciones rústicas'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -48,6 +48,7 @@ function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto
  S.clasebiblica.filter(c=>perOf(c)===per).forEach(c=>Object.entries(c.regs||{}).forEach(([mid,r])=>add(mid,(r&&r.a?n0(c.pa):0)+n0(r&&r.x),'Clase bíblica'+(c.tema?': '+c.tema:''),c.fecha,'cb')));
  S.participa.filter(p=>perOf(p)===per).forEach(p=>Object.entries(p.part||{}).forEach(([mid,v])=>add(mid,v,'Actividad: '+(p.titulo||''),p.fecha,'ev')));
  S.respuestas.filter(r=>perOf(r)===per&&r.ok).forEach(r=>add(r.mid,r.pts,'Pregunta del día',r.fecha,'q'));
+ (S.retos||[]).filter(r=>perOf(r)===per&&r.estado==='aprobado').forEach(r=>add(r.mid,n0(r.pts)||10,'Reto del día',r.fecha,'rt'));
  (S.espeval||[]).filter(e=>perOf(e)===per).forEach(e=>Object.entries(e.premios||{}).forEach(([mid,v])=>add(mid,v,'Especialidad: '+(e.nombre||''),e.fecha,'es')));
  return out}
 const bonusOf=per=>{const b={};extras(per).forEach(x=>b[x.mid]=(b[x.mid]||0)+x.monto);return b};
@@ -90,8 +91,8 @@ const isInst=()=>{const l=myLider();return !!l&&perms().includes('requisitos')};
 const canMark=clase=>{if(owner)return true;const l=myLider();if(!isInst())return false;return !l.clase||l.clase===clase};
 const canCB=()=>admin||can('secretaria')||isInst();
 const sesM=()=>ses&&ses.tipo==='m'?mById(ses.id):null;
-const PERM={director:'Director (registra y edita, sin borrar)',tesoreria:'Tesorería',secretaria:'Secretaría (unidad, actividades, tienda, asistencia, clase bíblica, especialidades)',requisitos:'Instructor de clase (requisitos)'};
-const PERML={director:'Director',tesoreria:'Tesorería',secretaria:'Secretaría',requisitos:'Instructor'};
+const PERM={director:'Director (registra y edita, sin borrar)',tesoreria:'Tesorería',secretaria:'Secretaría (unidad, actividades, tienda, asistencia, clase bíblica, especialidades)',requisitos:'Instructor de clase (requisitos)',consejero:'Consejero (solo su unidad en Tu unidad)'};
+const PERML={director:'Director',tesoreria:'Tesorería',secretaria:'Secretaría',requisitos:'Instructor',consejero:'Consejero'};
 const PTS={'Fácil':10,'Media':20,'Difícil':30};
 const asV=()=>{const c=S.config,g=(k,d)=>c[k]===undefined||c[k]===null||c[k]===''?d:n0(c[k]);return {te:g('asTe',10),ta:g('asTa',5),b:g('asB',5),po:g('asPo',5),cu:g('asCu',5),am:g('asAm',10),uc:g('asUc',10)}};
 const ulogo=u=>{const i=S.unidades.find(x=>x.nombre===u)||{};if(okUrl(i.img))return i.img;if(i.img==='none')return '';return UNIDADES0.includes(u)?'img/'+slugU(u)+'.png':''};
@@ -127,7 +128,7 @@ const SCH={
  info:{t:'Sección',f:[['titulo','Título'],['contenido','Contenido','area'],['orden','Orden','num']]},
  unidades:{t:'Unidad',f:[['nombre','Nombre'],['lema','Lema'],['versiculo','Versículo'],['cancion','Canción'],['edad','Edades (ej. 10 a 11 años)'],['genero','Género','sel',['','Femenino','Masculino','Mixto']],['capitan','Capitán(a)'],['clases','Clases'],['grito','Grito o canto','area'],['desc','Descripción','area']]},
  especialidades:{t:'Especialidad',per:1,f:[['mid','Conquistador','mem'],['nombre','Especialidad'],['area','Área','sel',AREAS],['fecha','Fecha','date']]},
- elecciones:{t:'Elección',per:1,f:[['titulo','Título'],['desc','Descripción','area'],['opciones','Opciones (una por línea)','area'],['abierta','Votación abierta','sel',['Sí','No']]]},
+ elecciones:{t:'Elección',per:1,f:[['titulo','Título'],['desc','Descripción','area'],['opciones','Opciones (una por línea)','area'],['abierta','Votación abierta','sel',['Sí','No']],['para','¿Quiénes la ven y votan?','sel',['Todos','Solo la directiva']]]},
  config:{t:'Datos del club',f:[['nombre','Nombre del club'],['sub','Iglesia y ciudad'],['about','Quiénes somos','area'],['direccion','Dirección'],['horario','Horario de reuniones'],['mapa','Enlace de Google Maps (https://…)'],['facebook','Enlace de Facebook (https://…)'],['telefonos','Teléfonos'],['tesorero','Tesorero(a) que recibe Yape'],['yape','Número de Yape'],['insReg','Inscripción regular (S/)','num'],['insPlus','Inscripción plus (S/)','num'],['pagosNota','Nota de pagos','area'],['aviso','Aviso en portada','area'],['periodos','Periodos (separados por coma)'],['periodo','Periodo por defecto'],['notaA','Nota mínima para aprobar: Amigo, Compañero y Explorador (13.5 si lo dejas vacío)','num'],['notaB','Nota mínima para aprobar: Pionero, Excursionista y Guía (15.5 si lo dejas vacío)','num'],['asTe','Asistencia: llegó temprano','num'],['asTa','Asistencia: llegó tarde','num'],['asB','Asistencia: trajo Biblia','num'],['asPo','Asistencia: polo o uniforme','num'],['asCu','Asistencia: cuadernillo y materiales','num'],['asAm','Asistencia: invitó a un amigo','num'],['asUc','Asistencia: unidad completa (a cada uno)','num']]}
 };
 function openEd(col,id,pre={}){
@@ -300,7 +301,7 @@ function renderUnidad(){
  const us=unidades();const m=me();
  if(!st.unSel||!us.includes(st.unSel))st.unSel=(m&&pv(m,'unidad'))||us[0];
  $('#unPills').innerHTML=us.map(u=>`<button class="${u===st.unSel?'on':''}" data-act="unsel" data-v="${h(u)}">${ulogo(u)?`<img class="plg" src="${h(ulogo(u))}" alt="">`:''}${h(u)}</button>`).join('');
- const u=st.unSel,info=S.unidades.find(x=>x.nombre===u)||{};
+ const u=st.unSel,info=S.unidades.find(x=>x.nombre===u)||{};const ue=canUnit(u);document.body.classList.toggle('p-ucons',ue&&!admin);
  const ms=S.miembros.filter(x=>pv(x,'unidad')===u).sort((a,b)=>sal(b)-sal(a));
  const tot=ms.reduce((s,x)=>s+sal(x),0),rank=unitTotals().findIndex(x=>x[0]===u)+1;
  const cons=S.lideres.filter(l=>l.unidad===u);
@@ -316,7 +317,7 @@ function renderUnidad(){
  $('#unMemT').textContent='Integrantes de '+u;
  $('#unMems').innerHTML=ms.slice().sort(byName).map(x=>{const ne=S.especialidades.filter(e=>inP(e)&&e.mid===x.id).length;const c=pv(x,'clase');
   const cu=pv(x,'cargoU');
-  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span><label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="edit" data-col="miembros" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
+  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span><label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
  $('#unCargos').innerHTML=RU.map(r=>{const who=ms.filter(x=>pv(x,'cargoU')===r);return `<div class="item"><div class="price"><h3>${h(r)}</h3>${who.length?who.map(x=>`<span class="cu">${h(short(x.nombre))}</span>`).join(''):'<span class="tag">Sin asignar</span>'}</div><p>${h(RESP[r])}</p></div>`}).join('');
 }
 function renderBanca(){
@@ -401,9 +402,22 @@ function renderReq(){
   return `<details class="rqs${sel&&dn===n?' full':''}" data-rqs="${h(k)}"${st.rqOpen[k]?' open':''}><summary><span class="rqsn">${h(g.s)}</span><span class="rqsc">${sel?`<i class="rqsb"><i style="width:${n?dn/n*100:0}%"></i></i><b class="num">${dn}/${n}</b>`:`<span class="note">${n} ${n===1?'requisito':'requisitos'}</span>`}</span></summary><ul class="req">${g.a.map(i=>`<li class="${done.has(i.id)?'done':''}"><input type="checkbox" id="rq_${h(i.id)}" data-rq="${h(i.id)}" ${done.has(i.id)?'checked':''} ${mark&&sel?'':'disabled'}><label for="rq_${h(i.id)}">${h(i.t)}</label>${mark?`<button class="sm" data-act="rqedit" data-id="${h(i.id)}">Editar</button>`:''}${rqDet(i,mark)}</li>`).join('')}</ul></details>`}).join('')||empty('Esta tarjeta aún no tiene requisitos.');
  $('#rqAdd').hidden=!mark;
  renderSes(mark);
- const of=enClase.map(x=>{const p=progreso(x,st.rqClase);return [x.nombre,p.reg?p.regD/p.reg:0]}).sort((a,b)=>b[1]-a[1]);
- $('#rqProg').innerHTML=of.map(([n,v])=>`<div class="row"><span title="${h(n)}">${h(short(n))}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`).join('')||empty(`Asigna la clase ${st.rqClase} a los conquistadores (en Banca, Editar) para ver su avance.`);
+ const advN=(it.find(i=>/^Avanzada/.test(i.s))||{}).s;const advT=advN?advN.replace(/^Avanzada:?\s*/,''):'';
+ const prs=enClase.map(x=>({x,p:progreso(x,st.rqClase)}));
+ const bars=(k,kd)=>prs.map(o=>[o.x,o.p[k]?o.p[kd]/o.p[k]:0]).sort((a,b)=>b[1]-a[1]||byName(a[0],b[0])).map(([x,v])=>`<div class="row"><span title="${h(x.nombre)}" class="who2">${av(x,'s')}${h(short(x.nombre))}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`).join('');
+ const avg=(k,kd)=>prs.length?Math.round(prs.reduce((s,o)=>s+(o.p[k]?o.p[kd]/o.p[k]:0),0)/prs.length*100):0;
+ $('#rqProg').innerHTML=prs.length?`<div class="rqav"><div class="rqavh"><b>Avance de clase regular</b><span class="tag ok">${avg('reg','regD')}% en promedio</span></div><p class="note">${h(st.rqClase)} · ${pr0(it,false)} requisitos</p><div class="rows">${bars('reg','regD')}</div></div>
+  ${advT?`<div class="rqav adv"><div class="rqavh"><b>Avance de clase avanzada</b><span class="tag p">${avg('adv','advD')}% en promedio</span></div><p class="note">${h(advT)} · ${pr0(it,true)} ${pr0(it,true)===1?'requisito':'requisitos'}</p><div class="rows">${bars('adv','advD')}</div></div>`:''}`:empty(`Asigna la clase ${st.rqClase} a los conquistadores (en Banca, Editar) para ver su avance.`);
+ renderGrad(advT);
 }
+const pr0=(it,adv)=>it.filter(i=>/^Avanzada/.test(i.s)===adv).length;
+/* graduados: los investidos en la clase elegida (de todos los años) */
+function renderGrad(advT){const el=$('#rqGrad');if(!el)return;const c=st.rqClase;
+ const gs=S.investidura.filter(i=>i.clase===c&&i.estado==='Investido').map(i=>({i,m:mById(i.mid)})).filter(o=>o.m||o.i.nombreM).sort((a,b)=>String(perOf(b.i)).localeCompare(String(perOf(a.i)))||String((a.m||{}).nombre||a.i.nombreM).localeCompare(String((b.m||{}).nombre||b.i.nombreM),'es'));
+ const reg=gs.filter(o=>o.i.tipo!=='Avanzada'),adv=gs.filter(o=>o.i.tipo==='Avanzada');
+ const card=o=>{const m=o.m||{nombre:o.i.nombreM};return `<div class="grd">${av(m,'l')}<b>${h(short(m.nombre))}</b><span class="note">${h(perOf(o.i)||'')}</span></div>`};
+ el.innerHTML=`<div class="panel grads" style="--cc:${CC[c]}"><div class="head"><div><span class="grk">&#127891; Graduados</span><h2>${pin(c)}Clase ${h(c)}</h2><p>Los conquistadores que ya fueron investidos en esta clase.</p></div><div class="stats sm"><div><b>${reg.length}</b><span>regular</span></div><div><b>${adv.length}</b><span>avanzada</span></div></div></div>
+ ${gs.length?`${reg.length?`<h4>Clase regular</h4><div class="grds">${reg.map(card).join('')}</div>`:''}${adv.length?`<h4>Clase avanzada${advT?': '+h(advT):''}</h4><div class="grds">${adv.map(card).join('')}</div>`:''}`:empty('Aún no hay graduados registrados en esta clase. Se registran en Actividades → Investidura, con estado “Investido”.')}</div>`}
 function openReq(id){
  const items=tarjeta(st.rqClase),cur=items.find(i=>i.id===id)||{s:'I. Generales',t:''};
  const secs=[...new Set(items.map(i=>i.s))];
@@ -465,22 +479,26 @@ function espSel(o){o=o||{q:'all'};const q=o.q||'all',v=q.slice(2);
  const f=q==='all'?()=>true:q[0]==='u'?m=>pv(m,'unidad')===v:q[0]==='c'?m=>pv(m,'clase')===v:m=>m.id===v;
  let rs=espRank(f);if(o.solo)rs=rs.filter(x=>x.l.length);
  const sub=q==='all'?'Todos los miembros':q[0]==='u'?'Unidad '+v:q[0]==='c'?'Clase '+v:fullN(mById(v));
- return {rs,sub:sub+(o.solo?' · solo los que tienen especialidades':''),one:q[0]==='m',slug:q==='all'?'todos':slugU(sub)}}
+ const bE={};rs.forEach(x=>x.l.forEach(e=>{const k=norm(e.nombre);const g=bE[k]=bE[k]||{nombre:e.nombre,area:e.area||'',ms:[]};if(!g.area&&e.area)g.area=e.area;if(!g.ms.includes(x.m))g.ms.push(x.m)}));
+ const byE=Object.values(bE).sort((a,b)=>b.ms.length-a.ms.length||a.nombre.localeCompare(b.nombre,'es'));
+ return {rs,byE,tipo:o.tipo==='e'?'e':'c',sub:sub+(o.tipo==='e'?' · por especialidad':'')+(o.solo&&o.tipo!=='e'?' · solo los que tienen especialidades':''),one:q[0]==='m',slug:(q==='all'?'todos':slugU(sub))+(o.tipo==='e'?'-por-especialidad':'')}}
 function espOpts(kind){const f=$('#edf');const us=unidades().filter(u=>S.miembros.some(m=>pv(m,'unidad')===u)),ms=espRank().map(x=>x.m).sort(byName);
  f.innerHTML=`<h3>Informe de especialidades ${h(P)}</h3>
+ <label for="eiT">Tipo de informe<select id="eiT"><option value="c">Por conquistador (cuántas tiene cada uno)</option><option value="e">Por especialidad (cuántos sacaron cada especialidad)</option></select></label>
  <label for="eiQ">¿De quiénes?<select id="eiQ"><option value="all">Todos los miembros del club</option><optgroup label="Por unidad">${us.map(u=>`<option value="u:${h(u)}">Unidad ${h(u)}</option>`).join('')}</optgroup><optgroup label="Por clase">${CLASES.map(c=>`<option value="c:${h(c)}">Clase ${h(c)}</option>`).join('')}</optgroup><optgroup label="Por conquistador"><option value="m">Elegir un conquistador…</option></optgroup></select></label>
  <label for="eiM" id="eiMW" hidden>Conquistador<select id="eiM">${ms.map(m=>`<option value="${h(m.id)}">${h(fullN(m))}</option>`).join('')}</select></label>
- <fieldset class="sesck"><legend>Mostrar</legend><label class="ck"><input type="radio" name="eiS" value="0" checked>A todos los seleccionados (también los que aún no tienen especialidades)</label><label class="ck"><input type="radio" name="eiS" value="1">Solo a los que tienen especialidades</label></fieldset>
+ <fieldset class="sesck" id="eiSW"><legend>Mostrar</legend><label class="ck"><input type="radio" name="eiS" value="0" checked>A todos los seleccionados (también los que aún no tienen especialidades)</label><label class="ck"><input type="radio" name="eiS" value="1">Solo a los que tienen especialidades</label></fieldset>
  <p class="note" id="eiN" style="margin:0"></p>
  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="button" id="eiCsv"${kind==='csv'?' class="pri"':''}>Descargar Excel</button><button type="submit"${kind==='csv'?'':' class="pri"'}>Ver, guardar o imprimir (PDF)</button></div>`;
- const get=()=>{const q=$('#eiQ').value;return{q:q==='m'?'m:'+$('#eiM').value:q,solo:f.querySelector('[name=eiS]:checked').value==='1'}};
- const upd=()=>{$('#eiMW').hidden=$('#eiQ').value!=='m';const s=espSel(get()),t=s.rs.reduce((a,x)=>a+x.l.length,0);$('#eiN').textContent=`Saldrán ${s.rs.length} ${s.rs.length===1?'conquistador':'conquistadores'} con ${t} ${t===1?'especialidad':'especialidades'} en total.`};
+ const get=()=>{const q=$('#eiQ').value;return{q:q==='m'?'m:'+$('#eiM').value:q,solo:f.querySelector('[name=eiS]:checked').value==='1',tipo:$('#eiT').value}};
+ const upd=()=>{$('#eiMW').hidden=$('#eiQ').value!=='m';$('#eiSW').hidden=$('#eiT').value==='e';const s=espSel(get()),t=s.rs.reduce((a,x)=>a+x.l.length,0);$('#eiN').textContent=s.tipo==='e'?`Saldrán ${s.byE.length} ${s.byE.length===1?'especialidad':'especialidades'} distintas (${t} en total).`:`Saldrán ${s.rs.length} ${s.rs.length===1?'conquistador':'conquistadores'} con ${t} ${t===1?'especialidad':'especialidades'} en total.`};
  f.onchange=upd;upd();
  f.onsubmit=e=>{e.preventDefault();const o=get();$('#ed').close();espInforme(o)};
  $('#eiCsv').onclick=()=>{const o=get();$('#ed').close();espCSV(o)};$('#edX').onclick=()=>$('#ed').close();
  dlgClean(f);$('#ed').showModal()}
 function espCSV(o){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const S0=espSel(o),rs=S0.rs;
- const L=[['Puesto','Conquistador','Unidad','Clase','Cantidad de especialidades','Especialidades (fecha)'].map(q).join(',')];
+ const L=S0.tipo==='e'?[['Especialidad','Área','Conquistadores que la consiguieron','Nombres'].map(q).join(',')]:[['Puesto','Conquistador','Unidad','Clase','Cantidad de especialidades','Especialidades (fecha)'].map(q).join(',')];
+ if(S0.tipo==='e')S0.byE.forEach(g=>L.push([g.nombre,g.area,g.ms.length,g.ms.map(fullN).join(' | ')].map(q).join(',')));else
  rs.forEach(x=>L.push([x.pos||'',fullN(x.m),pv(x.m,'unidad')||'',pv(x.m,'clase')||'',x.l.length,x.l.map(e=>e.nombre+(e.fecha?' ('+fD(e.fecha)+')':'')).join(' | ')].map(q).join(',')));
  fileDl('﻿'+L.join('\r\n'),`informe-especialidades-${P}-${S0.slug}.csv`,'text/csv;charset=utf-8');toast('Informe descargado.')}
 function espInforme(o){const S0=espSel(o),rs=S0.rs,con=rs.filter(x=>x.l.length),tot=con.reduce((s,x)=>s+x.l.length,0);const club=($('#clName')||{}).textContent||'Club Emanuel';
@@ -502,17 +520,18 @@ function espInforme(o){const S0=espSel(o),rs=S0.rs,con=rs.filter(x=>x.l.length),
  <div class="k"><div><b>${tot}</b><span>especialidades obtenidas</span></div><div><b>${con.length}</b><span>conquistadores con al menos una</span></div><div><b>${rs.length?r1(tot/rs.length):0}</b><span>promedio por conquistador</span></div><div><b>${ars.length}</b><span>áreas trabajadas</span></div></div>
  <div class="${Object.keys(un).length>1?'two':''}"><div><h2>Por área</h2>${ars.map(([a,n])=>`<div class="bar"><span class="an">${areaLogo(a,'al')||'<i class="al"></i>'}${h(a)}</span><i style="width:${n/amx*100}%"></i><span>${n}</span></div>`).join('')||'<p>Sin datos.</p>'}</div>
  ${Object.keys(un).length>1?`<div><h2>Por unidad</h2>`:'<div hidden>'}<table><thead><tr><th>Unidad</th><th class="n">Miembros</th><th class="n">Con esp.</th><th class="n">Total</th></tr></thead><tbody>${Object.entries(un).sort((a,b)=>b[1][1]-a[1][1]).map(([u,o])=>`<tr><td>${h(u)}</td><td class="n">${o[0]}</td><td class="n">${o[2]}</td><td class="n c">${o[1]}</td></tr>`).join('')}</tbody></table></div></div>
- <h2>Especialidades por conquistador</h2><table><thead><tr><th class="n">Puesto</th><th>Conquistador</th><th>Unidad / clase</th><th class="n">Cant.</th><th>Especialidades</th></tr></thead><tbody>
+ ${S0.tipo==='e'?`<h2>Especialidades conseguidas: cuántos sacaron cada una</h2><table><thead><tr><th class="n">N°</th><th>Especialidad</th><th>Área</th><th class="n">Cant.</th><th>Conquistadores</th></tr></thead><tbody>${S0.byE.map((g,i)=>`<tr class="${i<3?'top':''}"><td class="n">${i+1}</td><td><span class="an">${espLogo(g.nombre,'al')||areaLogo(g.area,'al')||'<i class="al"></i>'}<b>${h(g.nombre)}</b></span></td><td>${h(g.area||'')}</td><td class="n c">${g.ms.length}</td><td class="es">${g.ms.map(m=>`<span>${h(short(m.nombre))}</span>`).join('')}</td></tr>`).join('')||'<tr><td colspan="5">Sin especialidades.</td></tr>'}</tbody></table>`:''}
+ ${S0.tipo==='e'?'<div hidden>':'<div>'}<h2>Especialidades por conquistador</h2><table><thead><tr><th class="n">Puesto</th><th>Conquistador</th><th>Unidad / clase</th><th class="n">Cant.</th><th>Especialidades</th></tr></thead><tbody>
  ${rs.map(x=>`<tr class="${x.pos&&x.pos<=3?'top':''}"><td class="n">${x.pos?x.pos+'°':'—'}</td><td><b>${h(fullN(x.m))}</b></td><td>${h(pv(x.m,'unidad')||'')}${pv(x.m,'clase')?'<br><small>'+h(pv(x.m,'clase'))+'</small>':''}</td><td class="n c">${x.l.length}</td><td class="es">${x.l.map(e=>`<span>${espLogo(e.nombre,'')||areaLogo(e.area,'')}${h(e.nombre)}${e.fecha?' · '+h(fD(e.fecha,{day:'numeric',month:'short'})):''}</span>`).join('')||'—'}</td></tr>`).join('')}</tbody></table>
- <div class="fir"><div>Director(a) del club</div><div>Secretaría</div></div><footer>Generado desde la página del ${h(club)}.</footer></div></body></html>`;
+</div> <div class="fir"><div>Director(a) del club</div><div>Secretaría</div></div><footer>Generado desde la página del ${h(club)}.</footer></div></body></html>`;
  const w=window.open('','_blank');if(!w){fileDl(html,`informe-especialidades-${P}-${S0.slug}.html`,'text/html;charset=utf-8');toast('Se descargó el informe. Ábrelo para imprimirlo o guardarlo en PDF.');return}
  w.document.open();w.document.write(html);w.document.close()}
 function renderElec(){
- const el=S.elecciones.filter(inP);const myV=myId?S.votos.find(v=>v.id===myId)||{}:{};
+ const lead=admin||!!myLider();const el=S.elecciones.filter(e=>inP(e)&&(e.para!=='Solo la directiva'||lead));const myV=myId?S.votos.find(v=>v.id===myId)||{}:{};
  $('#elList').innerHTML=el.map(e=>{const ops=String(e.opciones||'').split('\n').map(s=>s.trim()).filter(Boolean);const open=e.abierta!=='No';
   const cnt={};S.votos.forEach(v=>{const c=v[e.id];if(c)cnt[c]=(cnt[c]||0)+1});const totV=Object.values(cnt).reduce((a,b)=>a+b,0);
   const res=e.publicado&&e.resultados?e.resultados:(admin?cnt:null);const mx=res?Math.max(1,...Object.values(res).map(n0)):1;
-  return `<div class="panel"><div class="price"><h3>${h(e.titulo)}</h3><span class="tag ${open?'ok':'no'}">${open?'Votación abierta':'Cerrada'}</span></div>${e.desc?`<p class="note" style="white-space:pre-wrap">${h(e.desc)}</p>`:''}
+  return `<div class="panel"><div class="price"><h3>${h(e.titulo)}</h3>${e.para==='Solo la directiva'?'<span class="tag p">Solo directiva</span>':''}<span class="tag ${open?'ok':'no'}">${open?'Votación abierta':'Cerrada'}</span></div>${e.desc?`<p class="note" style="white-space:pre-wrap">${h(e.desc)}</p>`:''}
   ${open?`<div class="vote" style="margin-top:12px">${ops.map(o=>`<button class="${myV[e.id]===o?'on':''}" data-act="votar" data-id="${h(e.id)}" data-v="${h(o)}"><span>${h(o)}</span>${myV[e.id]===o?'<span>Tu voto</span>':''}</button>`).join('')}</div>`:''}
   ${res?`<h4>${e.publicado?'Resultados':'Conteo en vivo (solo directiva)'}</h4><div class="rows">${ops.map(o=>`<div class="row"><span title="${h(o)}">${h(o)}</span><div class="track"><i style="width:${n0(res[o])/mx*100}%"></i></div><span class="num">${n0(res[o])}</span></div>`).join('')}</div>`:''}
   <div class="acts adm" style="margin-top:12px"><span class="note">${totV} ${totV===1?'voto':'votos'}</span><button class="sm" data-act="publicar" data-id="${h(e.id)}">Publicar resultados</button><button class="sm" data-act="edit" data-col="elecciones" data-id="${h(e.id)}">Editar</button></div></div>`}).join('')||empty('No hay elecciones en '+P+'. El director puede crear una, por ejemplo “Mejor líder del año”.');
@@ -527,13 +546,9 @@ const dayN=()=>Math.floor(Date.UTC(...hoy().split('-').map((v,i)=>i===1?v-1:+v))
 function dayQs(){const qs=S.quiz.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)));if(!qs.length)return [];const n=qs.length,d=dayN();const i1=(d*2)%n,i2=(d*2+1)%n;return i1===i2?[qs[i1]]:[qs[i1],qs[i2]]}
 function renderPreg(){
  const who=buyer(),f=hoy();
- $('#qdWho').innerHTML=who?`Respondiendo como <b>${h(who.nombre)}</b>. Una oportunidad por pregunta.`:`<span>Entra con tu usuario para ganar pioneros.</span> <button class="sm pri" data-act="login">Iniciar sesión</button>`;
- $('#qDay').innerHTML=dayQs().map(q=>{const pts=PTS[q.dif]||10;const r=who&&S.respuestas.find(x=>x.id===who.id+'_'+f+'_'+q.id);const ok=String(q.ok||'A');
-  return `<div class="item qd"><div class="price"><span class="tag ${q.dif==='Difícil'?'no':q.dif==='Media'?'p':'ok'}">${h(q.dif||'Fácil')}</span><b>+${pts} <small style="font-size:15px">pioneros</small></b></div><h3>${h(q.q)}</h3>
-  <div class="vote">${['A','B','C','D'].filter(k=>q[k.toLowerCase()]).map(k=>{const cls=r?(k===ok?'okk':k===r.op?'bad':''):'';return `<button class="${cls}" data-act="qans" data-id="${h(q.id)}" data-v="${k}"${r?' disabled':''}><span><b>${k})</b> ${h(q[k.toLowerCase()])}</span></button>`}).join('')}</div>
-  ${r?`<p class="${r.ok?'plus':'minus'}" style="font-weight:800">${r.ok?`¡Correcto! Ganaste ${h(r.pts)} pioneros.`:'Esta vez no. Mañana hay dos preguntas nuevas.'}</p>`:''}${q.tema?`<span class="note">Tema: ${h(q.tema)}</span>`:''}</div>`}).join('')||empty('El banco de preguntas del día está vacío.');
- const hoyR=S.respuestas.filter(x=>x.fecha===f&&x.ok);$('#qdHoy').textContent=hoyR.length?`Hoy acertaron: ${[...new Set(hoyR.map(x=>short((mById(x.mid)||{}).nombre||'')))].join(', ')}`:'';
- $('#qzAdm').innerHTML=`<summary>Banco de preguntas del día (${S.quiz.length})</summary><div class="list" style="margin-top:10px">${S.quiz.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))).map(q=>`<div class="file n"><div><strong>${h(q.q)}</strong><small>${h(q.dif||'')}${q.tema?', '+h(q.tema):''}, respuesta ${h(q.ok)}</small></div><button class="sm" data-act="edit" data-col="quiz" data-id="${h(q.id)}">Editar</button></div>`).join('')}</div>`;
+ $('#qdWho').innerHTML=who?`Respondiendo como <b>${h(who.nombre)}</b>. Una pregunta y un reto cada día.`:`<span>Entra con tu usuario para ganar pioneros.</span> <button class="sm pri" data-act="login">Iniciar sesión</button>`;
+ renderReto();
+ $('#qzAdm').innerHTML=`<summary>Preguntas del día agregadas por la directiva (${S.quiz.length}) · en total hay ${qBank().length} preguntas, una por día</summary><div class="list" style="margin-top:10px">${S.quiz.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))).map(q=>`<div class="file n"><div><strong>${h(q.q)}</strong><small>${h(q.dif||'')}${q.tema?', '+h(q.tema):''}, respuesta ${h(q.ok)}</small></div><button class="sm" data-act="edit" data-col="quiz" data-id="${h(q.id)}">Editar</button></div>`).join('')}</div>`;
  $('#faqList').innerHTML=S.faq.slice().sort((a,b)=>n0(a.orden)-n0(b.orden)).map(q=>`<details class="q"><summary><span>${h(q.p)}</span></summary><div class="ans">${h(q.r)}</div><div class="adm" style="margin-top:8px"><button class="sm" data-act="edit" data-col="faq" data-id="${h(q.id)}">Editar</button></div></details>`).join('')||empty('Aún no hay dudas frecuentes.');
  const temas=['Todo',...new Set(S.preguntas.map(q=>q.tema).filter(Boolean))];
  $('#qTemas').innerHTML=temas.map(c=>`<button class="${c===st.qTema?'on':''}" data-act="qtema" data-v="${h(c)}">${h(c)}</button>`).join('');
@@ -615,7 +630,7 @@ async function renderAjustes(){
  const cr=(tipo,id)=>S.credenciales.find(c=>c.tipo===tipo&&c.ref===id);
  const cell=(tipo,id)=>{const c=cr(tipo,id);return c?`<td><code>${h(c.usuario)}</code></td><td><code>${h(c.clave)}</code></td>`:'<td colspan="2"><span class="note">Sin usuario</span></td>'};
  const ls2=S.lideres.slice().sort((a,b)=>n0(a.orden)-n0(b.orden)||byName(a,b));
- $('#usLid').innerHTML=ls2.map(l=>{const p=Array.isArray(l.permisos)?l.permisos:[];return `<tr><td><b>${h(l.nombre)}</b><br><span class="note">${h(l.cargo||l.rol||'')}</span></td>${cell('l',l.id)}<td><div class="perms">${Object.keys(PERM).map(k=>`<label class="ck"><input type="checkbox" data-perm="${h(l.id)}" value="${k}"${p.includes(k)?' checked':''}>${h(PERML[k])}</label>`).join('')}${p.includes('requisitos')?`<select data-pclase="${h(l.id)}" aria-label="Clase que enseña" style="max-width:160px">${opts(['',...CLASES],l.clase||'')}</select>`:''}</div></td><td class="r"><button class="sm" data-act="gencred" data-v="l" data-id="${h(l.id)}">${cr('l',l.id)?'Nueva clave':'Generar'}</button></td></tr>`}).join('');
+ $('#usLid').innerHTML=ls2.map(l=>{const p=Array.isArray(l.permisos)?l.permisos:[];return `<tr><td><b>${h(l.nombre)}</b><br><span class="note">${h(l.cargo||l.rol||'')}</span></td>${cell('l',l.id)}<td><div class="perms">${Object.keys(PERM).map(k=>`<label class="ck"><input type="checkbox" data-perm="${h(l.id)}" value="${k}"${p.includes(k)?' checked':''}>${h(PERML[k])}</label>`).join('')}${p.includes('consejero')?`<select data-puni="${h(l.id)}" aria-label="Unidad que acompaña" style="max-width:160px">${opts(['',...unidades()],l.unidad||'')}</select>`:''}${p.includes('requisitos')?`<select data-pclase="${h(l.id)}" aria-label="Clase que enseña" style="max-width:160px">${opts(['',...CLASES],l.clase||'')}</select>`:''}</div></td><td class="r"><button class="sm" data-act="gencred" data-v="l" data-id="${h(l.id)}">${cr('l',l.id)?'Nueva clave':'Generar'}</button></td></tr>`}).join('');
  $('#usMem').innerHTML=S.miembros.filter(m=>pv(m,'unidad')).sort((a,b)=>String(pv(a,'unidad')).localeCompare(String(pv(b,'unidad')))||byName(a,b)).map(m=>`<tr><td><b>${h(m.nombre)}</b><br><span class="note">${h(pv(m,'unidad'))}${pv(m,'clase')?', '+h(pv(m,'clase')):''}</span></td>${cell('m',m.id)}<td class="r"><button class="sm" data-act="gencred" data-v="m" data-id="${h(m.id)}">${cr('m',m.id)?'Nueva clave':'Generar'}</button></td></tr>`).join('');
  const falt=S.miembros.filter(m=>pv(m,'unidad')&&!cr('m',m.id)).length+S.lideres.filter(l=>!cr('l',l.id)).length;
  $('#usFalt').textContent=falt?`Faltan ${falt} usuarios por generar.`:'Todos tienen usuario.';
@@ -799,7 +814,7 @@ function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
 
 /* ---------- routing ---------- */
 const GV=['inicio','club','libro','ranking','asistencia','requisitos','plan','especialidades','planesp','tesoreria'];
-const VIEWS=['inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
+const VIEWS=['perfil','inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
@@ -872,10 +887,10 @@ document.addEventListener('click',async e=>{
  else if(a==='ulogodel'||a==='ulogores'){const u=b.dataset.v,i=S.unidades.find(x=>x.nombre===u);const v=a==='ulogodel'?'none':'';
   if(await act(()=>i?db.doc('unidades/'+i.id).update({img:v}):db.doc('unidades/'+slugU(u)).set({nombre:u,img:v})))toast(a==='ulogodel'?'Logo quitado.':'Mascota restaurada.')}
  else if(a==='esplogodel'){if(await act(()=>db.doc('espcat/'+slugU(b.dataset.v)).set({nombre:b.dataset.v,img:''})))toast('Logo quitado.')}
- else if(a==='qans'){const who=buyer();if(!who){openLogin();return}const q=S.quiz.find(x=>x.id===id);if(!q)return;const f=hoy(),rid=who.id+'_'+f+'_'+id;
+ else if(a==='qans'){const who=buyer();if(!who){openLogin();return}const q=qBank().find(x=>x.id===id);if(!q)return;const f=hoy(),rid=who.id+'_'+f+'_'+id;if(S.respuestas.some(x=>x.mid===who.id&&x.fecha===f)){toast('Ya respondiste la pregunta de hoy.');return}
   if(S.respuestas.some(x=>x.id===rid)){toast('Ya respondiste esta pregunta.');return}
   const ok=b.dataset.v===String(q.ok||'A');b.disabled=true;
-  if(await act(()=>db.doc('respuestas/'+rid).set({mid:who.id,qid:id,fecha:f,op:b.dataset.v,ok,pts:ok?(PTS[q.dif]||10):0,per:P,t:Date.now()})))toast(ok?`¡Correcto! +${PTS[q.dif]||10} pioneros`:'Respuesta incorrecta.')}
+  if(await act(()=>db.doc('respuestas/'+rid).set({mid:who.id,qid:id,fecha:f,op:b.dataset.v,ok,pts:ok?QPTS:0,per:P,t:Date.now()})))toast(ok?`¡Correcto! +${QPTS} pioneros`:'Respuesta incorrecta.')}
  else if(a==='gencred'){b.disabled=true;if(await act(()=>genCred(b.dataset.v,id)))toast('Usuario listo.');b.disabled=false}
  else if(a==='fbsync'){if(!FB)return;b.disabled=true;let k=0,bad=[];const todo=S.credenciales.filter(c=>{const a2=S.cuentas.find(x=>x.id===c.id);return !(a2&&a2.uid)});
   for(const c of todo){try{const uid=await BK.createAccount(c.usuario||c.id,c.clave);await db.doc('roles/'+uid).set({tipo:c.tipo,ref:c.ref,u:c.usuario||c.id});await db.doc('cuentas/'+(c.usuario||c.id)).update({uid});k++;b.textContent=k+' de '+todo.length+'…'}catch(e){bad.push((c.usuario||c.id)+': '+(e&&e.message||e))}}
@@ -948,9 +963,13 @@ document.addEventListener('change',async e=>{
  else if(c.dataset.cargou){if(await act(()=>updM(c.dataset.cargou,{cargoU:c.value})))toast(c.value?'Cargo asignado.':'Cargo quitado.')}
  else if(c.dataset.perm){const l=S.lideres.find(x=>x.id===c.dataset.perm);if(!l)return;const p=new Set(Array.isArray(l.permisos)?l.permisos:[]);c.checked?p.add(c.value):p.delete(c.value);
   if(await act(()=>db.doc('lideres/'+l.id).update({permisos:[...p]})))toast('Permisos de '+short(l.nombre)+' guardados.');else c.checked=!c.checked}
+ else if(c.dataset.puni){if(await act(()=>db.doc('lideres/'+c.dataset.puni).update({unidad:c.value})))toast('Unidad asignada.')}
  else if(c.dataset.pclase){if(await act(()=>db.doc('lideres/'+c.dataset.pclase).update({clase:c.value})))toast('Clase asignada.')}
  else if(c.dataset.ulogo&&c.files[0]){const u=c.dataset.ulogo,i=S.unidades.find(x=>x.nombre===u);toast('Subiendo logo…');const url=await up(await shrink(c.files[0],600));
   if(url&&await act(()=>i?db.doc('unidades/'+i.id).update({img:url}):db.doc('unidades/'+slugU(u)).set({nombre:u,img:url})))toast('Logo guardado.')}
+ else if(c.dataset.retoup!==undefined&&c.files[0]){const m=actor();if(!m){toast('Entra con tu usuario de conquistador.');return}const f=hoy(),rid=m.id+'_'+f;if((S.retos||[]).some(x=>x.id===rid)){toast('Ya subiste tu foto de hoy.');return}
+  toast('Subiendo tu foto…');const url=await up(await shrink(c.files[0],1000));if(!url)return;const u=pv(m,'unidad'),cons=ldK(l=>l.unidad===u&&(lp(l).includes('consejero')||/consej/i.test(l.cargo||l.rol||'')));
+  if(await act(()=>db.doc('retos/'+rid).set({mid:m.id,nombreM:fullN(m),fecha:f,reto:dayR(),img:url,estado:'enviado',per:P,t:Date.now()}))){toast('¡Foto enviada! Tu consejero la revisará.');avisar(cons.length?cons:dirKeys(),'Reto del día por revisar',`${m.nombre} subió su foto del reto del día. Revísala en la pestaña Reto del día.`,'#preguntas')}}
  else if(c.dataset.esplogo&&c.files[0]){const n=c.dataset.esplogo;toast('Subiendo logo…');const url=await up(await shrink(c.files[0],400));if(url&&await act(()=>db.doc('espcat/'+slugU(n)).set({nombre:n,img:url})))toast('Logo guardado.')}
  else if((c.dataset.rqimg||c.dataset.rqadj)&&c.files[0]){const rid=c.dataset.rqimg||c.dataset.rqadj,k=rqKey(rid),d=S.reqinfo.find(x=>x.id===k)||{};const f=c.files[0];toast('Subiendo…');
   const url=await up(c.dataset.rqimg?await shrink(f,1200):f);if(!url)return;
@@ -1186,7 +1205,8 @@ function openCarpView(id){const c=S.espcarp.find(x=>x.id===id);if(!c)return;cons
  b.innerHTML=`<header class="cvh">${espPh(c.nombre,'emlg')}<div><span class="cvk">Desarrolla una especialidad conmigo</span><h3>${h(c.nombre)}</h3><span>${h(c.area||'')}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header>
  ${c.desc?`<p class="cvd0">${h(c.desc)}</p>`:''}<div class="cvv" id="cvv" hidden></div>
  ${files||'<p class="note">Esta carpeta aún no tiene archivos.</p>'}
- ${sx?`<p class="note">Los conquistadores no ven el examen ni la ficha: la evaluación se rinde contigo.</p>`:`<div class="cvev"><div><b>¿Quieres completar esta especialidad?</b><p>El examen y la ficha de evaluación se rinden con tu instructor. Avísale y él te tomará la evaluación.</p></div><button type="button" class="pri" data-act="cvquiero" data-id="${h(c.id)}">Quiero rendir la evaluación</button></div>`}
+ ${carpExBlock(c,sx)}
+ ${sx?`<p class="note">Los conquistadores no ven el examen ni la ficha: la evaluación se rinde contigo (o en línea, si habilitas el examen).</p>`:`<div class="cvev"><div><b>¿Quieres completar esta especialidad?</b><p>El examen y la ficha de evaluación se rinden con tu instructor. Avísale y él te tomará la evaluación.</p></div><button type="button" class="pri" data-act="cvquiero" data-id="${h(c.id)}">Quiero rendir la evaluación</button></div>`}
  ${ed?`<div class="acts"><button type="button" class="sm" data-act="carpedit" data-id="${h(c.id)}">Editar carpeta</button></div>`:''}`;
  const clean=()=>{const v=$('#cvv');if(v&&v._u)URL.revokeObjectURL(v._u);b.innerHTML=''};
  d.addEventListener('close',clean,{once:true});d.onclick=e=>{if(e.target===d||e.target.closest('[data-cvclose]'))d.close()};
@@ -1364,9 +1384,9 @@ function renderComp(){const box=$('#cpForm');if(!box)return;const m=actor(),cu=S
  fillSelect($('#cpC'),cu.map(x=>`<option value="${h(x.concepto)}" data-m="${n0(x.monto)}">${h(x.concepto)} (${soles(x.monto)})</option>`).join('')+`<option value="Inscripción regular" data-m="${n0(c.insReg)||25}">Inscripción regular (${soles(n0(c.insReg)||25)})</option><option value="Inscripción plus" data-m="${n0(c.insPlus)||50}">Inscripción plus (${soles(n0(c.insPlus)||50)})</option><option value="Otro" data-m="">Otro pago</option>`);
  if(!$('#cpM').value){const o=$('#cpC').selectedOptions[0];if(o&&o.dataset.m)$('#cpM').value=o.dataset.m}
  box.hidden=!m;$('#cpNo').hidden=!!m;
- $('#cpMine').innerHTML=m?S.miscomp.slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(x=>`<div class="file n"><div><strong>${h(x.concepto)} · ${soles(x.monto)}</strong><small>${h(fT(x.t))}${x.nota?' · '+h(x.nota):''}</small></div><span class="tag ${x.estado==='aprobado'?'ok':x.estado==='rechazado'?'no':'p'}">${x.estado==='aprobado'?'Pago registrado':x.estado==='rechazado'?'No válido':'En revisión'}</span></div>`).join(''):'';
+ $('#cpMine').innerHTML=m?S.miscomp.slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(cpRow).join(''):'';
  if(!can('tesoreria'))return;const cs=S.comprobantes.slice().sort((a,b)=>(a.estado!=='enviado')-(b.estado!=='enviado')||n0(b.t)-n0(a.t)).slice(0,60);
- $('#cpAdm').innerHTML=cs.map(x=>`<div class="cpr">${okUrl(x.img)?`<img class="cpimg" src="${h(x.img)}" alt="Captura del Yape" data-act="cpz" title="Toca para ampliar">`:''}<div><strong>${h(x.nombreM)}</strong><p class="note" style="margin:2px 0">${h(x.concepto)} · ${soles(x.monto)} · ${h(fT(x.t))}</p>${x.nota?`<p class="note" style="margin:2px 0">${h(x.nota)}</p>`:''}<div class="acts">${x.estado==='enviado'?`<button class="sm pri" data-act="cpok" data-id="${h(x.id)}">Aprobar y registrar el pago</button><button class="sm" data-act="cpno" data-id="${h(x.id)}">No es válido</button>`:`<span class="tag ${x.estado==='aprobado'?'ok':'no'}">${x.estado==='aprobado'?'Aprobado':'Rechazado'}</span>`}</div></div></div>`).join('')||empty('No hay comprobantes enviados.')}
+ $('#cpAdm').innerHTML=cs.map(x=>`<div class="cpr">${okUrl(x.img)?`<img class="cpimg" src="${h(x.img)}" alt="Captura del Yape" data-act="cpz" title="Toca para ampliar">`:''}<div><strong>${h(x.nombreM)}</strong><p class="note" style="margin:2px 0">${h(x.concepto)} · ${soles(x.monto)} · ${h(fT(x.t))}</p>${x.nota?`<p class="note" style="margin:2px 0">${h(x.nota)}</p>`:''}<div class="acts">${x.estado==='enviado'?`<button class="sm pri" data-act="cpok" data-id="${h(x.id)}">Aprobar y registrar el pago</button><button class="sm" data-act="cpno" data-id="${h(x.id)}">No es válido</button>`:`<span class="tag ${x.estado==='aprobado'?'ok':'no'}">${x.estado==='aprobado'?'Aprobado':'Rechazado'}</span>${x.estado==='aprobado'?`<button class="sm" data-act="recibo" data-id="${h(x.id)}">Comprobante</button>`:''}`}</div></div></div>`).join('')||empty('No hay comprobantes enviados.')}
 function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('#edf');
  f.innerHTML=`<h3>Datos de Yape de la tesorería</h3><p class="note">Lo ven todos en la pestaña Tesorería. Cámbialos si cambia el tesorero o el número.</p>
  <label for="ypT">Tesorero(a)<input id="ypT" list="ypTl" value="${h(v.tesorero)}"><datalist id="ypTl">${S.lideres.map(l=>`<option>${h(fullN(l))}</option>`).join('')}</datalist></label>
@@ -1380,7 +1400,148 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  dlgClean(f);$('#ed').showModal()}
 
 /* ---------- render de lo nuevo ---------- */
-function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil])try{fn()}catch(e){console.error(e)}}
+
+/* ---------- consejeros: solo su unidad ---------- */
+const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
+const canUnit=u=>admin||can('secretaria')||(!!consU()&&consU()===u);
+function openMemCons(id){const x=mById(id);if(!x)return;if(admin){openEd('miembros',id);return}if(!canUnit(pv(x,'unidad')))return;const f=$('#edf');
+ f.innerHTML=`<h3>Editar a ${h(x.nombre)}</h3><p class="note">Como consejero(a) puedes editar a los integrantes de tu unidad.</p>
+ <label for="mcN">Nombre completo<input id="mcN" value="${h(fullN(x))}"></label><label for="mcC">Clase (${h(P)})<select id="mcC">${opts(['',...CLASES],pv(x,'clase'))}</select></label>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ f.onsubmit=async e=>{e.preventDefault();const n=$('#mcN').value.trim();if(!n)return;if(await act(async()=>{await db.doc('miembros/'+id).update({nombre:n});await updM(id,{clase:$('#mcC').value})})){$('#ed').close();toast('Datos guardados.')}};
+ $('#edX').onclick=()=>$('#ed').close();dlgClean(f);$('#ed').showModal()}
+
+/* ---------- reto del día: una pregunta bíblica y un reto con foto ---------- */
+const QPTS=10,RPTS=10;
+const seedSh=(n,seed)=>{const a=[...Array(n).keys()];let x=(seed>>>0)||1;for(let i=n-1;i>0;i--){x=(Math.imul(x,1103515245)+12345)>>>0;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function qBank(){if(qBank.c&&qBank.k===S.quiz.length)return qBank.c;const seen=new Set(),out=[];
+ S.quiz.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))).forEach(q=>{if(!q.q)return;const k=norm(q.q);if(seen.has(k))return;seen.add(k);out.push({id:q.id,q:q.q,a:q.a,b:q.b,c:q.c,d:q.d,ok:String(q.ok||'A'),tema:q.tema||''})});
+ (window.PREG_BIBLIA||[]).forEach((r,i)=>{const k=norm(r[0]);if(seen.has(k))return;seen.add(k);const ord=seedSh(4,i*7+3),o={id:'b'+String(i+1).padStart(3,'0'),q:r[0],tema:r[5]||'Biblia'};ord.forEach((src,j)=>{o['abcd'[j]]=r[1+src];if(src===0)o.ok='ABCD'[j]});out.push(o)});
+ qBank.c=out;qBank.k=S.quiz.length;return out}
+const yr=()=>+hoy().slice(0,4);
+const dayQ=()=>{const B=qBank();if(!B.length)return null;const p=seedSh(B.length,yr());return B[p[dayN()%B.length]]};
+const dayR=()=>{const R=window.RETOS_DIA||[];if(!R.length)return '';const p=seedSh(R.length,yr()*3+1);return R[p[dayN()%R.length]]};
+const canRev=m=>admin||can('secretaria')||isInst()||(!!consU()&&!!m&&consU()===pv(m,'unidad'));
+function renderReto(){const box=$('#qDay');if(!box)return;const who=buyer(),kid=actor(),f=hoy(),q=dayQ(),rt=dayR();
+ const r=q&&who&&S.respuestas.find(x=>x.id===who.id+'_'+f+'_'+q.id);const ok=q?String(q.ok||'A'):'A';
+ const qc=q?`<div class="item qd rtq"><div class="price"><span class="tag ok">&#10067; Pregunta del día</span><b>+${QPTS} <small style="font-size:15px">pioneros</small></b></div><h3>${h(q.q)}</h3>
+  <div class="vote">${['A','B','C','D'].filter(k=>q[k.toLowerCase()]).map(k=>{const cls=r?(k===ok?'okk':k===r.op?'bad':''):'';return `<button class="${cls}" data-act="qans" data-id="${h(q.id)}" data-v="${k}"${r?' disabled':''}><span><b>${k})</b> ${h(q[k.toLowerCase()])}</span></button>`}).join('')}</div>
+  ${r?`<p class="${r.ok?'plus':'minus'}" style="font-weight:800">${r.ok?`¡Correcto! Ganaste ${h(r.pts)} pioneros.`:'Esta vez no. Mañana hay otra pregunta.'}</p>`:''}${q.tema?`<span class="note">Tema: ${h(q.tema)}</span>`:''}</div>`:'';
+ const mine=kid&&(S.retos||[]).find(x=>x.id===kid.id+'_'+f);
+ const st0=mine?(mine.estado==='aprobado'?`<p class="plus" style="font-weight:800">¡Reto aprobado! Ganaste ${h(n0(mine.pts)||RPTS)} pioneros.</p>`:mine.estado==='rechazado'?`<p class="minus" style="font-weight:800">No fue aprobado${mine.nota?': '+h(mine.nota):''}. Mañana hay otro reto.</p>`:'<p class="note"><span class="tag p">En revisión</span> Tu consejero revisará tu foto.</p>'):'';
+ const rc=rt?`<div class="item qd rtr"><div class="price"><span class="tag p">&#128248; Reto del día</span><b>+${RPTS} <small style="font-size:15px">pioneros</small></b></div><h3>${h(rt)}</h3>
+  ${mine?`${okUrl(mine.img)?`<img class="rtimg" src="${h(mine.img)}" alt="Tu foto del reto">`:''}${st0}`:kid?`<label class="btn pri rtup">&#128247; Subir mi foto<input type="file" accept="image/*" data-retoup hidden></label><p class="note">Solo el conquistador sube su foto. Tu consejero la revisa y, al aprobarla, ganas ${RPTS} pioneros.</p>`:`<p class="note">Entra con tu usuario de conquistador para subir tu foto.</p>`}</div>`:'';
+ box.innerHTML=(qc+rc)||empty('Aún no hay reto ni pregunta para hoy.');
+ const hoyR=S.respuestas.filter(x=>x.fecha===f&&x.ok);$('#qdHoy').textContent=hoyR.length?`Hoy acertaron la pregunta: ${[...new Set(hoyR.map(x=>short((mById(x.mid)||{}).nombre||'')))].join(', ')}`:'';
+ const gal=(S.retos||[]).filter(x=>x.fecha===f&&x.estado==='aprobado'&&okUrl(x.img));
+ $('#rtGal').innerHTML=gal.length?`<h3>Fotos del reto de hoy</h3><div class="rtg">${gal.map(x=>{const m=mById(x.mid);return `<figure><img src="${h(x.img)}" alt="Foto de ${h(m?m.nombre:x.nombreM)}"><figcaption>${h(m?short(m.nombre):x.nombreM)}</figcaption></figure>`}).join('')}</div>`:'';
+ const pend=(S.retos||[]).filter(x=>x.estado==='enviado'&&canRev(mById(x.mid))).sort((a,b)=>n0(b.t)-n0(a.t));
+ const ra=$('#rtAdm');ra.hidden=!pend.length;ra.innerHTML=pend.length?`<h3>Retos por revisar (${pend.length})</h3><p class="note">Al aprobar, el conquistador gana ${RPTS} pioneros.</p><div class="rtg">${pend.map(x=>{const m=mById(x.mid);return `<figure>${okUrl(x.img)?`<img src="${h(x.img)}" alt="Foto del reto">`:''}<figcaption><b>${h(m?m.nombre:x.nombreM)}</b><small>${h(fD(x.fecha))} · ${h(x.reto||'')}</small><span class="acts"><button class="sm pri" data-act="rtok" data-id="${h(x.id)}">Aprobar</button><button class="sm" data-act="rtno" data-id="${h(x.id)}">No aprobar</button></span></figcaption></figure>`}).join('')}</div>`:''}
+
+/* ---------- comprobante (recibo) de un pago validado ---------- */
+const UNI=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+const DEC=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],CEN=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+function letras(n){n=Math.floor(n);if(n===0)return 'cero';if(n===100)return 'cien';if(n<30)return UNI[n];if(n<100)return DEC[Math.floor(n/10)]+(n%10?' y '+UNI[n%10]:'');if(n<1000)return CEN[Math.floor(n/100)]+(n%100?' '+letras(n%100):'');if(n<1e6){const k=Math.floor(n/1000);return (k===1?'mil':letras(k)+' mil')+(n%1000?' '+letras(n%1000):'')}return String(n)}
+const enLetras=v=>{const s=Math.floor(n0(v)),c=Math.round((n0(v)-s)*100),t=letras(s);return t.charAt(0).toUpperCase()+t.slice(1)+' con '+String(c).padStart(2,'0')+'/100 soles'};
+const cpNum=x=>String(perOf(x)||P)+'-'+String(x.id).slice(0,6).toUpperCase();
+const cpRow=x=>`<div class="file n"><div><strong>${h(x.concepto)} · ${soles(x.monto)}</strong><small>${h(fT(x.t))}${x.estado==='rechazado'&&x.nota?' · '+h(x.nota):''}</small></div><span class="acts"><span class="tag ${x.estado==='aprobado'?'ok':x.estado==='rechazado'?'no':'p'}">${x.estado==='aprobado'?'Validado':x.estado==='rechazado'?'No válido':'Pendiente · en revisión'}</span>${x.estado==='aprobado'?`<button class="sm pri" data-act="recibo" data-id="${h(x.id)}">&#128196; Descargar comprobante</button>`:''}</span></div>`;
+function openRecibo(id){const x=[...(S.miscomp||[]),...(S.comprobantes||[])].find(c=>c.id===id);if(!x)return;if(x.estado!=='aprobado'){toast('El comprobante aparece cuando la tesorería valida tu pago.');return}
+ const m=mById(x.mid),c=S.config||{},club=c.nombre||'Club Emanuel',logo=new URL('logo.png',location.href).href,y=yp();
+ const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprobante ${h(cpNum(x))} · ${h(club)}</title><style>
+ *{box-sizing:border-box}body{font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#14211b;margin:0;background:#eef2ee}.btns{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding:10px;background:#1d4d36}.btns button{font:700 14px system-ui;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:#e2b100;color:#2a2100}.btns button+button{background:#fff;color:#1d4d36}
+ .rc{max-width:720px;margin:24px auto;background:#fff;border:2px solid #1d4d36;border-radius:14px;padding:26px 30px;position:relative;overflow:hidden}
+ header{display:grid;grid-template-columns:70px 1fr auto;gap:16px;align-items:center;border-bottom:3px solid #1d4d36;padding-bottom:14px}header img{width:70px;height:70px;object-fit:contain}header h1{margin:0;font-size:20px;color:#1d4d36}header p{margin:2px 0 0;color:#55635b;font-size:12px}
+ .no{border:2px solid #1d4d36;border-radius:10px;text-align:center;padding:8px 14px}.no b{display:block;font-size:13px;letter-spacing:.06em;color:#1d4d36}.no span{font-size:18px;font-weight:800;color:#c8102e}
+ table{width:100%;border-collapse:collapse;margin-top:16px}td{padding:9px 6px;border-bottom:1px dashed #cfd8d2;vertical-align:top}td:first-child{width:36%;color:#55635b;font-weight:700}.mt{font-size:22px;font-weight:800;color:#1d4d36}
+ .ok{position:absolute;right:30px;top:330px;transform:rotate(-14deg);border:4px solid #1f8a4c;color:#1f8a4c;font-weight:900;font-size:26px;padding:4px 16px;border-radius:10px;opacity:.85;letter-spacing:.08em}
+ .fir{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px;text-align:center;font-size:13px}.fir div{border-top:1px solid #14211b;padding-top:6px}.nt{margin-top:22px;font-size:11px;color:#7a877f;text-align:center}
+ @media print{body{background:#fff}.btns{display:none}.rc{margin:0 auto;border-width:2px}}@media(max-width:560px){.rc{margin:10px;padding:18px}header{grid-template-columns:50px 1fr}.no{grid-column:1/-1}.ok{top:auto;bottom:120px}}
+ </style></head><body><div class="btns"><button onclick="print()">Imprimir o guardar en PDF</button><button onclick="close()">Cerrar</button></div>
+ <div class="rc"><header><img src="${h(logo)}" alt=""><div><h1>${h(club)}</h1><p>Club de Conquistadores · Iglesia Adventista del Séptimo Día${c.sub?' · '+h(c.sub):''}</p><p>Tesorería del club</p></div><div class="no"><b>COMPROBANTE DE PAGO</b><span>N° ${h(cpNum(x))}</span></div></header>
+ <div class="ok">PAGADO</div>
+ <table><tr><td>Fecha de pago</td><td>${h(new Date(n0(x.t)).toLocaleDateString('es-PE',{day:'numeric',month:'long',year:'numeric'}))}</td></tr><tr><td>Recibimos de</td><td><b>${h(m?fullN(m):x.nombreM||'')}</b>${m&&pv(m,'unidad')?'<br><small>Unidad '+h(pv(m,'unidad'))+(pv(m,'clase')?' · Clase '+h(pv(m,'clase')):'')+'</small>':''}</td></tr>
+ <tr><td>Por concepto de</td><td>${h(x.concepto||'')}</td></tr><tr><td>Medio de pago</td><td>Yape${y.titular?' · a nombre de '+h(y.titular):''}</td></tr>
+ <tr><td>La suma de</td><td class="mt">${soles(x.monto)}</td></tr><tr><td>Son</td><td>${h(enLetras(x.monto))}</td></tr>
+ <tr><td>Validado por</td><td>${h(x.por||'Tesorería')}${x.tr?' · '+h(fT(x.tr)):''}</td></tr></table>
+ <div class="fir"><div>${h(y.tesorero||'Tesorero(a)')}<br><small>Tesorería</small></div><div>${h(m?fullN(m):x.nombreM||'')}<br><small>Conquistador(a) / apoderado(a)</small></div></div>
+ <p class="nt">Comprobante interno del club, emitido al validar el pago por Yape. No reemplaza a una boleta o factura electrónica.</p></div></body></html>`;
+ const w=window.open('','_blank');if(!w){fileDl(html,`comprobante-${cpNum(x)}.html`,'text/html;charset=utf-8');toast('Se descargó tu comprobante. Ábrelo para imprimirlo o guardarlo en PDF.');return}
+ w.document.open();w.document.write(html);w.document.close()}
+
+/* ---------- mi perfil ---------- */
+function renderPerfil(){const el=$('#pfBox');if(!el)return;const m=actor(),l=m?null:myLider(),on=!!(m||l||owner);
+ const tab=$('#pfTab'),btn=$('#pfBtn');if(tab)tab.hidden=!on;if(btn)btn.hidden=!on;
+ if(!on){el.innerHTML=empty('Inicia sesión con tu usuario para ver tu perfil.');return}
+ if(!m){const ps=perms().map(k=>PERML[k]||k);
+  el.innerHTML=`<div class="panel pfh"><div class="pfa">${l?av(l,'xl'):'<span class="av xl">D</span>'}</div><div class="pfi"><span class="pfk">Mi perfil</span><h2>${h(l?fullN(l):'Dirección del club')}</h2><p>${h(l?(l.cargo||l.rol||'Líder'):'Director del club')}</p><div class="chips">${l&&l.unidad?`<span class="chip">Unidad ${h(l.unidad)}</span>`:''}${l&&l.clase?`<span class="chip">${pin(l.clase)}Clase ${h(l.clase)}</span>`:''}${owner?'<span class="chip t">Acceso total</span>':ps.map(p=>`<span class="chip t">${h(p)}</span>`).join('')}</div></div></div>`;return}
+ const c=pv(m,'clase'),u=pv(m,'unidad'),cu=pv(m,'cargoU'),lg=ulogo(u);
+ const esA=S.especialidades.filter(e=>e.mid===m.id),esP=esA.filter(inP);
+ const inv=S.investidura.filter(i=>i.mid===m.id&&i.estado==='Investido').sort((a,b)=>String(perOf(a)).localeCompare(String(perOf(b))));
+ const pr=c?progreso(m,c):null,advT=c?String((tarjeta(c).find(i=>/^Avanzada/.test(i.s))||{}).s||'').replace(/^Avanzada:?\s*/,''):'';
+ const rk=S.miembros.filter(x=>pv(x,'unidad')).sort((a,b)=>sal(b)-sal(a)).findIndex(x=>x.id===m.id)+1;
+ const qOk=S.respuestas.filter(r=>r.mid===m.id&&r.ok&&inP(r)).length,rOk=(S.retos||[]).filter(r=>r.mid===m.id&&r.estado==='aprobado'&&inP(r)).length;
+ const exs=(S.espexam||[]).filter(x=>x.mid===m.id&&x.nota!=null);
+ const byY={};esA.forEach(e=>{const y=perOf(e)||'';(byY[y]=byY[y]||[]).push(e)});
+ const bar=(t,v)=>`<div class="row"><span>${t}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`;
+ el.innerHTML=`<div class="panel pfh" style="--cc:${c?CC[c]:'var(--gold)'}"><div class="pfa">${av(m,'xl')}${lg?`<img class="pful" src="${h(lg)}" alt="Unidad ${h(u)}">`:''}</div><div class="pfi"><span class="pfk">Mi perfil · ${h(P)}</span><h2>${h(fullN(m))}</h2><div class="chips">${u?`<span class="chip">Unidad ${h(u)}</span>`:''}${c?`<span class="chip">${pin(c)}Clase ${h(c)}</span>`:''}${cu?`<span class="chip t">${h(cu)}</span>`:''}</div></div></div>
+ <div class="eskpi pfkp"><div><b>${sal(m)}</b><span>pioneros</span></div><div><b>${rk?rk+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${esP.length}</b><span>especialidades en ${h(P)}</span></div><div><b>${inv.length}</b><span>clases obtenidas</span></div></div>
+ <div class="grid2" style="align-items:start"><div class="panel"><h3>Mis especialidades conseguidas</h3>${Object.keys(byY).sort().reverse().map(y=>`<h4>${h(y)} · ${byY[y].length}</h4><div class="chips">${byY[y].map(e=>`<span class="chip t">${espLogo(e.nombre)||areaLogo(e.area)}${h(e.nombre)}</span>`).join('')}</div>`).join('')||empty('Aún no tienes especialidades. ¡Empieza una en “Desarrolla una especialidad conmigo”!')}</div>
+ <div class="panel"><h3>Mis clases</h3>${inv.length?`<div class="chips">${inv.map(i=>`<span class="chip">${pin(i.clase)}${h(i.clase)}${i.tipo==='Avanzada'?' (avanzada)':''} · ${h(perOf(i))}</span>`).join('')}</div>`:'<p class="note">Aún no tienes clases investidas.</p>'}
+ ${pr?`<h4>Avance de ${h(c)} en ${h(P)}</h4><div class="rows">${bar('Clase regular',pr.reg?pr.regD/pr.reg:0)}${advT?bar('Avanzada',pr.adv?pr.advD/pr.adv:0):''}</div><p class="note">${pr.regD} de ${pr.reg} requisitos regulares${advT?` y ${pr.advD} de ${pr.adv} de la avanzada (${h(advT)})`:''}.</p>`:''}</div></div>
+ <div class="grid2" style="align-items:start;margin-top:16px"><div class="panel"><h3>Reto del día y exámenes</h3><div class="stats sm"><div><b>${qOk}</b><span>preguntas acertadas</span></div><div><b>${rOk}</b><span>retos aprobados</span></div></div>${exs.length?`<h4>Exámenes de especialidades</h4><div class="list">${exs.map(x=>`<div class="file n"><div><strong>${h(x.nombre)}</strong><small>${h(fT(x.t))}</small></div><b class="num">${x.nota}/20</b></div>`).join('')}</div>`:''}<a class="btn sm" href="#preguntas" style="margin-top:12px">Ir al reto del día</a></div>
+ <div class="panel"><h3>Mis pagos</h3><div class="list">${(S.miscomp||[]).slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(cpRow).join('')||empty('Aún no enviaste comprobantes de Yape.')}</div><a class="btn sm" href="#tesoreria" style="margin-top:12px">Ir a Tesorería</a></div></div>`}
+
+/* ---------- carpetas: examen en línea con preguntas al azar ---------- */
+const myEx=(mid,cid)=>(S.espexam||[]).find(x=>x.id===mid+'_'+cid);
+const bancoOf=c=>(c.banco||[]).filter(q=>q&&q.q);
+function carpExBlock(c,sx){const B=bancoOf(c),n=Math.min(B.length,n0(c.exN)||10),t=n0(c.exT)||15,on=c.exOn&&B.length;
+ if(sx){const rs=(S.espexam||[]).filter(x=>x.carp===c.id).sort((a,b)=>n0(b.nota)-n0(a.nota));
+  return `<section class="cvg cvq"><h4>&#128221; Examen en línea <span class="tag ${on?'ok':''}">${on?'Habilitado':'No habilitado'}</span></h4><p class="note" style="margin:0 0 8px">${B.length} ${B.length===1?'pregunta':'preguntas'} en el banco. A cada conquistador le salen ${n||'…'} al azar, con ${t} minutos.</p><div class="acts"><button type="button" class="sm pri" data-act="carpbanco" data-id="${h(c.id)}">Banco de preguntas y examen</button></div>
+  ${rs.length?`<h4 style="margin-top:12px">Resultados</h4><div class="list">${rs.map(x=>{const m=mById(x.mid);return `<div class="file n"><div><strong>${h(m?m.nombre:x.nombreM)}</strong><small>${x.nota==null?'Empezó y no terminó':h(fT(x.t))}</small></div><span class="acts">${x.nota!=null?`<b class="num ${x.nota>=minDe(m)?'plus':'minus'}">${x.nota}/20</b>`:''}<button type="button" class="sm" data-act="exreset" data-id="${h(x.id)}">Dar otro intento</button></span></div>`}).join('')}</div>`:''}</section>`}
+ if(!on)return '';const m=actor(),r=m&&myEx(m.id,c.id);
+ return `<section class="cvg cvq"><h4>&#128221; Examen en línea</h4>${r?(r.nota!=null?`<p style="margin:0">Tu nota: <b class="num ${r.nota>=minDe(m)?'plus':'minus'}">${r.nota}/20</b>. ${r.nota>=minDe(m)?'¡Aprobaste! Tu instructor registrará la especialidad.':'Necesitas '+minDe(m)+' para aprobar. Habla con tu instructor.'}</p>`:'<p class="note" style="margin:0">Ya empezaste este examen. Si se cortó, pide a tu instructor que te dé otro intento.</p>'):`<p style="margin:0 0 8px">${n} preguntas al azar · ${t} minutos · nota sobre 20. Tienes un solo intento.</p><button type="button" class="pri" data-act="carpex" data-id="${h(c.id)}">Rendir el examen</button>`}</section>`}
+async function aiModel(cfg){if(!aiMod){const {initializeApp,getApps}=await import(`https://www.gstatic.com/firebasejs/${AIV}/firebase-app.js`);const B=await import(`https://www.gstatic.com/firebasejs/${AIV}/firebase-ai.js`);
+ const app=getApps().find(a=>a.name==='ia')||initializeApp(firebase.app().options,'ia');aiMod={B,ai:B.getAI(app,{backend:new B.GoogleAIBackend()})}}return aiMod.B.getGenerativeModel(aiMod.ai,cfg)}
+async function aiQs(nombre,txt,n){const model=await aiModel({model:AIM,generationConfig:{responseMimeType:'application/json',temperature:.5,maxOutputTokens:8192}});
+ const p=`Eres instructor del Club de Conquistadores (Iglesia Adventista). Escribe ${n} preguntas de opción múltiple, en español sencillo para niños de 10 a 15 años, para evaluar la especialidad "${nombre}".${txt?` Básate SOLO en esta información:\n"""\n${txt.slice(0,20000)}\n"""`:' Usa lo que se enseña en esa especialidad.'}\nCada pregunta tiene 4 opciones y una sola correcta; reparte la letra correcta entre A, B, C y D. Responde SOLO con un arreglo JSON de objetos con las claves q, a, b, c, d y ok (ok es "A", "B", "C" o "D").`;
+ const r=await model.generateContent(p);const t=r.response.text().trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();const arr=JSON.parse(t);
+ return (Array.isArray(arr)?arr:(arr.preguntas||[])).filter(q=>q&&q.q&&q.a&&q.b).map(q=>{const ok=String(q.ok||'A').trim().toUpperCase().slice(0,1);return {q:String(q.q),a:String(q.a),b:String(q.b),c:String(q.c||''),d:String(q.d||''),ok:/[ABCD]/.test(ok)?ok:'A'}}).slice(0,n)}
+function openBanco(id){const c=S.espcarp.find(x=>x.id===id);if(!c)return;const B=JSON.parse(JSON.stringify(bancoOf(c))),f=$('#edf');
+ const row=(q,i)=>`<div class="bq" data-i="${i}"><div class="bqh"><b>${i+1}.</b><textarea data-bk="q" aria-label="Pregunta ${i+1}" placeholder="Escribe la pregunta">${h(q.q)}</textarea><button type="button" class="sm dan" data-bdel="${i}" aria-label="Quitar la pregunta ${i+1}">&times;</button></div><div class="bqo">${['a','b','c','d'].map(k=>`<label class="bqk"><input type="radio" name="bok${i}" value="${k.toUpperCase()}"${String(q.ok||'A')===k.toUpperCase()?' checked':''} aria-label="La ${k.toUpperCase()} es la correcta"><input data-bk="${k}" value="${h(q[k]||'')}" placeholder="Opción ${k.toUpperCase()}${k>'b'?' (opcional)':''}"></label>`).join('')}</div></div>`;
+ const sync=()=>f.querySelectorAll('.bq').forEach(el=>{const q=B[+el.dataset.i];el.querySelectorAll('[data-bk]').forEach(x=>q[x.dataset.bk]=x.value);const ok=el.querySelector('input[type=radio]:checked');q.ok=ok?ok.value:'A'});
+ const draw=()=>{$('#bqL').innerHTML=B.map(row).join('')||'<p class="note">Aún no hay preguntas. Añade una o genéralas con IA.</p>';$('#bqN').textContent=B.length};
+ f.innerHTML=`<h3>Examen en línea: ${h(c.nombre)}</h3><p class="note">Escribe 30 o 40 preguntas: a cada conquistador le salen algunas al azar. Marca el círculo de la respuesta correcta.</p>
+ <div class="cols"><label for="bxN">Preguntas por examen<input type="number" id="bxN" min="1" max="60" value="${n0(c.exN)||10}"></label><label for="bxT">Tiempo (minutos)<input type="number" id="bxT" min="1" max="120" value="${n0(c.exT)||15}"></label></div>
+ <label class="ck"><input type="checkbox" id="bxOn"${c.exOn?' checked':''}>Habilitar: los conquistadores pueden rendir el examen en línea</label>
+ <details class="bqai"><summary>&#10024; Generar preguntas con IA</summary><label for="bxTx">Pega aquí la información del tema (diapositivas, apuntes, requisitos…)<textarea id="bxTx" style="min-height:120px" placeholder="Si lo dejas vacío, la IA usa lo que se enseña en la especialidad."></textarea></label><div class="acts" style="align-items:end"><label for="bxQ" style="max-width:140px">¿Cuántas?<input type="number" id="bxQ" min="5" max="40" value="20"></label><button type="button" class="pri sm" id="bxGo">Generar preguntas</button></div><p class="note" style="margin:0">Revisa siempre las preguntas de la IA antes de habilitar el examen.</p></details>
+ <h4 style="margin:4px 0 0">Banco de preguntas (<span id="bqN"></span>)</h4><div id="bqL" class="bql"></div><button type="button" class="sm" id="bqAdd">+ Añadir pregunta</button>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ draw();
+ f.onclick=e=>{const d=e.target.closest('[data-bdel]');if(d){sync();B.splice(+d.dataset.bdel,1);draw()}};
+ $('#bqAdd').onclick=()=>{sync();B.push({q:'',a:'',b:'',c:'',d:'',ok:'A'});draw();const t=f.querySelectorAll('.bq textarea');if(t.length)t[t.length-1].focus()};
+ $('#bxGo').onclick=async()=>{const b=$('#bxGo');sync();b.disabled=true;b.textContent='Generando…';try{const qs=await aiQs(c.nombre,$('#bxTx').value.trim(),Math.max(5,Math.min(40,n0($('#bxQ').value)||20)));if(!qs.length)throw 0;B.push(...qs);draw();toast(`Se agregaron ${qs.length} preguntas. Revísalas antes de guardar.`)}catch(x){console.warn(x);toast('No se pudo generar con IA. Intenta otra vez o escríbelas a mano.')}b.disabled=false;b.textContent='Generar preguntas'};
+ f.onsubmit=async e=>{e.preventDefault();sync();const banco=B.map(q=>({q:String(q.q).trim(),a:String(q.a||'').trim(),b:String(q.b||'').trim(),c:String(q.c||'').trim(),d:String(q.d||'').trim(),ok:q.ok||'A'})).filter(q=>q.q&&q.a&&q.b&&q[q.ok.toLowerCase()]);
+  if(banco.length<B.length&&!confirm(`${B.length-banco.length} preguntas están incompletas (sin texto, sin dos opciones o con la correcta vacía) y no se guardarán. ¿Continuar?`))return;
+  if(await act(()=>db.doc('espcarp/'+id).update({banco,exN:Math.max(1,n0($('#bxN').value)||10),exT:Math.max(1,n0($('#bxT').value)||15),exOn:$('#bxOn').checked}))){$('#ed').close();toast('Examen guardado.')}};
+ $('#edX').onclick=()=>$('#ed').close();dlgClean(f);$('#ed').showModal()}
+function openCarpExam(id){const c=S.espcarp.find(x=>x.id===id),m=actor();if(!c)return;if(!m){toast('Entra con tu usuario de conquistador para rendir el examen.');return}if(myEx(m.id,id)){toast('Ya rendiste este examen.');return}
+ const B=bancoOf(c);if(!B.length)return;const Q=seedSh(B.length,(Date.now()^(Math.random()*1e9))>>>0).slice(0,Math.min(B.length,n0(c.exN)||10)).map(i=>B[i]);
+ const secs=Math.max(1,n0(c.exT)||15)*60,ref=db.doc('espexam/'+m.id+'_'+id);let i=0,sc=0,end=0,tm=null,fin=false,started=false;const resp=[],d=$('#exd'),b=$('#exb');
+ const tick=()=>{const r=Math.max(0,Math.round((end-Date.now())/1000));const e=$('#exT');if(e){e.textContent=Math.floor(r/60)+':'+pad(r%60);e.classList.toggle('poco',r<=30)}if(r<=0)finish()};
+ const show=()=>{const q=Q[i];let pick='';b.innerHTML=`<div class="exh"><b>Examen · ${h(c.nombre)}</b><span class="extm" id="exT"></span></div><div class="track"><i style="width:${i/Q.length*100}%"></i></div><p class="note" style="margin:0">Pregunta ${i+1} de ${Q.length}</p><h3>${h(q.q)}</h3><div class="vote">${['a','b','c','d'].filter(k=>q[k]).map(k=>`<button type="button" data-xo="${k.toUpperCase()}"><span><b>${k.toUpperCase()})</b> ${h(q[k])}</span></button>`).join('')}</div><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exN" disabled>${i<Q.length-1?'Siguiente':'Terminar examen'}</button></div>`;tick();
+  b.querySelectorAll('[data-xo]').forEach(x=>x.onclick=()=>{pick=x.dataset.xo;b.querySelectorAll('[data-xo]').forEach(y=>y.classList.toggle('on',y===x));$('#exN').disabled=false});
+  $('#exN').onclick=()=>{resp[i]=pick;if(pick===String(q.ok||'A'))sc++;i++;i<Q.length?show():finish()}};
+ async function finish(){if(fin)return;fin=true;clearInterval(tm);const nota=r1(sc/Q.length*20),min=minDe(m),ok=nota>=min;
+  b.innerHTML=`<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${sc} de ${Q.length} respuestas correctas. ${ok?'¡Muy bien! Tu instructor registrará la especialidad.':`Necesitas ${min} para aprobar. Habla con tu instructor.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;
+  $('#exC').onclick=()=>d.close();const okS=await act(()=>ref.update({nota,aciertos:sc,tot:Q.length,resp,t:Date.now()}));
+  const s=$('#exS');if(s)s.textContent=okS?'Tu nota quedó guardada y se avisó a tu instructor.':'No se pudo guardar la nota. Avísale a tu instructor.';
+  if(okS)avisar([...dirKeys(),...instKeys(pv(m,'clase'))],'Examen de especialidad',`${m.nombre} rindió el examen en línea de «${c.nombre}»: ${nota}/20 (${ok?'aprobado':'desaprobado'}).`,'#especialidades')}
+ d.oncancel=e=>{e.preventDefault();if(!started||fin){d.close();return}if(confirm('¿Terminar el examen ahora? Las preguntas sin responder cuentan como incorrectas.'))finish()};
+ b.innerHTML=`<h3>Examen de ${h(c.nombre)}</h3><p>${Q.length} preguntas al azar · ${Math.round(secs/60)} minutos · nota sobre 20.</p><p>Aparece una pregunta a la vez y no se puede regresar. Si se acaba el tiempo, el examen se entrega solo. <b>Tienes un solo intento.</b> Necesitas <b>${minDe(m)}</b> para aprobar.</p><div class="acts" style="justify-content:flex-end"><button type="button" id="exC">Ahora no</button><button type="button" class="pri" id="exGo">Comenzar</button></div>`;
+ $('#exC').onclick=()=>d.close();
+ $('#exGo').onclick=async()=>{const g=$('#exGo');g.disabled=true;if(!await act(()=>ref.set({mid:m.id,nombreM:fullN(m),carp:id,nombre:c.nombre,nota:null,per:P,t:Date.now()}))){g.disabled=false;return}started=true;end=Date.now()+secs*1000;tm=setInterval(tick,500);show()};
+ d.addEventListener('close',()=>{clearInterval(tm);d.oncancel=null;if(started&&!fin)finish()},{once:true});d.showModal()}
 
 /* ---------- eventos de lo nuevo ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
@@ -1390,6 +1551,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='penew')openPlanEsp('');else if(a==='peedit')openPlanEsp(id);
  else if(a==='carpnew')openCarp('');else if(a==='carpedit'){if($('#cvd').open)$('#cvd').close();openCarp(id)}
  else if(a==='carpopen')openCarpView(id);
+ else if(a==='carpbanco'){if($('#cvd').open)$('#cvd').close();openBanco(id)}
+ else if(a==='carpex'){if($('#cvd').open)$('#cvd').close();openCarpExam(id)}
+ else if(a==='exreset'){if(!confirm('¿Borrar este resultado para que pueda rendir el examen otra vez?'))return;if(await act(()=>db.doc('espexam/'+id).delete()))toast('Listo: ya puede rendir el examen otra vez.')}
+ else if(a==='recibo')openRecibo(id);
+ else if(a==='memcons')openMemCons(id);
+ else if(a==='rtok'){const r=(S.retos||[]).find(x=>x.id===id);if(!r)return;b.disabled=true;if(await act(()=>db.doc('retos/'+id).update({estado:'aprobado',pts:RPTS,por:keyN(myKey()),tr:Date.now()}))){toast('Reto aprobado: +'+RPTS+' pioneros.');avisar(['m:'+r.mid],'Reto aprobado',`¡Tu foto del reto del día fue aprobada! Ganaste ${RPTS} pioneros.`,'#preguntas')}else b.disabled=false}
+ else if(a==='rtno'){const r=(S.retos||[]).find(x=>x.id===id);if(!r)return;const mot=prompt('¿Por qué no se aprueba? (se le enviará al conquistador)','La foto no corresponde al reto de hoy.');if(mot===null)return;if(await act(()=>db.doc('retos/'+id).update({estado:'rechazado',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Reto marcado como no aprobado.');avisar(['m:'+r.mid],'Reto no aprobado',`Tu foto del reto del día no fue aprobada: ${mot}`,'#preguntas')}}
+ else if(a==='pfgo'){location.hash='#perfil'}
  else if(a==='cvver')viewFile(b.dataset.v,b.dataset.n);
  else if(a==='cvquiero'){const c=S.espcarp.find(x=>x.id===id),m=actor();if(!c)return;if(!m){toast('Entra con tu usuario de conquistador para avisar a tu instructor.');return}
   b.disabled=true;const ok=await avisar([...dirKeys(),...instKeys(pv(m,'clase'))],'Quiere rendir una especialidad',`${m.nombre}${pv(m,'clase')?' ('+pv(m,'clase')+')':''} quiere rendir la evaluación de la especialidad «${c.nombre}». Coordina con él o ella el examen y la ficha.`,'#especialidades');
@@ -1418,7 +1587,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(await act(async()=>{await db.collection('pagos').add({mid:c.mid,nombreM:c.nombreM||'',cid:cu?cu.id:'',concepto:c.concepto||'',monto:n0(c.monto),fecha:hoy(),metodo:'Yape',estado:'Pagado',comp:id,per:c.per||P,t:Date.now()});
    await db.doc('comprobantes/'+id).update({estado:'aprobado',por:keyN(myKey()),tr:Date.now()});
    if(/inscrip/i.test(c.concepto||''))await db.doc('privados/'+c.mid).update({p:{[c.per||P]:{inscripcion:'Pagada',plan:/plus/i.test(c.concepto)?'Plus':'Regular'}}})})){
-   toast('Pago registrado.');avisar(['m:'+c.mid],'Pago confirmado',`Tu pago de ${c.concepto} por ${soles(c.monto)} se registró correctamente. ¡Gracias!`,'#tesoreria')}else b.disabled=false}
+   toast('Pago registrado.');avisar(['m:'+c.mid],'Pago confirmado',`Tu pago de ${c.concepto} por ${soles(c.monto)} se registró correctamente. Ya puedes descargar tu comprobante en Tesorería o en Mi perfil. ¡Gracias!`,'#tesoreria')}else b.disabled=false}
  else if(a==='cpno'){const c=S.comprobantes.find(x=>x.id===id);if(!c)return;const mot=prompt('¿Por qué no es válido? (se le enviará al conquistador)','No encontramos este Yape en la cuenta del club.');if(mot===null)return;
   if(await act(()=>db.doc('comprobantes/'+id).update({estado:'rechazado',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Comprobante marcado como no válido.');avisar(['m:'+c.mid],'Comprobante no válido',`Tu comprobante de ${c.concepto} (${soles(c.monto)}) no es válido: ${mot} Si ya pagaste, comunícate con la tesorería.`,'#tesoreria')}}
 });

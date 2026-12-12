@@ -202,7 +202,7 @@ td.r,th.r{text-align:right}
 .cuotas p{margin:2px 0 0}
 .qr h4{margin:8px 0 0;text-align:left}
 @media(max-width:860px){.tsgrid{grid-template-columns:minmax(0,1fr)}.qr{position:static;order:-1;max-width:420px;justify-self:center;width:100%}}
-body:not(.admin) .adm:not(.secz .adm){display:none!important}body:not(.admin):not(.p-sec) .secz .adm{display:none!important}body:not(.owner) .own{display:none!important}body.p-sec .panel.esreg.ins{display:block!important}
+body:not(.admin) .adm:not(.secz .adm){display:none!important}body:not(.admin):not(.p-sec) .secz:not(#v-unidad) .adm{display:none!important}body:not(.admin):not(.p-sec):not(.p-ucons) #v-unidad .adm{display:none!important}body:not(.owner) .own{display:none!important}body.p-sec .panel.esreg.ins{display:block!important}
 body:not(.admin):not(.p-tes) .tes{display:none!important}
 body:not(.admin):not(.p-sec) .sec{display:none!important}
 body:not(.admin):not(.p-cb) .cbo{display:none!important}
@@ -385,6 +385,44 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 .cpr{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.cpr>div{flex:1;min-width:12em}
 .cpimg{width:84px;height:84px;object-fit:cover;border-radius:10px;cursor:zoom-in;flex:none;display:block}.cpimg.z{width:100%;max-width:420px;height:auto;cursor:zoom-out}
 @media(max-width:760px){.libw,.libp .libw{grid-template-columns:minmax(0,1fr)}.libc{position:static;max-width:190px;justify-self:center;width:100%}}
+/* clases: avance y graduados */
+.rqtt{margin:0 0 10px;font-size:17px}
+.rqav{margin-bottom:16px}.rqav+.rqav{border-top:1px solid var(--line);padding-top:14px}
+.rqavh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.rqavh h4{margin:0;font-size:15px}
+.rqav.adv .track i{background:var(--gold)}
+.grads{border-left:6px solid var(--cc,var(--gold))}.grk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.grads .stats.sm{grid-template-columns:repeat(2,minmax(90px,1fr));margin:0}.grads h4{margin:14px 0 6px}
+.grds{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.grd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--tint);border-radius:14px;padding:10px 8px;font-size:13px}.grd b{font-size:14px;line-height:1.2}
+.stats.sm{margin-bottom:10px}.stats.sm b{font-size:28px}.stats.sm div{padding:10px}
+/* mi perfil */
+#pfBtn{background:var(--gold);color:#2a2100;border:0;font-weight:700}
+.pfh{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border-top:6px solid var(--cc,var(--gold))}
+.pfa{position:relative;flex:none}.pfa .av.xl{width:96px;height:96px;font-size:34px}
+.pful{position:absolute;right:-8px;bottom:-6px;width:40px;height:40px;object-fit:contain;background:var(--card);border-radius:50%;border:2px solid var(--card);box-shadow:0 1px 4px #0003}
+.pfi{flex:1;min-width:200px}.pfi h2{margin:2px 0 6px;font-size:26px}.pfi p{margin:0 0 6px;color:var(--mut)}
+.pfk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.pfkp{margin:14px 0 16px}
+#v-perfil h4{margin:14px 0 6px;font-size:14px;color:var(--mut)}
+#v-perfil .chip img{width:20px;height:20px;object-fit:contain;margin-right:4px;vertical-align:middle}
+/* reto del día */
+.rtq{border-left:5px solid var(--green,#1f8a4c)}.rtr{border-left:5px solid var(--gold)}
+.rtup{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:4px}
+.rtimg{max-width:100%;max-height:320px;border-radius:12px;display:block;margin:8px 0;object-fit:contain}
+.rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:8px}
+.rtg figure{margin:0;background:var(--tint);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.rtg img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.rtg figcaption{padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:4px}.rtg figcaption small{color:var(--mut)}
+.rtadm{margin-top:16px;padding:14px;border:2px dashed var(--gold);border-radius:14px}.rtadm h3{margin:0 0 4px}
+#rtGal h3{margin:18px 0 4px}
+/* examen en línea de carpetas */
+.cvq{border:2px solid var(--gold);border-radius:14px;padding:12px 14px}
+.bql{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding-right:4px}
+.bq{background:var(--tint);border-radius:12px;padding:10px}
+.bqh{display:flex;gap:8px;align-items:flex-start}.bqh textarea{flex:1;min-height:44px}.bqh b{padding-top:8px}
+.bqo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.bqk{display:flex;align-items:center;gap:6px;margin:0}.bqk input[type=radio]{width:20px;height:20px;flex:none;accent-color:var(--green,#1f8a4c)}.bqk input:not([type]){flex:1;min-width:0}
+.bqai{background:var(--tint);border-radius:12px;padding:10px 12px}.bqai summary{cursor:pointer;font-weight:700}
+@media(max-width:560px){.bqo{grid-template-columns:1fr}.pfh{text-align:center;justify-content:center}.pfi .chips{justify-content:center}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.tHead&&t.tHead.rows[0].cells[i])?t.tHead.rows[0].cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -398,18 +436,20 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
       <div class="who">
         <label for="per">Periodo<select id="per"></select></label>
         <label for="yo">Soy<select id="yo"><option value="">Invitado</option></select></label>
-        <button type="button" id="avBtn" class="avb" hidden aria-label="Avisos y mensajes">&#128276; Avisos<b id="avN" hidden></b></button><button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="bgBtn" class="own">Editar fondo</button><button type="button" id="accBtn">Acceso</button>
+        <button type="button" id="avBtn" class="avb" hidden aria-label="Avisos y mensajes">&#128276; Avisos<b id="avN" hidden></b></button><button type="button" id="pfBtn" data-act="pfgo" hidden>&#128100; Mi perfil</button><button type="button" id="loginBtn">Iniciar sesión</button><button type="button" id="bgBtn" class="own">Editar fondo</button><button type="button" id="accBtn">Acceso</button>
         <span class="role" id="roleTag" hidden></span>
       </div>
     </div>
     <div class="tabbar" id="tabbar"><button type="button" class="tbArr" id="tbL" aria-label="Ver pestañas anteriores" hidden>&lsaquo;</button><nav class="tabs" id="tabs">
-      <a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#libro" class="gst">Libro del año</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#miembros" class="dirz">Miembros</a><a href="#requisitos" class="gst">Requisitos</a><a href="#plan" class="gst">Plan de clase</a><a href="#asistencia" class="gst">Asistencia</a><a href="#actividades">Actividades</a><a href="#especialidades" class="gst">Especialidades</a><a href="#planesp" class="gst">Plan de especialidades</a><a href="#mensajes">Mensajes</a><a href="#clasebiblica">Clase bíblica</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#preguntas">Preguntas</a><a href="#elecciones">Elecciones</a><a href="#archivos">Archivos</a><a href="#informes">Informes</a><a href="#ajustes" class="own">Ajustes</a>
+      <a href="#perfil" id="pfTab" hidden>Mi perfil</a><a href="#inicio" class="gst">Inicio</a><a href="#club" class="gst">Tu club</a><a href="#libro" class="gst">Libro del año</a><a href="#ranking" class="gst">Ranking</a><a href="#unidad">Tu unidad</a><a href="#miembros" class="dirz">Miembros</a><a href="#requisitos" class="gst">Clases</a><a href="#plan" class="gst">Plan de clase</a><a href="#asistencia" class="gst">Asistencia</a><a href="#actividades">Actividades</a><a href="#especialidades" class="gst">Especialidades</a><a href="#planesp" class="gst">Plan de especialidades</a><a href="#mensajes">Mensajes</a><a href="#clasebiblica">Clase bíblica</a><a href="#tesoreria" class="gst">Tesorería</a><a href="#banca">Banca</a><a href="#tienda">Tienda</a><a href="#preguntas">Reto del día</a><a href="#elecciones">Elecciones</a><a href="#archivos">Archivos</a><a href="#informes">Informes</a><a href="#ajustes" class="own">Ajustes</a>
     </nav><button type="button" class="tbArr" id="tbR" aria-label="Ver más pestañas" hidden>&rsaquo;</button></div>
   </div>
 </header>
 
 <main class="band"><div class="wrap">
   <div id="status" class="status aviso"></div>
+
+  <section class="view" id="v-perfil"><div id="pfBox"></div></section>
 
   <section class="view" id="v-inicio">
     <div id="aviso" class="aviso" hidden></div>
@@ -561,16 +601,17 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
   </section>
 
   <section class="view" id="v-requisitos">
-    <div class="head"><div><h2>Requisitos de clase</h2><p>Tarjetas oficiales de la División Sudamericana. Los instructores marcan el avance.</p></div><button class="ins pri" id="rqAdd">Nuevo requisito</button></div>
+    <div class="head"><div><h2>Clases</h2><p>Requisitos y cuadernillos de cada clase (tarjetas oficiales de la División Sudamericana), el avance de cada conquistador y los graduados. Los instructores marcan el avance.</p></div><button class="ins pri" id="rqAdd">Nuevo requisito</button></div>
     <div class="pills" id="rqClases"></div>
+    <div id="rqGrad" style="margin-bottom:24px"></div>
     <div class="panel sesp" style="margin-bottom:24px"><div class="head"><div><h2 id="rqSesT">Lo trabajado</h2><p>Lo que se trabajó cada domingo, la actividad y la tarea para la casa. Se ve siempre el último; los anteriores quedan en el historial.</p></div><button class="pri" id="rqSesNew" hidden>Publicar lo trabajado</button></div><div id="rqSes"></div></div>
     <div class="grid2">
       <div class="panel">
-        <div class="head"><div class="acts" style="gap:16px"><svg class="ring" id="rqRing" viewBox="0 0 120 120"></svg><div><h3 id="rqWho">Elige a un conquistador</h3><p id="rqTxt" class="note"></p></div></div></div>
+        <h3 class="rqtt">Requisitos y cuadernillos</h3><div class="head"><div class="acts" style="gap:16px"><svg class="ring" id="rqRing" viewBox="0 0 120 120"></svg><div><h3 id="rqWho">Elige a un conquistador</h3><p id="rqTxt" class="note"></p></div></div></div>
         <label class="ins" for="rqM" style="margin-bottom:12px">Revisando a<select id="rqM"></select></label>
         <div id="rqList"></div>
       </div>
-      <div class="panel tinted"><h3>Avance de la clase</h3><div class="rows" id="rqProg" style="margin-top:14px"></div></div>
+      <div class="panel tinted"><h3>Avance de la clase</h3><div id="rqProg" style="margin-top:10px"></div></div>
     </div>
     <div class="panel mt libp"><div class="head" style="margin-bottom:10px"><div><h2>Libro de clase</h2><p>El libro de la clase elegida: capítulo por capítulo, con su actividad y su examen.</p></div></div><div id="rqLib"></div></div>
   </section>
@@ -665,8 +706,8 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
   </section>
 
   <section class="view" id="v-preguntas">
-    <div class="panel qday"><div class="head"><div><h2>Preguntas del día</h2><p>Dos preguntas nuevas cada día. Responde bien y gana pioneros: fácil 10, media 20, difícil 30.</p></div><p class="note" id="qdWho"></p></div><div class="cards" id="qDay"></div><p class="note" id="qdHoy" style="margin-top:10px"></p>
-      <details class="adm" id="qzAdm" style="margin-top:12px"></details><button class="adm sm" data-act="new" data-col="quiz" style="margin-top:8px">Nueva pregunta del día</button></div>
+    <div class="panel qday"><div class="head"><div><h2>Reto del día</h2><p>Cada día, una pregunta de la Biblia y un reto con foto. Cada respuesta correcta y cada reto aprobado suman 10 pioneros.</p></div><p class="note" id="qdWho"></p></div><div class="cards" id="qDay"></div><p class="note" id="qdHoy" style="margin-top:10px"></p><div id="rtAdm" class="rtadm" hidden></div><div id="rtGal"></div>
+      <details class="adm" id="qzAdm" style="margin-top:12px"></details><button class="adm sm" data-act="new" data-col="quiz" style="margin-top:8px">Agregar una pregunta del día</button></div>
     <div class="head mt"><div><h2>Dudas frecuentes</h2><p>Lo que más preguntan los conquistadores y sus padres.</p></div><button class="adm pri" data-act="new" data-col="faq">Nueva duda</button></div>
     <div class="list" id="faqList" style="margin-bottom:30px"></div>
     <div class="head"><div><h2>Banco de preguntas</h2><p>Para repasar clase bíblica, ideales, especialidades y concursos.</p></div><div class="acts"><button id="qRand">Pregunta al azar</button><button class="adm pri" data-act="new" data-col="preguntas">Nueva pregunta</button></div></div>
@@ -714,6 +755,6 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261210b"></script><script src="backend.js?v=20261210b"></script><script src="app.js?v=20261210b"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261212a"></script><script src="backend.js?v=20261212a"></script><script src="preguntas.js?v=20261212a"></script><script src="app.js?v=20261212a"></script>
 </body>
 </html>
