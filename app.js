@@ -342,10 +342,10 @@ function renderTienda(){
  const auc=st.tiMode==='s';$('#tiShop').hidden=auc;$('#tiAuc').hidden=!auc;
  $('#tiModeT').classList.toggle('on',!auc);$('#tiModeS').classList.toggle('on',auc);
  $('#tiTitle').textContent=auc?'Subasta':'Tienda del club';
- $('#tiSub').textContent=auc?'Puja con tus pioneros. Gana la oferta más alta al cierre.':'Pide con tus pioneros. El director aprueba y descuenta de tu billetera.';
+ $('#tiSub').textContent=auc?'Puja con tus pioneros. Gana la oferta más alta al cierre. No puedes ofrecer más pioneros de los que tienes: lo que vas ganando en otras subastas queda reservado.':'Pide con tus pioneros. El director aprueba y descuenta de tu billetera.';
  $('#tiNew').textContent=auc?'Nueva subasta':'Nuevo artículo';
  const m=me(),sm=sesM();
- $('#tiLog').innerHTML=sm?`<span>Comprando como <b>${h(sm.nombre)}</b>: tienes <b class="num">${sal(sm)}</b> pioneros.</span><button class="sm" data-act="logout">Salir</button>`:ses?`<span>Entraste como <b>${h(ses.n)}</b> (líder).</span>`:`<span>Para pedir o pujar, entra con tu usuario y contraseña.</span><button class="pri" data-act="login">Entra a la tienda y compra</button>`;
+ $('#tiLog').innerHTML=sm?`<span>Comprando como <b>${h(sm.nombre)}</b>: tienes <b class="num">${sal(sm)}</b> pioneros${comprom(sm)?`, <b class="num">${comprom(sm)}</b> comprometidos en pujas o pedidos; disponibles <b class="num">${dispo(sm)}</b>`:''}.</span><button class="sm" data-act="logout">Salir</button>`:ses?`<span>Entraste como <b>${h(ses.n)}</b> (líder).</span>`:`<span>Para pedir o pujar, entra con tu usuario y contraseña.</span><button class="pri" data-act="login">Entra a la tienda y compra</button>`;
  const cats=['Todo',...new Set(S.tienda.map(t=>t.cat).filter(Boolean))];
  $('#tiCats').innerHTML=cats.map(c=>`<button class="${c===st.tiCat?'on':''}" data-act="ticat" data-v="${h(c)}">${h(c)}</button>`).join('');
  const it=S.tienda.filter(t=>st.tiCat==='Todo'||t.cat===st.tiCat).sort((a,b)=>n0(a.precio)-n0(b.precio));
@@ -360,7 +360,7 @@ function renderTienda(){
   return `<div class="item"><div class="ic">${pic(s.img,s.base)}</div><div class="price"><h3>${h(s.titulo)}</h3><span class="tag ${cerr?'no':'ok'}">${cerr?'Cerrada':'Abierta'}</span></div><p>${h(s.desc)}</p>
   <div class="price"><b>${top?n0(top.monto):n0(s.base)} <small style="font-size:15px">${top?'oferta actual':'base'}</small></b>${s.cierre?`<span class="tag">Cierra ${h(fD(s.cierre,{day:'numeric',month:'short'}))}</span>`:''}</div>
   <p>${cerr?(s.ganador?`Ganó <b>${h(s.ganador)}</b> con ${h(s.monto)} pioneros`:'Sin ganador'):top?`Va ganando <b>${h(short(top.nombre))}</b>, ${pj.length} ${pj.length>1?'ofertas':'oferta'}`:'Sé el primero en pujar'}</p>
-  ${cerr?'':`<div class="acts"><input type="number" min="${min}" step="5" value="${min}" id="pj_${h(s.id)}" style="max-width:120px" aria-label="Tu oferta"><button class="pri" data-act="pujar" data-id="${h(s.id)}">Pujar</button></div>`}
+  ${cerr?'':(()=>{const d=m?dispo(m,s.id):null,lead=top&&m&&top.mid===m.id;if(d!==null&&d<min)return `<div class="acts"><button class="pri" disabled>${lead?'Vas ganando':`Te faltan ${min-d} pioneros`}</button></div><p class="note" style="margin:4px 0 0">${lead?'Tu oferta es la más alta por ahora.':`Puedes ofrecer hasta ${d} pioneros.`}</p>`;return `<div class="acts"><input type="number" min="${min}"${d!==null?` max="${d}"`:''} step="5" value="${min}" id="pj_${h(s.id)}" style="max-width:120px" aria-label="Tu oferta"><button class="pri" data-act="pujar" data-id="${h(s.id)}">Pujar</button></div>${d!==null?`<p class="note" style="margin:4px 0 0">Puedes ofrecer hasta <b>${d}</b> pioneros${lead?' (ya vas ganando)':''}.</p>`:''}`})()}
   <div class="acts adm">${cerr?'':`<button class="sm" data-act="cerrar" data-id="${h(s.id)}">Cerrar y cobrar</button>`}<button class="sm" data-act="edit" data-col="subasta" data-id="${h(s.id)}">Editar</button><label class="btn sm">Foto<input type="file" accept="image/*" data-img="subasta/${h(s.id)}" hidden></label></div></div>`}).join('')||empty('No hay subastas en este periodo.');
 }
 function evCard(e){const pa=S.participa.find(p=>p.id===e.id),np=pa?Object.keys(pa.part||{}).length:0;
@@ -663,6 +663,9 @@ function openLogin(){const f=$('#edf');
   ses={u,tipo:c.tipo,id:c.ref,n:c.n};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m'){yo=c.ref;ls('club-yo',yo)}st.rqClase='';st.unSel='';$('#ed').close();toast('¡Hola, '+short(c.n)+'!');render()};
  $('#ed').showModal();setTimeout(()=>$('#lgU').focus(),50)}
 function logout(){if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
+/* pioneros que ya están comprometidos: pedidos por aprobar y pujas que va ganando en subastas abiertas */
+const comprom=(m,sin)=>(S.pedidos||[]).filter(p=>p.mid===m.id&&p.estado==='pendiente'&&inP(p)).reduce((t,p)=>t+n0(p.precio),0)+S.subasta.filter(x=>x.id!==sin&&x.estado!=='cerrada'&&inP(x)).reduce((t,x)=>{const tp=S.pujas.filter(p=>p.sid===x.id).sort((a,b)=>n0(b.monto)-n0(a.monto))[0];return t+(tp&&tp.mid===m.id?n0(tp.monto):0)},0);
+const dispo=(m,sin)=>Math.max(0,sal(m)-comprom(m,sin));
 const buyer=()=>sesM()||(myId&&S.miembros.find(m=>m.uid===myId))||(admin?me():null)||null;
 
 /* ---------- requisitos: detalles, comentarios y lo trabajado ---------- */
@@ -918,7 +921,7 @@ document.addEventListener('click',async e=>{
  else if(a==='pedir'){
   const m=buyer(),t=S.tienda.find(x=>x.id===id);if(!t)return;
   if(!m){if(admin)toast('Elige arriba, en “Soy”, para quién es el pedido.');else openLogin();return}
-  if(sal(m)<n0(t.precio)){toast(`Te faltan ${n0(t.precio)-sal(m)} pioneros.`);return}
+  if(dispo(m)<n0(t.precio)){const c=comprom(m);toast(`Te faltan ${n0(t.precio)-dispo(m)} pioneros${c?` (tienes ${c} comprometidos en pujas o pedidos)`:''}.`);return}
   if(await act(()=>db.collection('pedidos').add({mid:m.id,nombre:m.nombre||'',item:t.id,art:t.nombre||'',precio:n0(t.precio),estado:'pendiente',per:P,t:Date.now()})))toast('Pedido enviado. El director lo aprobará.');
  }
  else if(a==='aprobar'){const p=S.pedidos.find(x=>x.id===id);if(!p)return;b.disabled=true;
@@ -928,7 +931,7 @@ document.addEventListener('click',async e=>{
   if(!m){if(admin)toast('Elige arriba, en “Soy”, por quién pujas.');else openLogin();return}
   const v=n0($('#pj_'+CSS.escape(id)).value),top=S.pujas.filter(p=>p.sid===id).reduce((x,p)=>Math.max(x,n0(p.monto)),0),min=top?top+5:n0(s.base);
   if(v<min){toast(`La oferta mínima es ${min} pioneros.`);return}
-  if(v>sal(m)){toast(`Solo tienes ${sal(m)} pioneros.`);return}
+  if(v>dispo(m,id)){const c=comprom(m,id);toast(c?`Solo puedes ofrecer ${dispo(m,id)} pioneros: tienes ${sal(m)} y ${c} ya están comprometidos en otras pujas o pedidos.`:`Solo tienes ${sal(m)} pioneros: no puedes ofrecer más de lo que tienes.`);return}
   if(await act(()=>db.collection('pujas').add({sid:id,mid:m.id,nombre:m.nombre||'',monto:v,per:P,t:Date.now()})))toast('¡Oferta registrada!')}
  else if(a==='cerrar'){const s=S.subasta.find(x=>x.id===id);if(!s)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Cerrar? Toca otra vez';return}
   const pj=S.pujas.filter(p=>p.sid===id).sort((x,y)=>n0(y.monto)-n0(x.monto));const win=pj.find(p=>{const m=mById(p.mid);return m&&sal(m)>=n0(p.monto)});
