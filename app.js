@@ -1689,10 +1689,10 @@ const timer=setTimeout(()=>{if(!db)noDb()},10000);
 })();
 
 /* ---------- catálogo oficial de especialidades con sus logos ---------- */
-function renderEsCat(){const box=$('#esCatL');if(!box)return;const all=[...OFI.map(([c,n,a])=>({c,n,a})),...espCustom().filter(x=>!espOfi(x.nombre)).map(x=>({c:'',n:x.nombre,a:x.area,nv:1}))];
+function renderEsCat(){const box=$('#esCatL');if(!box||!$('#esCA'))return;const all=[...OFI.map(([c,n,a])=>({c,n,a})),...espCustom().filter(x=>!espOfi(x.nombre)).map(x=>({c:'',n:x.nombre,a:x.area,nv:1}))];
  $('#esCatN').textContent=`${all.length} especialidades con su logo`;const sel=$('#esCA');if(!sel.options.length)sel.innerHTML=opts(['Todas las áreas',...AREAS]);
  const det=$('#esCat');if(!det.open)return;const q=norm($('#esCQ').value),ar=sel.value;
  const L=all.filter(x=>(ar==='Todas las áreas'||x.a===ar)&&(!q||norm(x.n).includes(q)||x.c.includes(q)));
  box.innerHTML=AREAS.map(a=>{const g=L.filter(x=>x.a===a);return g.length?`<h4>${areaLogo(a)}${h(a)} <small>${g.length}</small></h4><div class="escg">${g.map(x=>`<figure class="${x.nv?'nv':''}">${espLogo(x.n)||'<span class="emlg s ph">'+h(ini(x.n))+'</span>'}<b>${h(x.n)}</b><small>${x.nv?'Agregada por el club':h(x.c.toUpperCase())}</small></figure>`).join('')}</div>`:''}).join('')||empty('No hay especialidades con ese nombre.')}
-$('#esCat').addEventListener('toggle',renderEsCat);$('#esCQ').addEventListener('input',renderEsCat);$('#esCA').addEventListener('change',renderEsCat);
+[['#esCat','toggle'],['#esCQ','input'],['#esCA','change']].forEach(([q,ev])=>{const el=$(q);if(el)el.addEventListener(ev,renderEsCat)});
 }
