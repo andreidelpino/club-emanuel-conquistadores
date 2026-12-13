@@ -9,3 +9,6 @@ _prueba/
 respaldo*.json
 *.local
 .firebase/
+# Fichas de todas las especialidades (~230 MB): se publican solo en Firebase Hosting y se regeneran desde los libros CEP 0250.
+# Las que ya estaban en el repositorio siguen versionadas.
+material/fichas/*.pdf

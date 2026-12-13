@@ -1495,7 +1495,7 @@ function renderPerfil(){const el=$('#pfBox');if(!el)return;const m=actor(),l=m?n
  const tab=$('#pfTab'),btn=$('#pfBtn');if(tab)tab.hidden=!on;if(btn)btn.hidden=!on;
  if(!on){el.innerHTML=empty('Inicia sesión con tu usuario para ver tu perfil.');return}
  if(!m){const ps=perms().map(k=>PERML[k]||k);
-  el.innerHTML=`<div class="panel pfh"><div class="pfa">${l?av(l,'xl'):'<span class="av xl">D</span>'}</div><div class="pfi"><span class="pfk">Mi perfil</span><h2>${h(l?fullN(l):'Dirección del club')}</h2><p>${h(l?(l.cargo||l.rol||'Líder'):'Director del club')}</p><div class="chips">${l&&l.unidad?`<span class="chip">Unidad ${h(l.unidad)}</span>`:''}${l&&l.clase?`<span class="chip">${pin(l.clase)}Clase ${h(l.clase)}</span>`:''}${owner?'<span class="chip t">Acceso total</span>':ps.map(p=>`<span class="chip t">${h(p)}</span>`).join('')}</div></div></div>`;return}
+  el.innerHTML=`<div class="panel pfh"><div class="pfa">${l?av(l,'xl'):'<span class="av xl">D</span>'}</div><div class="pfi"><span class="pfk">Mi perfil</span><h2>${h(l?fullN(l):'Dirección del club')}</h2><p>${h(l?(l.cargo||l.rol||'Líder'):'Director del club')}</p><div class="chips">${l&&l.unidad?`<span class="chip">Unidad ${h(l.unidad)}</span>`:''}${l&&l.clase?`<span class="chip">${pin(l.clase)}Clase ${h(l.clase)}</span>`:''}${owner?'<span class="chip t">Acceso total</span>':ps.map(p=>`<span class="chip t">${h(p)}</span>`).join('')}</div></div></div>${l?'<div class="panel" id="pfUnif" style="margin-top:16px"><p class="note">Cargando tu uniforme…</p></div>':''}`;if(l)fillUnif($('#pfUnif'),l,1);return}
  const c=pv(m,'clase'),u=pv(m,'unidad'),cu=pv(m,'cargoU'),lg=ulogo(u);
  const esA=S.especialidades.filter(e=>e.mid===m.id),esP=esA.filter(inP);
  const inv=S.investidura.filter(i=>i.mid===m.id&&i.estado==='Investido').sort((a,b)=>String(perOf(a)).localeCompare(String(perOf(b))));
@@ -1514,64 +1514,85 @@ function renderPerfil(){const el=$('#pfBox');if(!el)return;const m=actor(),l=m?n
  <div class="grid2" style="align-items:start;margin-top:16px"><div class="panel"><h3>Reto del día y exámenes</h3><div class="stats sm"><div><b>${qOk}</b><span>preguntas acertadas</span></div><div><b>${rOk}</b><span>retos aprobados</span></div></div>${exs.length?`<h4>Exámenes de especialidades</h4><div class="list">${exs.map(x=>`<div class="file n"><div><strong>${h(x.nombre)}</strong><small>${h(fT(x.t))}</small></div><b class="num">${x.nota}/20</b></div>`).join('')}</div>`:''}<a class="btn sm" href="#preguntas" style="margin-top:12px">Ir al reto del día</a></div>
  <div class="panel"><h3>Mis pagos</h3><div class="list">${(S.miscomp||[]).slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(cpRow).join('')||empty('Aún no enviaste comprobantes de Yape.')}</div><a class="btn sm" href="#tesoreria" style="margin-top:12px">Ir a Tesorería</a></div></div>`;fillUnif($('#pfUnif'),m)}
 
-/* ---------- uniforme y banda de especialidades virtuales (según el Reglamento de Uniformes DSA, Perú 2020) ---------- */
-const UNIP=[['camisa','Camisa o blusa caqui'],['pantalon','Pantalón o falda verde petróleo'],['correa','Correa verde petróleo con hebilla dorada'],['panoleta','Pañoleta amarilla de conquistador'],['sujetador','Sujetador (anillo) de la pañoleta'],['gorro','Gorro del club (verde petróleo, cordón dorado)'],['medias','Medias (negras o tobilleras blancas)'],['zapatos','Zapatos o zapatillas negras'],['banda','Banda de especialidades']];
-const UNIF={};
-async function unifGet(mid){if(UNIF[mid]!==undefined)return UNIF[mid];try{const d=await db.doc('uniformes/'+mid).get();UNIF[mid]=d.exists?d.data():{}}catch(x){UNIF[mid]=null}return UNIF[mid]}
-const unifEd=mid=>admin||can('secretaria')||!!(ses&&ses.tipo==='m'&&ses.id===mid);
+/* ---------- uniforme y banda de especialidades virtuales (guía visual del club, Reglamento de Uniformes DSA Perú 2020) ---------- */
+const UNIP=[['camisa','Camisa caqui'],['inferior','Pantalón verde petróleo','Falda verde petróleo'],['calzado','Zapatos negros'],['correa','Correa con hebilla dorada'],['panoleta','Pañoleta amarilla'],['sujetador','Sujetador de la pañoleta'],['gorra','Gorra del club'],['derecha','Insignias de la manga derecha (CLUB y emblema)'],['izquierda','Insignias de la manga izquierda (mundial y campo)'],['nombre','Tira con el nombre'],['banda','Banda de especialidades']];
+const UNIF={};let uniP;
+const loadUni=()=>uniP||(uniP=window.UNIFX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='uniforme/uniforme.js?v=20261213d';s.onload=ok;s.onerror=()=>{uniP=null;ko()};document.head.appendChild(s)}));
+async function unifGet(id){if(UNIF[id]!==undefined)return UNIF[id];try{const d=await db.doc('uniformes/'+id).get();UNIF[id]=d.exists?d.data():{}}catch(x){UNIF[id]=null}return UNIF[id]}
+const unifNorm=u=>({...u,inferior:u.inferior??u.pantalon,calzado:u.calzado??u.zapatos,gorra:u.gorra??u.gorro,per:u.per||(u.sexo==='f'?'d':'v')});
+const unifEd=id=>admin||can('secretaria')||!!(ses&&ses.id===id);
 const unifSee=()=>!!(owner||ses);
 const CLN={'Amigo':'AMIGO','Compañero':'COMPAÑERO','Explorador':'EXPLORADOR','Pionero':'PIONERO','Excursionista':'EXCURSIONISTA','Guía':'GUÍA'};
-const PINR={'Amigo':'#1f4fb4','Compañero':'#d8341f','Explorador':'#13703a','Pionero':'#8a8f96','Excursionista':'#7a1f3a','Guía':'#f2d20a'};
-function unifCls(mid){const iv=S.investidura.filter(i=>i.mid===mid&&i.estado==='Investido');const o=t=>CLASES.filter(c=>iv.some(i=>i.clase===c&&(i.tipo||'Regular')===t));return {reg:o('Regular'),adv:o('Avanzada')}}
-function unifEsp(mid){const seen=new Set(),out=[];S.especialidades.filter(e=>e.mid===mid&&e.nombre).forEach(e=>{const n=espCanon(e.nombre),k=slugU(n);if(seen.has(k))return;seen.add(k);out.push({n,a:e.area||areaDe(n)||''})});
- const ai=a=>{const i=AREAS.indexOf(a);return i<0?99:i};return out.sort((x,y)=>ai(x.a)-ai(y.a)||x.n.localeCompare(y.n,'es'))}
-/* camisa con pines (bolsillo izquierdo), barras de avanzadas encima, insignia de excelencia arriba */
-function unifSvg(m,u){const has=k=>!!u[k],cl=unifCls(m.id),exc=(u.exc||[]).length>0,fem=u.sexo==='f';
- const off=(k,fill)=>has(k)?`fill="${fill}"`:`fill="none" stroke="#9aa3a0" stroke-dasharray="5 4" stroke-width="2"`;
- const pins=cl.reg.map((c,i)=>`<circle cx="${190+i*9.5}" cy="176" r="4.2" fill="${PINR[c]}" stroke="#c9a227" stroke-width="1.4"/>`).join('');
- const bars=cl.adv.map((c,i)=>{const r=Math.floor(i/3),x=188+(i%3)*17,y=163-r*7;return `<g><rect x="${x}" y="${y}" width="16" height="6" fill="${PINR[c]}"/><rect x="${x+5.3}" y="${y}" width="5.4" height="6" fill="#f3c614"/></g>`}).join('');
- const ey=163-Math.ceil(cl.adv.length/3)*7-(cl.adv.length?2:0);
- const excB=exc?`<g transform="translate(193 ${ey-8})"><rect width="34" height="7" fill="#f3c614"/><rect width="4" height="7" fill="#2a4fb8"/><rect x="4" width="3" height="7" fill="#fff"/><rect x="7" width="3" height="7" fill="#d8341f"/><rect x="30" width="4" height="7" fill="#2a4fb8"/><rect x="27" width="3" height="7" fill="#fff"/><rect x="24" width="3" height="7" fill="#d8341f"/></g>`:'';
- const banda=has('banda')?`<path d="M88 78 L122 70 L236 262 L204 276 Z" fill="#1f4a45" opacity=".93"/><rect x="104" y="92" width="12" height="8" fill="#d91023"/><rect x="108" y="92" width="4" height="8" fill="#fff"/>${unifEsp(m.id).slice(0,14).map((e,i)=>`<circle cx="${128+i*7.2}" cy="${118+i*11}" r="3.6" fill="${['#e8c547','#3f8ad8','#e05a47','#6cc06c','#b57edc','#f2f2f2'][i%6]}"/>`).join('')}`:'';
- const legs=fem?`<path d="M96 268 L204 268 L218 352 L82 352 Z" ${off('pantalon','#24453f')}/><rect x="112" y="352" width="22" height="34" fill="#e9c9a8"/><rect x="166" y="352" width="22" height="34" fill="#e9c9a8"/><rect x="112" y="374" width="22" height="12" ${has('medias')?'fill="#fff" stroke="#ccc"':'fill="none" stroke="#9aa3a0" stroke-dasharray="3 3"'}/><rect x="166" y="374" width="22" height="12" ${has('medias')?'fill="#fff" stroke="#ccc"':'fill="none" stroke="#9aa3a0" stroke-dasharray="3 3"'}/>`
-  :`<path d="M98 268 L202 268 L206 386 L156 386 L150 300 L144 386 L94 386 Z" ${off('pantalon','#24453f')}/><rect x="98" y="378" width="46" height="8" ${has('medias')?'fill="#111"':'fill="none"'}/><rect x="156" y="378" width="48" height="8" ${has('medias')?'fill="#111"':'fill="none"'}/>`;
- return `<svg class="unsv" viewBox="0 0 300 410" role="img" aria-label="Uniforme de ${h(short(m.nombre))}">
- ${has('gorro')?`<g><path d="M110 40 Q150 0 190 40 Z" fill="#1f4a45"/><path d="M104 40 L206 40 L214 48 L96 48 Z" fill="#1f4a45"/><path d="M98 46 L212 46" stroke="#d4a72c" stroke-width="2.4"/><path d="M144 16 L156 16 L150 28 Z" fill="#c8102e" stroke="#f3c614"/></g>`:`<path d="M110 40 Q150 0 190 40 Z" fill="none" stroke="#9aa3a0" stroke-dasharray="5 4" stroke-width="2"/>`}
- <circle cx="150" cy="58" r="15" fill="#e9c9a8"/>
- <path d="M96 80 L130 66 L150 78 L170 66 L204 80 L246 150 L222 164 L204 132 L204 270 L96 270 L96 132 L78 164 L54 150 Z" ${off('camisa','#c8b07a')}/>
- ${has('camisa')?`<path d="M150 78 L150 268" stroke="#a8925e" stroke-width="1.5"/><rect x="104" y="170" width="38" height="34" rx="3" fill="#bea56d" stroke="#a8925e"/><rect x="104" y="166" width="38" height="12" rx="2" fill="#b49a62"/><rect x="182" y="170" width="38" height="34" rx="3" fill="#bea56d" stroke="#a8925e"/><rect x="182" y="166" width="38" height="12" rx="2" fill="#b49a62"/><path d="M66 128 L80 120 L86 134 L72 140 Z" fill="#c8102e" stroke="#f3c614" stroke-width="1.5"/><ellipse cx="226" cy="128" rx="9" ry="7" fill="#c8b07a" stroke="#1f4a45" stroke-width="2"/><path d="M222 131 L226 123 L230 131 Z" fill="#c8102e"/>`:''}
- ${has('panoleta')?`<path d="M124 70 L176 70 L150 128 Z" fill="#f2c40f" stroke="#d4a72c"/><path d="M146 116 L154 116 L150 124 Z" fill="#c8102e"/>`:`<path d="M124 70 L176 70 L150 128 Z" fill="none" stroke="#9aa3a0" stroke-dasharray="4 3"/>`}
- ${has('sujetador')?`<rect x="143" y="84" width="14" height="10" rx="3" fill="#d4a72c" stroke="#8a6d16"/>`:''}
- ${pins}${bars}${excB}${banda}
- <rect x="96" y="262" width="108" height="10" ${off('correa','#1f4a45')}/>${has('correa')?`<rect x="141" y="260" width="18" height="14" rx="2" fill="#d4a72c" stroke="#8a6d16"/>`:''}
- ${legs}
- <ellipse cx="121" cy="394" rx="${fem?18:26}" ry="9" ${off('zapatos','#111')}/><ellipse cx="179" cy="394" rx="${fem?18:26}" ry="9" ${off('zapatos','#111')}/>
- </svg>`}
-/* banda virtual: bandera del Perú arriba, nombre, tira de la clase y obleas ordenadas por área */
-function unifBanda(m,u){const es=unifEsp(m.id),cl=unifCls(m.id),last=cl.reg[cl.reg.length-1]||pv(m,'clase'),two=u.secc==2,exc=(u.exc||[]);
- const obl=l=>l.map(e=>`<span class="obl" title="${h(e.n)}${e.a?' · '+h(e.a):''}">${espPh(e.n,'emlg s')}</span>`).join('');
- const tira=c=>`<span class="tira" style="background:${PINR[c]};color:${c==='Guía'||c==='Pionero'?'#222':'#fff'}">${h(CLN[c]||c)}</span>`;
- const exB=exc.map(y=>`<span class="bexc">&#9733; Conquistador del año ${h(y)}</span>`).join('');
- const fr=two?es.slice(0,24):es,bk=two?es.slice(24):[];
- const front=`<div class="bnd"><span class="bflag" aria-label="Bandera del Perú"><i></i><i></i><i></i></span><span class="bnm">${h(short(m.nombre))}</span>${last?tira(last):''}${two?'':exB}<div class="bobl">${obl(fr)}</div><span class="bc2" aria-hidden="true"></span></div>`;
- const back=`<div class="bnd bk"><span class="bkt">Atrás</span>${cl.reg.map(tira).join('')}${exB}<div class="bobl">${obl(bk)}</div><span class="bc2" aria-hidden="true"></span></div>`;
- return `<div class="bnds">${front}${two?back:''}</div><p class="note">${es.length?`${es.length} ${es.length===1?'especialidad':'especialidades'} en la banda, agrupadas por área. Se agregan solas cada vez que apruebas una.`:'Tu banda está vacía: cada especialidad que apruebes aparecerá aquí sola.'}</p>`}
-function unifHtml(m,u,ed,full){const cl=unifCls(m.id),tiene=UNIP.filter(([k])=>u[k]).length;
- const list=`<div class="unck">${UNIP.map(([k,l])=>ed?`<label class="ck"><input type="checkbox" data-un="${k}"${u[k]?' checked':''}>${h(l)}</label>`:`<span class="${u[k]?'ok':'no'}">${u[k]?'&#10003;':'&#10007;'} ${h(l)}</span>`).join('')}</div>
- ${ed?`<div class="cols"><label>Uso<select data-uns="sexo">${opts(['Pantalón','Falda'],u.sexo==='f'?'Falda':'Pantalón')}</select></label><label>Banda<select data-uns="secc">${opts(['Una sección (adelante)','Dos secciones (adelante y atrás)'],u.secc==2?'Dos secciones (adelante y atrás)':'Una sección (adelante)')}</select></label></div>`:''}
- ${ed&&(admin||can('secretaria'))?`<label class="ck"><input type="checkbox" data-unx${(u.exc||[]).includes(String(P))?' checked':''}>&#9733; Conquistador del año ${h(P)} (insignia de excelencia; la otorga la dirección)</label>`:''}
- ${ed?`<div class="acts"><button type="button" class="pri sm" data-act="unsave" data-id="${h(m.id)}">Guardar uniforme</button></div>`:''}`;
- return `<div class="unw"><div class="unfig">${unifSvg(m,u)}<p class="note">${tiene} de ${UNIP.length} piezas${cl.reg.length?` · pines: ${cl.reg.join(', ')}`:''}${cl.adv.length?` · barras: ${cl.adv.length}`:''}. Las clases y las especialidades se colocan solas.</p></div>
- <div class="unin"><h4>¿Qué parte del uniforme tienes?</h4>${list}${u.banda?`<h4 style="margin-top:14px">Banda de especialidades virtual</h4>${unifBanda(m,u)}`:''}</div></div>`}
-async function fillUnif(el,m){if(!el)return;if(!unifSee()){el.innerHTML='';return}const u=await unifGet(m.id);
- if(u===null){el.innerHTML='<p class="note">No se pudo cargar el uniforme.</p>';return}
- el.innerHTML=`<h3>&#128085; ${ses&&ses.id===m.id?'Mi uniforme':'Uniforme de '+h(short(m.nombre))}</h3><p class="note">Según el Reglamento de Uniformes DSA (Perú): camisa caqui, pantalón o falda verde petróleo, pañoleta amarilla, pines de clase en la tapa del bolsillo izquierdo y barras de las avanzadas encima.</p>${unifHtml(m,u,unifEd(m.id))}`;el.dataset.mid=m.id}
-async function unifSave(mid,b){const box=b.closest('.unw').parentElement,g=k=>box.querySelector(`[data-un="${k}"]`),s=k=>box.querySelector(`[data-uns="${k}"]`);
- const d={t:Date.now()};UNIP.forEach(([k])=>{const c=g(k);if(c)d[k]=c.checked});d.sexo=s('sexo')&&s('sexo').value==='Falda'?'f':'m';d.secc=s('secc')&&/^Dos/.test(s('secc').value)?2:1;
- const x=box.querySelector('[data-unx]');if(x){const ex=new Set(((UNIF[mid]||{}).exc)||[]);x.checked?ex.add(String(P)):ex.delete(String(P));d.exc=[...ex].sort()}
- b.disabled=true;const ok=await act(()=>db.doc('uniformes/'+mid).set(d,{merge:true}));b.disabled=false;if(ok){UNIF[mid]={...(UNIF[mid]||{}),...d};fillUnif(box,mById(mid));toast('Uniforme guardado.')}}
+const RIBB={'Amigo':'#146db4','Compañero':'#db2624','Explorador':'#178439','Pionero':'#949797','Excursionista':'#902357','Guía':'#ffcc14'};
+const AREAC={'Actividades misioneras y comunitarias':'#164c95','Actividades profesionales':'#852968','Actividades agropecuarias':'#8a5a2b','Ciencia y salud':'#5b3f9e','Estudio de la naturaleza':'#f8f0ca','Habilidades domésticas':'#dd841b','Artes y habilidades manuales':'#2c7992','Actividades recreativas':'#197453','ADRA':'#b21e24'};
+const nom1=p=>String(p.nombre||'').trim().split(/\s+/)[0]||'';
+/* clases (pines y barras) en orden oficial: los conquistadores por su investidura; los líderes las marcan */
+function unifCls(p,lid,u){if(lid)return {reg:CLASES.filter(c=>(u.reg||[]).includes(c)),adv:CLASES.filter(c=>(u.adv||[]).includes(c))};
+ const iv=S.investidura.filter(i=>i.mid===p.id&&i.estado==='Investido');const o=t=>CLASES.filter(c=>iv.some(i=>i.clase===c&&(i.tipo||'Regular')===t));return {reg:o('Regular'),adv:o('Avanzada')}}
+/* especialidades y maestrías agrupadas por área (orden de los libros oficiales); cada maestría encabeza su grupo */
+function unifEsp(id){const seen=new Set(),out=[];S.especialidades.filter(e=>e.mid===id&&e.nombre).forEach(e=>{const n=espCanon(e.nombre),k=slugU(n);if(seen.has(k))return;seen.add(k);out.push({n,a:e.area||areaDe(n)||'',m:/^maestr/i.test(n)})});
+ const ai=a=>{const i=AREAS.indexOf(a);return i<0?99:i};return out.sort((x,y)=>ai(x.a)-ai(y.a)||(y.m-x.m)||x.n.localeCompare(y.n,'es'))}
+/* filas de la banda: cada área empieza fila; maestría centrada y más grande; especialidades de 3 en 3 */
+function bandRows(es){const rows=[];let a=null,cur=null;es.forEach(e=>{if(e.a!==a||e.m||!cur||cur.it.length===3||cur.m){a=e.a;if(e.m){rows.push({m:1,it:[e]});cur=null;return}cur={it:[]};rows.push(cur)}cur.it.push(e)});return rows}
+let bandN=0;
+function bandSvg(p,u,cls,rows,o={}){const id='bc'+(++bandN),top=!o.back;let y=top?18:16,s='';
+ if(top){s+=`<rect x="23" y="18" width="54" height="36" fill="#d71626" stroke="#fff" stroke-width=".7"/><rect x="41" y="18" width="18" height="36" fill="#fff"/>`;
+  const nm=nom1(p).toUpperCase(),fs=Math.min(9,74/Math.max(4,nm.length*.66));s+=`<rect x="10" y="64" width="80" height="16" fill="#fff" stroke="#241e21"/><text x="50" y="${72+fs*.36}" text-anchor="middle" fill="#241e21" font-family="DejaVu Sans,Verdana,sans-serif" font-weight="bold" font-size="${fs.toFixed(1)}">${h(nm)}</text>`;y=89;
+  cls.forEach(c=>{s+=`<rect x="12" y="${y}" width="76" height="15" fill="${RIBB[c]}" stroke="#ffce32" stroke-width=".9"/><text x="50" y="${y+10}" text-anchor="middle" fill="${c==='Pionero'||c==='Guía'?'#241e21':'#fff'}" font-family="DejaVu Sans,Verdana,sans-serif" font-weight="bold" font-size="7">${CLN[c]}</text>`;y+=18});y+=8}
+ else{s+=`<text x="50" y="30" text-anchor="middle" fill="#f6f4df" font-family="DejaVu Sans,Verdana,sans-serif" font-weight="bold" font-size="8" letter-spacing="1">ATRÁS</text>`;y=44}
+ const pat=(e,cx,cy,r)=>{const lg=espLogoUrl(e.n),tip=h(e.n)+(e.a?' · '+h(e.a):'');return `<g class="bsp" data-tip="${tip}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${AREAC[e.a]||'#2c7992'}" stroke="#ffce32" stroke-width="${e.m?2:1.3}"/>${lg?`<image href="${h(lg)}" x="${cx-r+1.4}" y="${cy-r+1.4}" width="${2*r-2.8}" height="${2*r-2.8}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`:`<text x="${cx}" y="${cy+4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${h(ini(e.n))}</text>`}</g>`};
+ const lim=o.fix?o.fix-110:1e9;let shown=0;
+ for(const r of rows){const rh=r.m?40:32;if(y+rh>lim)break;
+  if(r.m){s+=pat(r.it[0],50,y+18,18);y+=40}else{const xs=r.it.length===1?[50]:r.it.length===2?[35.5,64.5]:[21,50,79];r.it.forEach((e,i)=>s+=pat(e,xs[i],y+12.5,12.5));y+=32}shown+=r.it.length}
+ const H=o.fix||Math.max(top?567:420,y+(top?100:50));
+ const c2=top?UNIFX.c2.replace('translate(50 504)',`translate(50 ${H-63})`):'';
+ return {shown,H,g:`<defs><clipPath id="${id}" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><linearGradient id="${id}g"><stop stop-color="#112a25"/><stop offset=".42" stop-color="#235342"/><stop offset="1" stop-color="#102d27"/></linearGradient></defs><path d="M0 0H100V${H-44}L50 ${H}L0 ${H-44}Z" fill="url(#${id}g)" stroke="#241e21" stroke-width="2"/><path d="M4 3V${H-47}L50 ${H-7}L96 ${H-47}V3" fill="none" stroke="#7d9981"/>${s}${c2}`}}
+/* figura armada por capas: brazos, piernas, inferior, calzado, camisa, correa, mangas, nombre, logros, banda, pañoleta, sujetador, rostro, gorra */
+function unifSvg(p,u,lid){const k=(lid?'l':'c')+(u.per==='d'?'d':'v'),C=UNIFX.ch[k],has=x=>!!u[x],cl=unifCls(p,lid,u),exc=!lid&&(u.exc||[]).length>0;let s=C.defs;
+ const L=(n,on)=>C[n+(on?'1':'0')]||'';
+ s+=C.brazos+(C.piernas||'')+L('inferior',has('inferior'))+L('calzado',has('calzado'))+L('camisa',has('camisa'))+L('correa',has('correa'));
+ if(has('camisa')){s+=has('derecha')?C.derecha:C.derecha_gris;s+=has('izquierda')?C.izquierda:C.izquierda_gris;
+  if(has('nombre')){const nm=nom1(p).toUpperCase(),fs=Math.min(6,58/Math.max(4,nm.length*.64));s+=`<rect x="92" y="318" width="66" height="10" fill="#f6f4df" stroke="#103e33" stroke-width="1.4"/><text x="125" y="${323+fs*.36}" text-anchor="middle" fill="#103e33" font-family="DejaVu Sans,Verdana,sans-serif" font-weight="bold" font-size="${fs.toFixed(1)}">${h(nm)}</text>`}
+  const n=cl.reg.length;cl.reg.forEach((c,i)=>s+=`<g class="bsp" data-tip="Clase ${h(c)}">`+UNIFX.pinT.replace('translate(X Y)',`translate(${235-6*(n-1)+12*i} 341)`).replace('FILL',UNIFX.pin[CLASES.indexOf(c)])+'</g>');
+  const pos=q=>q===1?[235]:q===2?[223.5,246.5]:[212,235,258],a=cl.adv;
+  a.forEach((c,i)=>{const r=i<3?0:1,q=r?a.length-3:Math.min(3,a.length),x=pos(q)[r?i-3:i],y=r?315:324;s+=`<g class="bsp" data-tip="Avanzada de ${h(c)}"><rect x="${x-11}" y="${y-3.6}" width="22" height="7.2" fill="${RIBB[c]}" stroke="#241e21" stroke-width=".45"/><rect x="${x-3.66}" y="${y-3.6}" width="7.32" height="7.2" fill="#ffe22a" stroke="#241e21" stroke-width=".35"/></g>`});
+  if(exc){const y=!a.length?324:a.length<=3?315:306;s+=`<g class="bsp" data-tip="Conquistador del año ${h((u.exc||[]).join(', '))}"><g transform="translate(235 ${y})"><rect x="-18" y="-4" width="36" height="8" fill="#23438e" stroke="#241e21" stroke-width=".5"/><rect x="-15" y="-4" width="30" height="8" fill="#fff"/><rect x="-12.5" y="-4" width="25" height="8" fill="#c62326"/><rect x="-11" y="-4" width="22" height="8" fill="#ffe526"/></g></g>`}}
+ if(has('banda')){const b=bandSvg(p,u,cl.reg,bandRows(unifEsp(p.id)),{fix:567});s+=`<g transform="translate(73 251) rotate(-39) scale(.52)">${b.g}</g>`}
+ if(has('panoleta'))s+=C.panoleta1+L('sujetador',has('sujetador'));else s+=C.panoleta0;
+ const f=C.face;s+=`<image href="uniforme/${k}.png" x="${f[0]}" y="${f[1]}" width="${f[2]}" height="${f[3]}"/>`;if(has('gorra'))s+=C.gorra;
+ return `<svg class="unsv" viewBox="20 0 320 900" role="img" aria-label="Uniforme de ${h(nom1(p))}"><g stroke-linecap="round" stroke-linejoin="round">${s}</g></svg>`}
+/* banda extendida (una o dos secciones) con el nombre de cada especialidad al pasar el cursor */
+function unifBanda(p,u,lid){const es=unifEsp(p.id),cl=unifCls(p,lid,u),rows=bandRows(es),two=u.secc==2;
+ const sv=(b,lbl)=>`<figure class="bndx"><svg viewBox="-3 -3 106 ${b.H+6}" style="aspect-ratio:106/${b.H+6}" role="img" aria-label="${lbl}"><g stroke-linecap="round" stroke-linejoin="round">${b.g}</g></svg><figcaption>${lbl}</figcaption></figure>`;
+ let html;if(two){const f=bandSvg(p,u,cl.reg,rows,{fix:567});let k=0,c=0;for(const r of rows){if(c+r.it.length>f.shown)break;c+=r.it.length;k++}
+  const b=bandSvg(p,u,[],rows.slice(k),{back:1});html=sv(f,'Adelante')+sv(b,'Atrás')}else html=sv(bandSvg(p,u,cl.reg,rows),'Banda');
+ const nm=es.filter(e=>e.m).length;
+ return `<div class="bnds">${html}</div><p class="note">${es.length?`${es.length-nm} ${es.length-nm===1?'especialidad':'especialidades'}${nm?` y ${nm} ${nm===1?'maestría':'maestrías'}`:''}, agrupadas por área. Pasa el cursor (o toca) cada oblea para ver su nombre. Se agregan solas cada vez que apruebas una.`:'Todavía no hay especialidades: cada una que apruebes aparecerá aquí sola, agrupada por área.'}</p>`}
+function unifHtml(p,u,ed,lid){const cl=unifCls(p,lid,u),tiene=UNIP.filter(([k])=>u[k]).length,lbl=(x)=>u.per==='d'&&x[2]?x[2]:x[1];
+ const list=`<div class="unck">${UNIP.map(x=>ed?`<label class="ck"><input type="checkbox" data-un="${x[0]}"${u[x[0]]?' checked':''}>${h(lbl(x))}</label>`:`<span class="${u[x[0]]?'ok':'no'}">${u[x[0]]?'&#10003;':'&#10007;'} ${h(lbl(x))}</span>`).join('')}</div>`;
+ const sel=ed?`<div class="cols"><label>Figura<select data-uns="per">${opts(lid?['Consejero','Consejera']:['Conquistador','Conquistadora'],u.per==='d'?(lid?'Consejera':'Conquistadora'):(lid?'Consejero':'Conquistador'))}</select></label><label>Banda<select data-uns="secc">${opts(['Una sección','Dos secciones (adelante y atrás)'],u.secc==2?'Dos secciones (adelante y atrás)':'Una sección')}</select></label></div>`:'';
+ const lc=ed&&lid?`<h4 style="margin-top:12px">Mis clases investidas</h4><div class="unck">${CLASES.map(c=>`<label class="ck"><input type="checkbox" data-unr="${h(c)}"${(u.reg||[]).includes(c)?' checked':''}>${h(c)}</label><label class="ck"><input type="checkbox" data-una="${h(c)}"${(u.adv||[]).includes(c)?' checked':''}>Avanzada de ${h(c)}</label>`).join('')}</div>`:'';
+ const ex=ed&&!lid&&(admin||can('secretaria'))?`<label class="ck"><input type="checkbox" data-unx${(u.exc||[]).includes(String(P))?' checked':''}>&#9733; Conquistador del año ${h(P)} (barra de excelencia; la otorga la dirección)</label>`:'';
+ return `<div class="unw"><div class="unfig">${unifSvg(p,u,lid)}<p class="note">${tiene} de ${UNIP.length} piezas${cl.reg.length?` · pines: ${cl.reg.join(', ')}`:''}${cl.adv.length?` · barras: ${cl.adv.length}`:''}. ${lid?'':'Las clases y las especialidades se colocan solas.'}</p></div>
+ <div class="unin"><h4>¿Qué partes del uniforme tienes?</h4><p class="note">Lo que falta se ve en gris en la figura.</p>${list}${sel}${lc}${ex}${ed?`<div class="acts"><button type="button" class="pri sm" data-act="unsave" data-id="${h(p.id)}"${lid?' data-l="1"':''}>Guardar uniforme</button></div>`:''}</div></div>
+ <h4 style="margin-top:18px">&#127895; ${lid||!(ses&&ses.id===p.id)?'Banda de especialidades':'Mi banda de especialidades'}</h4>${unifBanda(p,u,lid)}`}
+async function fillUnif(el,p,lid){if(!el)return;if(!unifSee()){el.innerHTML='';return}
+ try{await loadUni()}catch(x){el.innerHTML='<p class="note">No se pudo cargar el uniforme.</p>';return}
+ const u0=await unifGet(p.id);if(u0===null){el.innerHTML='<p class="note">No se pudo cargar el uniforme.</p>';return}const u=unifNorm(u0);
+ el.innerHTML=`<h3>&#128085; ${ses&&ses.id===p.id?'Mi uniforme':'Uniforme de '+h(nom1(p))}</h3><p class="note">Uniforme de gala según la guía visual del club y el Reglamento de Uniformes DSA Perú: pines de clase en la tapa del bolsillo izquierdo, barras de las avanzadas encima y la barra de excelencia arriba.</p>${unifHtml(p,u,unifEd(p.id),lid)}`;el.dataset.id=p.id;el.dataset.l=lid?'1':''}
+async function unifSave(id,b){const box=b.closest('.unw').parentElement,lid=!!b.dataset.l,q=x=>box.querySelector(x);
+ const d={t:Date.now()};UNIP.forEach(([k])=>{const c=q(`[data-un="${k}"]`);if(c)d[k]=c.checked});
+ const pe=q('[data-uns="per"]');if(pe)d.per=/a$/.test(pe.value)?'d':'v';const sc=q('[data-uns="secc"]');if(sc)d.secc=/^Dos/.test(sc.value)?2:1;
+ if(lid){d.reg=[...box.querySelectorAll('[data-unr]:checked')].map(x=>x.dataset.unr);d.adv=[...box.querySelectorAll('[data-una]:checked')].map(x=>x.dataset.una)}
+ const x=q('[data-unx]');if(x){const ex=new Set(((UNIF[id]||{}).exc)||[]);x.checked?ex.add(String(P)):ex.delete(String(P));d.exc=[...ex].sort()}
+ b.disabled=true;const ok=await act(()=>db.doc('uniformes/'+id).set(d,{merge:true}));b.disabled=false;
+ if(ok){UNIF[id]={...(UNIF[id]||{}),...d};fillUnif(box,lid?S.lideres.find(l=>l.id===id):mById(id),lid);toast('Uniforme guardado.')}}
 function openUnif(mid){const m=mById(mid);if(!m||!unifSee())return;const d=$('#cvd'),b=$('#cvb');b.innerHTML=`<header class="cvh">${av(m,'l')}<div><span class="cvk">Uniforme y banda virtual</span><h3>${h(fullN(m))}</h3><span>${h(pv(m,'unidad')?'Unidad '+pv(m,'unidad'):'')}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header><div id="unDlg"><p class="note">Cargando…</p></div>`;
  d.onclick=e=>{if(e.target===d||e.target.closest('[data-cvclose]'))d.close()};if(!d.open)d.showModal();fillUnif($('#unDlg'),m)}
+/* globo con el nombre de la oblea, al pasar el cursor o al tocar */
+{let tipEl;const show=(t,x,y)=>{if(!tipEl){tipEl=document.createElement('div');tipEl.className='btip';document.body.appendChild(tipEl)}tipEl.textContent=t;tipEl.style.left=x+'px';tipEl.style.top=y+'px';tipEl.hidden=false};
+ const at=e=>{const g=e.target.closest&&e.target.closest('.bsp[data-tip]');if(!g){if(tipEl)tipEl.hidden=true;return}const r=g.getBoundingClientRect();show(g.dataset.tip,r.left+r.width/2,r.top)};
+ document.addEventListener('mouseover',at);document.addEventListener('click',at);addEventListener('scroll',()=>{if(tipEl)tipEl.hidden=true},{passive:true})}
 /* ---------- carpetas: examen en línea con preguntas al azar ---------- */
 const myEx=(mid,cid)=>(S.espexam||[]).find(x=>x.id===mid+'_'+cid);
 const bancoOf=c=>(c.banco||[]).filter(q=>q&&q.q);
@@ -1890,7 +1911,7 @@ async function cfAct(a,id,b){
  else if(a==='cfdel'){if(!confirm('¿Borrar esta entrega para que pueda subir su ficha otra vez?'))return;if(await act(()=>db.doc('espfichas/'+id).delete()))toast('Listo: ya puede subir su ficha otra vez.');renderCfBox()}}
 
 /* ---------- requisitos de cualquier especialidad (solo instructores y directiva) ---------- */
-let reqP=null;const loadReq=()=>reqP||(reqP=new Promise((ok,no)=>{if(window.ESP_REQ)return ok();const sc=document.createElement('script');sc.src='esp-req.js?v=20261213c';sc.onload=ok;sc.onerror=()=>{reqP=null;no()};document.head.appendChild(sc)}));
+let reqP=null;const loadReq=()=>reqP||(reqP=new Promise((ok,no)=>{if(window.ESP_REQ)return ok();const sc=document.createElement('script');sc.src='esp-req.js?v=20261213d';sc.onload=ok;sc.onerror=()=>{reqP=null;no()};document.head.appendChild(sc)}));
 const NIVN=['','Nivel 1','Nivel 2','Nivel 3','Nivel 4'];
 const reqLi=t=>{const[a,...z]=String(t).split('\n');return '<li>'+h(a)+(z.length?'<ul>'+z.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':'')+'</li>'};
 async function openEspReq(n){if(!staffEx())return;const r=espOfi(n),d=$('#cvd'),b=$('#cvb');const nom=r?r[1]:n,area=r?r[2]:(areaDe(n)||'');
@@ -1899,6 +1920,7 @@ async function openEspReq(n){if(!staffEx())return;const r=espOfi(n),d=$('#cvd'),
  try{await loadReq()}catch(x){b.innerHTML='<p class="note cvload">No se pudieron cargar los requisitos. Revisa tu conexión.</p><button type="button" class="sm" data-cvclose>Cerrar</button>';return}
  const q=r&&window.ESP_REQ[r[0]],li=t=>{const[a,...z]=String(t).split('\n');return `<li>${h(a)}${z.length?'<ul>'+z.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':''}</li>`};
  b.innerHTML=`<header class="cvh">${espPh(nom,'emlg')}<div><span class="cvk">Requisitos de la especialidad${r?' · '+h(r[0].replace(/^([a-z]+)(\d+)$/,'$1 $2').toUpperCase()):''}</span><h3>${h(nom)}</h3><span>${h(area)}${q&&q[0]?' · '+NIVN[q[0]]:''}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header>
+ ${r&&(window.ESP_FICHA||[]).includes(r[0])?`<div class="cvdl"><a class="btn pri sm" href="https://club-emanuel.web.app/material/fichas/${r[0]}.pdf" target="_blank" rel="noopener" download>&#11015; Descargar la ficha para completar (PDF)</a><span class="note">Solo para instructores y directiva: imprímela o compártela con tus conquistadores.</span></div>`:''}
  ${q?`<section class="cvg cvreq"><h4>&#128203; Requisitos</h4><ol>${q[1].map(reqLi).join('')}</ol></section><p class="note">Tomados del libro oficial de especialidades (CEP 0250). Revisa la ficha para los detalles y los recuadros de imágenes.</p>`:'<p class="note">Aún no tenemos los requisitos de esta especialidad en la app. Revísalos en el libro oficial del área.</p>'}
  <div class="acts">${carp?`<button type="button" class="pri" data-act="carpopen" data-id="${h(carp.id)}">Abrir su carpeta (Desarrolla una especialidad conmigo)</button>`:''}<button type="button" class="sm" data-cvclose>Cerrar</button></div>`;b.scrollTop=0}
 function goEspCat(a){if(!staffEx())return;location.hash='#especialidades';setTimeout(()=>{const det=$('#esCat'),sel=$('#esCA'),q=$('#esCQ');if(!det)return;det.open=true;renderEsCat();if(sel){sel.value=a;}if(q)q.value='';renderEsCat();
