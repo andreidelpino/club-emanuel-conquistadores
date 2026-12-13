@@ -123,7 +123,7 @@ const SCH={
  pagos:{t:'Pago',per:1,f:[['mid','Conquistador','mem'],['concepto','Concepto','cuota'],['monto','Monto en soles','num'],['fecha','Fecha','date'],['metodo','Medio','sel',['Yape','Efectivo','Transferencia','Padrino']],['estado','Estado','sel',['Pagado','Pendiente','Exonerado']],['nota','Nota']]},
  cuotas:{t:'Concepto de pago',per:1,f:[['concepto','Concepto (ej. Cuota de marzo)'],['monto','Monto en soles','num'],['vence','Fecha límite','date'],['desc','Detalle','area']]},
  registro:{t:'Ficha de inscripción',f:[['nombre','Nombre del conquistador'],['nac','Fecha de nacimiento','date'],['apoderado','Padre, madre o apoderado'],['telefono','Teléfono del apoderado'],['unidad','Unidad','list'],['clase','Clase','sel',['',...CLASES]],['salud','Alergias o condición de salud','area'],['seguro','Seguro','sel',['Pendiente','Inscrito']],['inscripcion','Inscripción','sel',['Pendiente','Pagada','Exonerada']],['plan','Tipo de inscripción','sel',['Regular','Plus']],['estado','Estado de la ficha','sel',['Nueva','Revisada','Archivada']],['nota','Notas de la directiva','area']]},
- lideres:{t:'Líder',f:[['nombre','Nombre completo'],['cargo','Cargo (ej. Director asociado, instructor)'],['rol','Permisos','sel',['consejero','instructor','directiva']],['unidad','Unidad que acompaña','list'],['clase','Clase que enseña','sel',['',...CLASES]],['orden','Orden','num']]},
+ lideres:{t:'Líder',f:[['nombre','Nombre completo'],['cargo','Cargo (ej. Director asociado, instructor)'],['rol','Permisos','sel',['consejero','instructor','directiva']],['unidad','Unidad que acompaña','list'],['clase','Clase que enseña','sel',['',...CLASES]],['bio','Breve resumen (se ve en la pestaña Clases)','area'],['orden','Orden','num']]},
  info:{t:'Sección',f:[['titulo','Título'],['contenido','Contenido','area'],['orden','Orden','num']]},
  unidades:{t:'Unidad',f:[['nombre','Nombre'],['lema','Lema'],['versiculo','Versículo'],['cancion','Canción'],['edad','Edades (ej. 10 a 11 años)'],['genero','Género','sel',['','Femenino','Masculino','Mixto']],['capitan','Capitán(a)'],['clases','Clases'],['grito','Grito o canto','area'],['desc','Descripción','area']]},
  especialidades:{t:'Especialidad',per:1,f:[['mid','Conquistador','mem'],['nombre','Especialidad'],['area','Área','sel',AREAS],['fecha','Fecha','date']]},
@@ -316,7 +316,7 @@ function renderUnidad(){
  $('#unMemT').textContent='Integrantes de '+u;
  $('#unMems').innerHTML=ms.slice().sort(byName).map(x=>{const ne=S.especialidades.filter(e=>inP(e)&&e.mid===x.id).length;const c=pv(x,'clase');
   const cu=pv(x,'cargoU');
-  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span><label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
+  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span>${unifSee()?`<button type="button" class="sm" data-act="unif" data-id="${h(x.id)}">&#128085; Uniforme y banda</button>`:''}<label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
  $('#unCargos').innerHTML=RU.map(r=>{const who=ms.filter(x=>pv(x,'cargoU')===r);return `<div class="item"><div class="price"><h3>${h(r)}</h3>${who.length?who.map(x=>`<span class="cu">${h(short(x.nombre))}</span>`).join(''):'<span class="tag">Sin asignar</span>'}</div><p>${h(RESP[r])}</p></div>`}).join('');
 }
 function renderBanca(){
@@ -416,7 +416,9 @@ function renderGrad(advT){const el=$('#rqGrad');if(!el)return;const c=st.rqClase
  const gs=S.investidura.filter(i=>i.clase===c&&i.estado==='Investido').map(i=>({i,m:mById(i.mid)})).filter(o=>o.m||o.i.nombreM).sort((a,b)=>String(perOf(b.i)).localeCompare(String(perOf(a.i)))||String((a.m||{}).nombre||a.i.nombreM).localeCompare(String((b.m||{}).nombre||b.i.nombreM),'es'));
  const reg=gs.filter(o=>o.i.tipo!=='Avanzada'),adv=gs.filter(o=>o.i.tipo==='Avanzada');
  const card=o=>{const m=o.m||{nombre:o.i.nombreM};return `<div class="grd">${av(m,'l')}<b>${h(short(m.nombre))}</b><span class="note">${h(perOf(o.i)||'')}</span></div>`};
- el.innerHTML=`<div class="panel grads" style="--cc:${CC[c]}"><div class="head"><div><span class="grk">&#127891; Graduados</span><h2>${pin(c)}Clase ${h(c)}</h2><p>Los conquistadores que ya fueron investidos en esta clase.</p></div><div class="stats sm"><div><b>${reg.length}</b><span>regular</span></div><div><b>${adv.length}</b><span>avanzada</span></div></div></div>
+ const ins=S.lideres.filter(l=>l.clase===c),enC=S.miembros.filter(m=>pv(m,'clase')===c).length;
+ const insH=ins.length?`<div class="panel insc" style="--cc:${CC[c]}"><span class="grk">&#129517; ${ins.length>1?'Instructores':'Instructor(a)'} de la clase ${h(c)}</span>${ins.map(l=>`<div class="insr">${av(l,'l')}<div><h3>${h(fullN(l))}</h3><p class="note">${h(l.cargo||'Instructor(a)')} · Enseña la clase ${h(c)}</p>${l.bio?`<p class="insb">${h(l.bio)}</p>`:''}<p class="insn"><span><b>${enC}</b> ${enC===1?'conquistador':'conquistadores'} en la clase este año</span><span><b>${reg.length}</b> investidos en regular</span><span><b>${adv.length}</b> en avanzada</span></p></div></div>`).join('')}</div>`:(admin||can('secretaria')?`<div class="panel insc"><p class="note" style="margin:0">La clase ${h(c)} aún no tiene instructor asignado. Asígnalo en Directiva → líderes, en “Clase que enseña”.</p></div>`:'');
+ el.innerHTML=insH+`<div class="panel grads" style="--cc:${CC[c]}"><div class="head"><div><span class="grk">&#127891; Graduados</span><h2>${pin(c)}Clase ${h(c)}</h2><p>Los conquistadores que ya fueron investidos en esta clase.</p></div><div class="stats sm"><div><b>${reg.length}</b><span>regular</span></div><div><b>${adv.length}</b><span>avanzada</span></div></div></div>
  ${gs.length?`${reg.length?`<h4>Clase regular</h4><div class="grds">${reg.map(card).join('')}</div>`:''}${adv.length?`<h4>Clase avanzada${advT?': '+h(advT):''}</h4><div class="grds">${adv.map(card).join('')}</div>`:''}`:empty('Aún no hay graduados registrados en esta clase. Se registran en Actividades → Investidura, con estado “Investido”.')}</div>`}
 function openReq(id){
  const items=tarjeta(st.rqClase),cur=items.find(i=>i.id===id)||{s:'I. Generales',t:''};
@@ -823,6 +825,7 @@ function tbArrows(){const t=$('#tabs');if(!t)return;const sc=t.scrollWidth>t.cli
 $('#tbL').onclick=()=>$('#tabs').scrollBy({left:-220,behavior:'smooth'});$('#tbR').onclick=()=>$('#tabs').scrollBy({left:220,behavior:'smooth'});
 $('#tabs').addEventListener('scroll',tbArrows,{passive:true});addEventListener('resize',tbArrows);
 addEventListener('hashchange',route);route();
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[role=button][data-act]')){e.preventDefault();t.click()}});
 
 /* ---------- events ---------- */
 $('#yo').onchange=e=>{yo=e.target.value;st.rqClase='';st.unSel='';ls('club-yo',yo);render()};
@@ -1177,9 +1180,9 @@ const embedU=u=>{let m=String(u).match(/drive\.google\.com\/file\/d\/([\w-]+)/);
  m=String(u).match(/docs\.google\.com\/(presentation|document)\/d\/([\w-]+)/);if(m)return 'https://docs.google.com/'+m[1]+'/d/'+m[2]+(m[1]==='presentation'?'/embed':'/preview');
  m=String(u).match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);if(m)return 'https://www.youtube.com/embed/'+m[1];return ''};
 const canView=a=>(a.url.startsWith('#blob/')&&isPdf(a))||isImgF(a)||!!embedU(a.url);
-function renderCarp(){const box=$('#esCarp');if(!box)return;const ed=admin||can('secretaria');const cs=S.espcarp.slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+function renderCarp(){const box=$('#esCarp');if(!box)return;const ed=admin||can('secretaria'),sx=staffEx();const cs=S.espcarp.filter(c=>sx||c.on!==false).slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
  box.innerHTML=`<div class="panel carpw"><div class="head"><div><h2>Desarrolla una especialidad conmigo</h2><p>Elige una especialidad para abrir su carpeta. Las diapositivas se ven aquí mismo y la evaluación se rinde con tu instructor.</p></div>${ed?'<button class="pri sm" data-act="carpnew">Nueva carpeta</button>':''}</div>
- ${cs.length?`<div class="carpg">${cs.map(c=>{const n=carpN(c);return `<button type="button" class="carpc" data-act="carpopen" data-id="${h(c.id)}"><span class="carpi">${espPh(c.nombre,'emlg s')}</span><span class="carpt"><b>${h(c.nombre)}</b><small>${h(c.area||'Especialidad')} · ${n} ${n===1?'archivo':'archivos'}</small></span><span class="carpgo" aria-hidden="true">&#8250;</span></button>`}).join('')}</div>`:empty('Aún no hay carpetas. La secretaría o la dirección pueden crear la primera.')}</div>`}
+ ${ed?`<p class="note">Las carpetas con <b>Oculta</b> no las ven los conquistadores. Usa <b>Habilitar</b> cuando quieras que empiecen a trabajarla.</p>`:''}${cs.length?`<div class="carpg">${cs.map(c=>{const n=carpN(c),off=c.on===false;return `<div class="carpw1${off?' off':''}"><button type="button" class="carpc" data-act="carpopen" data-id="${h(c.id)}"><span class="carpi">${espPh(c.nombre,'emlg s')}</span><span class="carpt"><b>${h(c.nombre)}</b><small>${h(c.area||'Especialidad')} · ${n} ${n===1?'archivo':'archivos'}${off?' · <i class="carpoff">Oculta</i>':''}</small></span><span class="carpgo" aria-hidden="true">&#8250;</span></button>${ed?`<button type="button" class="sm carpon${off?' pri':''}" data-act="carpon" data-id="${h(c.id)}">${off?'Habilitar':'Ocultar'}</button>`:''}</div>`}).join('')}</div>`:empty('Aún no hay carpetas. La secretaría o la dirección pueden crear la primera.')}</div>`}
 /* visor de diapositivas en PDF (PDF.js), página por página */
 let pdfMod=null;const PDFV='4.10.38';
 async function pdfLib(){if(!pdfMod){const L=await import(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFV}/legacy/build/pdf.min.mjs`);L.GlobalWorkerOptions.workerSrc=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFV}/legacy/build/pdf.worker.min.mjs`;pdfMod=L}return pdfMod}
@@ -1204,7 +1207,7 @@ function openCarpView(id){const c=S.espcarp.find(x=>x.id===id);if(!c)return;cons
  const files=CARPG.map(grp).join('');
  b.innerHTML=`<header class="cvh">${espPh(c.nombre,'emlg')}<div><span class="cvk">Desarrolla una especialidad conmigo</span><h3>${h(c.nombre)}</h3><span>${h(c.area||'')}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header>
  ${c.desc?`<p class="cvd0">${h(c.desc)}</p>`:''}<div class="cvv" id="cvv" hidden></div>
- ${(c.req||[]).length?`<section class="cvg cvreq"><h4>&#128203; Requisitos</h4><ol>${c.req.map(r=>`<li>${h(r)}</li>`).join('')}</ol></section>`:''}
+ ${(c.req||[]).length?`<section class="cvg cvreq"><h4>&#128203; Requisitos</h4><ol>${c.req.map(reqLi).join('')}</ol></section>`:''}
  ${files||'<p class="note">Esta carpeta aún no tiene archivos.</p>'}
  ${carpExBlock(c,sx)}
  <div id="cfBox" data-id="${h(c.id)}">${carpFichaBlock(c,sx)}</div>
@@ -1395,9 +1398,16 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  <div class="cols"><label for="ypN">Número de Yape<input id="ypN" type="tel" value="${h(v.yape)}"></label><label for="ypH">Titular de la cuenta (como sale en Yape)<input id="ypH" value="${h(v.titular)}"></label></div>
  <label for="ypX">Nota (opcional)<input id="ypX" value="${h(v.nota)}" placeholder="Escribe en el mensaje el nombre del conquistador"></label>
  <label for="ypQ">Código QR de Yape (foto)<input id="ypQ" type="file" accept="image/*"></label>${okUrl(Y.qr)?'<label class="ck"><input type="checkbox" id="ypK" checked>Mantener el QR actual</label>':''}
+ <fieldset class="fl"><legend>Firma del tesorero para los comprobantes</legend><p class="note" style="margin:0 0 6px">Firma en una hoja blanca con lapicero oscuro y súbele una foto. La app quita el fondo blanco, la recorta y la deja como PNG transparente. Solo la ven los miembros registrados, en sus comprobantes.</p>
+ <div id="ypFv" class="ypfv"><span class="note">Cargando…</span></div><label for="ypF">Subir o cambiar la firma<input id="ypF" type="file" accept="image/*"></label><label class="ck" id="ypFdL" hidden><input type="checkbox" id="ypFd">Quitar la firma</label></fieldset>
  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
- $('#edX').onclick=()=>$('#ed').close();
- f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;let qr=$('#ypK')&&!$('#ypK').checked?'':(Y.qr||'');const fl=$('#ypQ').files[0];if(fl){const u=await up(await shrink(fl,1000));if(u)qr=u}sb.disabled=false;
+ $('#edX').onclick=()=>$('#ed').close();let sig=null;
+ const fv=$('#ypFv'),showSig=u=>{fv.innerHTML=u?`<img src="${h(u)}" alt="Firma del tesorero">`:'<span class="note">Aún no hay firma.</span>';$('#ypFdL').hidden=!u};
+ firmaTes().then(showSig);
+ $('#ypF').onchange=async()=>{const fl=$('#ypF').files[0];if(!fl)return;fv.innerHTML='<span class="note">Limpiando la firma…</span>';try{sig=await sigPng(fl);showSig(sig);$('#ypFd').checked=false}catch(x){sig=null;fv.innerHTML='<span class="note">No se pudo leer la imagen. Prueba con otra foto.</span>'}};
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;
+  if($('#ypFd')&&$('#ypFd').checked){await act(()=>db.doc('firmas/tesorero').delete());FIRMA=null}else if(sig){if(await act(()=>db.doc('firmas/tesorero').set({img:sig,t:Date.now(),por:keyN(myKey())})))FIRMA={img:sig}}
+  let qr=$('#ypK')&&!$('#ypK').checked?'':(Y.qr||'');const fl=$('#ypQ').files[0];if(fl){const u=await up(await shrink(fl,1000));if(u)qr=u}sb.disabled=false;
   if(await act(()=>db.doc('club/yape').update({tesorero:$('#ypT').value.trim(),yape:$('#ypN').value.trim(),titular:$('#ypH').value.trim(),nota:$('#ypX').value.trim(),qr,t:Date.now()}))){$('#ed').close();toast('Datos de Yape guardados.')}};
  dlgClean(f);$('#ed').showModal()}
 
@@ -1441,6 +1451,15 @@ function renderReto(){const box=$('#qDay');if(!box)return;const who=buyer(),kid=
  const pend=(S.retos||[]).filter(x=>x.estado==='enviado'&&canRev(mById(x.mid))).sort((a,b)=>n0(b.t)-n0(a.t));
  const ra=$('#rtAdm');ra.hidden=!pend.length;ra.innerHTML=pend.length?`<h3>Retos por revisar (${pend.length})</h3><p class="note">Al aprobar, el conquistador gana ${RPTS} pioneros.</p><div class="rtg">${pend.map(x=>{const m=mById(x.mid);return `<figure>${okUrl(x.img)?`<img src="${h(x.img)}" alt="Foto del reto">`:''}<figcaption><b>${h(m?m.nombre:x.nombreM)}</b><small>${h(fD(x.fecha))} · ${h(x.reto||'')}</small><span class="acts"><button class="sm pri" data-act="rtok" data-id="${h(x.id)}">Aprobar</button><button class="sm" data-act="rtno" data-id="${h(x.id)}">No aprobar</button></span></figcaption></figure>`}).join('')}</div>`:''}
 
+/* firma del tesorero: foto -> PNG transparente recortado (fondo claro fuera, trazo oscuro) */
+async function sigPng(file){const bm=await createImageBitmap(file);const k=Math.min(1,1400/Math.max(bm.width,bm.height));const W=Math.round(bm.width*k),H=Math.round(bm.height*k);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(bm,0,0,W,H);const im=g.getImageData(0,0,W,H),d=im.data;
+ let sum=0;for(let i=0;i<d.length;i+=4)sum+=.299*d[i]+.587*d[i+1]+.114*d[i+2];const bg=Math.min(250,sum/(d.length/4));const th=bg*.82;
+ let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,l=.299*d[i]+.587*d[i+1]+.114*d[i+2];let a=l>=th?0:Math.min(255,Math.round((th-l)/th*255*1.8));
+  if(a<40)a=0;d[i+3]=a;if(a){const dk=Math.min(1,l/th);d[i]=Math.round(d[i]*dk*.6);d[i+1]=Math.round(d[i+1]*dk*.6);d[i+2]=Math.round(d[i+2]*dk*.6+40*(1-dk));if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ if(x1<0)throw new Error('vacía');g.putImageData(im,0,0);const p=Math.round(Math.max(x1-x0,y1-y0)*.04)+4;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(W-1,x1+p);y1=Math.min(H-1,y1+p);
+ const cw=x1-x0+1,ch=y1-y0+1,s2=Math.min(1,560/cw,220/ch),o=document.createElement('canvas');o.width=Math.round(cw*s2);o.height=Math.round(ch*s2);const og=o.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(cv,x0,y0,cw,ch,0,0,o.width,o.height);return o.toDataURL('image/png')}
+let FIRMA;async function firmaTes(){if(FIRMA!==undefined)return FIRMA&&FIRMA.img||'';try{const d=await db.doc('firmas/tesorero').get();FIRMA=d.exists?d.data():null}catch(x){FIRMA=null}return FIRMA&&FIRMA.img||''}
 /* ---------- comprobante (recibo) de un pago validado ---------- */
 const UNI=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
 const DEC=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],CEN=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
@@ -1448,8 +1467,8 @@ function letras(n){n=Math.floor(n);if(n===0)return 'cero';if(n===100)return 'cie
 const enLetras=v=>{const s=Math.floor(n0(v)),c=Math.round((n0(v)-s)*100),t=letras(s);return t.charAt(0).toUpperCase()+t.slice(1)+' con '+String(c).padStart(2,'0')+'/100 soles'};
 const cpNum=x=>String(perOf(x)||P)+'-'+String(x.id).slice(0,6).toUpperCase();
 const cpRow=x=>`<div class="file n"><div><strong>${h(x.concepto)} · ${soles(x.monto)}</strong><small>${h(fT(x.t))}${x.estado==='rechazado'&&x.nota?' · '+h(x.nota):''}</small></div><span class="acts"><span class="tag ${x.estado==='aprobado'?'ok':x.estado==='rechazado'?'no':'p'}">${x.estado==='aprobado'?'Validado':x.estado==='rechazado'?'No válido':'Pendiente · en revisión'}</span>${x.estado==='aprobado'?`<button class="sm pri" data-act="recibo" data-id="${h(x.id)}">&#128196; Descargar comprobante</button>`:''}</span></div>`;
-function openRecibo(id){const x=[...(S.miscomp||[]),...(S.comprobantes||[])].find(c=>c.id===id);if(!x)return;if(x.estado!=='aprobado'){toast('El comprobante aparece cuando la tesorería valida tu pago.');return}
- const m=mById(x.mid),c=S.config||{},club=c.nombre||'Club Emanuel',logo=new URL('logo.png',location.href).href,y=yp();
+async function openRecibo(id){const x=[...(S.miscomp||[]),...(S.comprobantes||[])].find(c=>c.id===id);if(!x)return;if(x.estado!=='aprobado'){toast('El comprobante aparece cuando la tesorería valida tu pago.');return}
+ const m=mById(x.mid),c=S.config||{},club=c.nombre||'Club Emanuel',logo=new URL('logo.png',location.href).href,y=yp();const w0=FIRMA===undefined?window.open('','_blank'):null;if(w0)w0.document.write('<p style="font:16px system-ui;padding:20px">Preparando el comprobante…</p>');const fir=await firmaTes();
  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprobante ${h(cpNum(x))} · ${h(club)}</title><style>
  *{box-sizing:border-box}body{font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#14211b;margin:0;background:#eef2ee}.btns{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding:10px;background:#1d4d36}.btns button{font:700 14px system-ui;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:#e2b100;color:#2a2100}.btns button+button{background:#fff;color:#1d4d36}
  .rc{max-width:720px;margin:24px auto;background:#fff;border:2px solid #1d4d36;border-radius:14px;padding:26px 30px;position:relative;overflow:hidden}
@@ -1457,7 +1476,7 @@ function openRecibo(id){const x=[...(S.miscomp||[]),...(S.comprobantes||[])].fin
  .no{border:2px solid #1d4d36;border-radius:10px;text-align:center;padding:8px 14px}.no b{display:block;font-size:13px;letter-spacing:.06em;color:#1d4d36}.no span{font-size:18px;font-weight:800;color:#c8102e}
  table{width:100%;border-collapse:collapse;margin-top:16px}td{padding:9px 6px;border-bottom:1px dashed #cfd8d2;vertical-align:top}td:first-child{width:36%;color:#55635b;font-weight:700}.mt{font-size:22px;font-weight:800;color:#1d4d36}
  .ok{position:absolute;right:30px;top:330px;transform:rotate(-14deg);border:4px solid #1f8a4c;color:#1f8a4c;font-weight:900;font-size:26px;padding:4px 16px;border-radius:10px;opacity:.85;letter-spacing:.08em}
- .fir{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px;text-align:center;font-size:13px}.fir div{border-top:1px solid #14211b;padding-top:6px}.nt{margin-top:22px;font-size:11px;color:#7a877f;text-align:center}
+ .fir{display:flex;justify-content:center;margin-top:30px;text-align:center;font-size:13px}.fir>div{width:300px}.fir img{display:block;margin:0 auto -14px;max-width:240px;max-height:96px;position:relative}.fir .ln{border-top:1px solid #14211b;padding-top:6px}.fir .sp{height:70px}.nt{margin-top:22px;font-size:11px;color:#7a877f;text-align:center}
  @media print{body{background:#fff}.btns{display:none}.rc{margin:0 auto;border-width:2px}}@media(max-width:560px){.rc{margin:10px;padding:18px}header{grid-template-columns:50px 1fr}.no{grid-column:1/-1}.ok{top:auto;bottom:120px}}
  </style></head><body><div class="btns"><button onclick="print()">Imprimir o guardar en PDF</button><button onclick="close()">Cerrar</button></div>
  <div class="rc"><header><img src="${h(logo)}" alt=""><div><h1>${h(club)}</h1><p>Club de Conquistadores · Iglesia Adventista del Séptimo Día${c.sub?' · '+h(c.sub):''}</p><p>Tesorería del club</p></div><div class="no"><b>COMPROBANTE DE PAGO</b><span>N° ${h(cpNum(x))}</span></div></header>
@@ -1466,9 +1485,9 @@ function openRecibo(id){const x=[...(S.miscomp||[]),...(S.comprobantes||[])].fin
  <tr><td>Por concepto de</td><td>${h(x.concepto||'')}</td></tr><tr><td>Medio de pago</td><td>Yape${y.titular?' · a nombre de '+h(y.titular):''}</td></tr>
  <tr><td>La suma de</td><td class="mt">${soles(x.monto)}</td></tr><tr><td>Son</td><td>${h(enLetras(x.monto))}</td></tr>
  <tr><td>Validado por</td><td>${h(x.por||'Tesorería')}${x.tr?' · '+h(fT(x.tr)):''}</td></tr></table>
- <div class="fir"><div>${h(y.tesorero||'Tesorero(a)')}<br><small>Tesorería</small></div><div>${h(m?fullN(m):x.nombreM||'')}<br><small>Conquistador(a) / apoderado(a)</small></div></div>
+ <div class="fir"><div>${fir?`<img src="${fir}" alt="Firma del tesorero">`:'<div class="sp"></div>'}<div class="ln">${h(y.tesorero||'Tesorero(a)')}<br><small>Tesorero(a) del club</small></div></div></div>
  <p class="nt">Comprobante interno del club, emitido al validar el pago por Yape. No reemplaza a una boleta o factura electrónica.</p></div></body></html>`;
- const w=window.open('','_blank');if(!w){fileDl(html,`comprobante-${cpNum(x)}.html`,'text/html;charset=utf-8');toast('Se descargó tu comprobante. Ábrelo para imprimirlo o guardarlo en PDF.');return}
+ const w=w0||window.open('','_blank');if(!w){fileDl(html,`comprobante-${cpNum(x)}.html`,'text/html;charset=utf-8');toast('Se descargó tu comprobante. Ábrelo para imprimirlo o guardarlo en PDF.');return}
  w.document.open();w.document.write(html);w.document.close()}
 
 /* ---------- mi perfil ---------- */
@@ -1487,13 +1506,72 @@ function renderPerfil(){const el=$('#pfBox');if(!el)return;const m=actor(),l=m?n
  const byY={};esA.forEach(e=>{const y=perOf(e)||'';(byY[y]=byY[y]||[]).push(e)});
  const bar=(t,v)=>`<div class="row"><span>${t}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`;
  el.innerHTML=`<div class="panel pfh" style="--cc:${c?CC[c]:'var(--gold)'}"><div class="pfa">${av(m,'xl')}${lg?`<img class="pful" src="${h(lg)}" alt="Unidad ${h(u)}">`:''}</div><div class="pfi"><span class="pfk">Mi perfil · ${h(P)}</span><h2>${h(fullN(m))}</h2><div class="chips">${u?`<span class="chip">Unidad ${h(u)}</span>`:''}${c?`<span class="chip">${pin(c)}Clase ${h(c)}</span>`:''}${cu?`<span class="chip t">${h(cu)}</span>`:''}</div></div></div>
+ <div class="panel" id="pfUnif" style="margin-bottom:16px"><p class="note">Cargando tu uniforme…</p></div>
  <div class="eskpi pfkp"><div><b>${sal(m)}</b><span>pioneros</span></div><div><b>${rk?rk+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${esP.length}</b><span>especialidades en ${h(P)}</span></div><div><b>${inv.length}</b><span>clases obtenidas</span></div></div>
  <div class="grid2" style="align-items:start"><div class="panel"><h3>Mis especialidades conseguidas</h3>${Object.keys(byY).sort().reverse().map(y=>`<h4>${h(y)} · ${byY[y].length}</h4><div class="chips">${byY[y].map(e=>`<span class="chip t">${espLogo(e.nombre)||areaLogo(e.area)}${h(e.nombre)}</span>`).join('')}</div>`).join('')||empty('Aún no tienes especialidades. ¡Empieza una en “Desarrolla una especialidad conmigo”!')}</div>
  <div class="panel"><h3>Mis clases</h3>${inv.length?`<div class="chips">${inv.map(i=>`<span class="chip">${pin(i.clase)}${h(i.clase)}${i.tipo==='Avanzada'?' (avanzada)':''} · ${h(perOf(i))}</span>`).join('')}</div>`:'<p class="note">Aún no tienes clases investidas.</p>'}
  ${pr?`<h4>Avance de ${h(c)} en ${h(P)}</h4><div class="rows">${bar('Clase regular',pr.reg?pr.regD/pr.reg:0)}${advT?bar('Avanzada',pr.adv?pr.advD/pr.adv:0):''}</div><p class="note">${pr.regD} de ${pr.reg} requisitos regulares${advT?` y ${pr.advD} de ${pr.adv} de la avanzada (${h(advT)})`:''}.</p>`:''}</div></div>
  <div class="grid2" style="align-items:start;margin-top:16px"><div class="panel"><h3>Reto del día y exámenes</h3><div class="stats sm"><div><b>${qOk}</b><span>preguntas acertadas</span></div><div><b>${rOk}</b><span>retos aprobados</span></div></div>${exs.length?`<h4>Exámenes de especialidades</h4><div class="list">${exs.map(x=>`<div class="file n"><div><strong>${h(x.nombre)}</strong><small>${h(fT(x.t))}</small></div><b class="num">${x.nota}/20</b></div>`).join('')}</div>`:''}<a class="btn sm" href="#preguntas" style="margin-top:12px">Ir al reto del día</a></div>
- <div class="panel"><h3>Mis pagos</h3><div class="list">${(S.miscomp||[]).slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(cpRow).join('')||empty('Aún no enviaste comprobantes de Yape.')}</div><a class="btn sm" href="#tesoreria" style="margin-top:12px">Ir a Tesorería</a></div></div>`}
+ <div class="panel"><h3>Mis pagos</h3><div class="list">${(S.miscomp||[]).slice().sort((a,b)=>n0(b.t)-n0(a.t)).map(cpRow).join('')||empty('Aún no enviaste comprobantes de Yape.')}</div><a class="btn sm" href="#tesoreria" style="margin-top:12px">Ir a Tesorería</a></div></div>`;fillUnif($('#pfUnif'),m)}
 
+/* ---------- uniforme y banda de especialidades virtuales (según el Reglamento de Uniformes DSA, Perú 2020) ---------- */
+const UNIP=[['camisa','Camisa o blusa caqui'],['pantalon','Pantalón o falda verde petróleo'],['correa','Correa verde petróleo con hebilla dorada'],['panoleta','Pañoleta amarilla de conquistador'],['sujetador','Sujetador (anillo) de la pañoleta'],['gorro','Gorro del club (verde petróleo, cordón dorado)'],['medias','Medias (negras o tobilleras blancas)'],['zapatos','Zapatos o zapatillas negras'],['banda','Banda de especialidades']];
+const UNIF={};
+async function unifGet(mid){if(UNIF[mid]!==undefined)return UNIF[mid];try{const d=await db.doc('uniformes/'+mid).get();UNIF[mid]=d.exists?d.data():{}}catch(x){UNIF[mid]=null}return UNIF[mid]}
+const unifEd=mid=>admin||can('secretaria')||!!(ses&&ses.tipo==='m'&&ses.id===mid);
+const unifSee=()=>!!(owner||ses);
+const CLN={'Amigo':'AMIGO','Compañero':'COMPAÑERO','Explorador':'EXPLORADOR','Pionero':'PIONERO','Excursionista':'EXCURSIONISTA','Guía':'GUÍA'};
+const PINR={'Amigo':'#1f4fb4','Compañero':'#d8341f','Explorador':'#13703a','Pionero':'#8a8f96','Excursionista':'#7a1f3a','Guía':'#f2d20a'};
+function unifCls(mid){const iv=S.investidura.filter(i=>i.mid===mid&&i.estado==='Investido');const o=t=>CLASES.filter(c=>iv.some(i=>i.clase===c&&(i.tipo||'Regular')===t));return {reg:o('Regular'),adv:o('Avanzada')}}
+function unifEsp(mid){const seen=new Set(),out=[];S.especialidades.filter(e=>e.mid===mid&&e.nombre).forEach(e=>{const n=espCanon(e.nombre),k=slugU(n);if(seen.has(k))return;seen.add(k);out.push({n,a:e.area||areaDe(n)||''})});
+ const ai=a=>{const i=AREAS.indexOf(a);return i<0?99:i};return out.sort((x,y)=>ai(x.a)-ai(y.a)||x.n.localeCompare(y.n,'es'))}
+/* camisa con pines (bolsillo izquierdo), barras de avanzadas encima, insignia de excelencia arriba */
+function unifSvg(m,u){const has=k=>!!u[k],cl=unifCls(m.id),exc=(u.exc||[]).length>0,fem=u.sexo==='f';
+ const off=(k,fill)=>has(k)?`fill="${fill}"`:`fill="none" stroke="#9aa3a0" stroke-dasharray="5 4" stroke-width="2"`;
+ const pins=cl.reg.map((c,i)=>`<circle cx="${190+i*9.5}" cy="176" r="4.2" fill="${PINR[c]}" stroke="#c9a227" stroke-width="1.4"/>`).join('');
+ const bars=cl.adv.map((c,i)=>{const r=Math.floor(i/3),x=188+(i%3)*17,y=163-r*7;return `<g><rect x="${x}" y="${y}" width="16" height="6" fill="${PINR[c]}"/><rect x="${x+5.3}" y="${y}" width="5.4" height="6" fill="#f3c614"/></g>`}).join('');
+ const ey=163-Math.ceil(cl.adv.length/3)*7-(cl.adv.length?2:0);
+ const excB=exc?`<g transform="translate(193 ${ey-8})"><rect width="34" height="7" fill="#f3c614"/><rect width="4" height="7" fill="#2a4fb8"/><rect x="4" width="3" height="7" fill="#fff"/><rect x="7" width="3" height="7" fill="#d8341f"/><rect x="30" width="4" height="7" fill="#2a4fb8"/><rect x="27" width="3" height="7" fill="#fff"/><rect x="24" width="3" height="7" fill="#d8341f"/></g>`:'';
+ const banda=has('banda')?`<path d="M88 78 L122 70 L236 262 L204 276 Z" fill="#1f4a45" opacity=".93"/><rect x="104" y="92" width="12" height="8" fill="#d91023"/><rect x="108" y="92" width="4" height="8" fill="#fff"/>${unifEsp(m.id).slice(0,14).map((e,i)=>`<circle cx="${128+i*7.2}" cy="${118+i*11}" r="3.6" fill="${['#e8c547','#3f8ad8','#e05a47','#6cc06c','#b57edc','#f2f2f2'][i%6]}"/>`).join('')}`:'';
+ const legs=fem?`<path d="M96 268 L204 268 L218 352 L82 352 Z" ${off('pantalon','#24453f')}/><rect x="112" y="352" width="22" height="34" fill="#e9c9a8"/><rect x="166" y="352" width="22" height="34" fill="#e9c9a8"/><rect x="112" y="374" width="22" height="12" ${has('medias')?'fill="#fff" stroke="#ccc"':'fill="none" stroke="#9aa3a0" stroke-dasharray="3 3"'}/><rect x="166" y="374" width="22" height="12" ${has('medias')?'fill="#fff" stroke="#ccc"':'fill="none" stroke="#9aa3a0" stroke-dasharray="3 3"'}/>`
+  :`<path d="M98 268 L202 268 L206 386 L156 386 L150 300 L144 386 L94 386 Z" ${off('pantalon','#24453f')}/><rect x="98" y="378" width="46" height="8" ${has('medias')?'fill="#111"':'fill="none"'}/><rect x="156" y="378" width="48" height="8" ${has('medias')?'fill="#111"':'fill="none"'}/>`;
+ return `<svg class="unsv" viewBox="0 0 300 410" role="img" aria-label="Uniforme de ${h(short(m.nombre))}">
+ ${has('gorro')?`<g><path d="M110 40 Q150 0 190 40 Z" fill="#1f4a45"/><path d="M104 40 L206 40 L214 48 L96 48 Z" fill="#1f4a45"/><path d="M98 46 L212 46" stroke="#d4a72c" stroke-width="2.4"/><path d="M144 16 L156 16 L150 28 Z" fill="#c8102e" stroke="#f3c614"/></g>`:`<path d="M110 40 Q150 0 190 40 Z" fill="none" stroke="#9aa3a0" stroke-dasharray="5 4" stroke-width="2"/>`}
+ <circle cx="150" cy="58" r="15" fill="#e9c9a8"/>
+ <path d="M96 80 L130 66 L150 78 L170 66 L204 80 L246 150 L222 164 L204 132 L204 270 L96 270 L96 132 L78 164 L54 150 Z" ${off('camisa','#c8b07a')}/>
+ ${has('camisa')?`<path d="M150 78 L150 268" stroke="#a8925e" stroke-width="1.5"/><rect x="104" y="170" width="38" height="34" rx="3" fill="#bea56d" stroke="#a8925e"/><rect x="104" y="166" width="38" height="12" rx="2" fill="#b49a62"/><rect x="182" y="170" width="38" height="34" rx="3" fill="#bea56d" stroke="#a8925e"/><rect x="182" y="166" width="38" height="12" rx="2" fill="#b49a62"/><path d="M66 128 L80 120 L86 134 L72 140 Z" fill="#c8102e" stroke="#f3c614" stroke-width="1.5"/><ellipse cx="226" cy="128" rx="9" ry="7" fill="#c8b07a" stroke="#1f4a45" stroke-width="2"/><path d="M222 131 L226 123 L230 131 Z" fill="#c8102e"/>`:''}
+ ${has('panoleta')?`<path d="M124 70 L176 70 L150 128 Z" fill="#f2c40f" stroke="#d4a72c"/><path d="M146 116 L154 116 L150 124 Z" fill="#c8102e"/>`:`<path d="M124 70 L176 70 L150 128 Z" fill="none" stroke="#9aa3a0" stroke-dasharray="4 3"/>`}
+ ${has('sujetador')?`<rect x="143" y="84" width="14" height="10" rx="3" fill="#d4a72c" stroke="#8a6d16"/>`:''}
+ ${pins}${bars}${excB}${banda}
+ <rect x="96" y="262" width="108" height="10" ${off('correa','#1f4a45')}/>${has('correa')?`<rect x="141" y="260" width="18" height="14" rx="2" fill="#d4a72c" stroke="#8a6d16"/>`:''}
+ ${legs}
+ <ellipse cx="121" cy="394" rx="${fem?18:26}" ry="9" ${off('zapatos','#111')}/><ellipse cx="179" cy="394" rx="${fem?18:26}" ry="9" ${off('zapatos','#111')}/>
+ </svg>`}
+/* banda virtual: bandera del Perú arriba, nombre, tira de la clase y obleas ordenadas por área */
+function unifBanda(m,u){const es=unifEsp(m.id),cl=unifCls(m.id),last=cl.reg[cl.reg.length-1]||pv(m,'clase'),two=u.secc==2,exc=(u.exc||[]);
+ const obl=l=>l.map(e=>`<span class="obl" title="${h(e.n)}${e.a?' · '+h(e.a):''}">${espPh(e.n,'emlg s')}</span>`).join('');
+ const tira=c=>`<span class="tira" style="background:${PINR[c]};color:${c==='Guía'||c==='Pionero'?'#222':'#fff'}">${h(CLN[c]||c)}</span>`;
+ const exB=exc.map(y=>`<span class="bexc">&#9733; Conquistador del año ${h(y)}</span>`).join('');
+ const fr=two?es.slice(0,24):es,bk=two?es.slice(24):[];
+ const front=`<div class="bnd"><span class="bflag" aria-label="Bandera del Perú"><i></i><i></i><i></i></span><span class="bnm">${h(short(m.nombre))}</span>${last?tira(last):''}${two?'':exB}<div class="bobl">${obl(fr)}</div><span class="bc2" aria-hidden="true"></span></div>`;
+ const back=`<div class="bnd bk"><span class="bkt">Atrás</span>${cl.reg.map(tira).join('')}${exB}<div class="bobl">${obl(bk)}</div><span class="bc2" aria-hidden="true"></span></div>`;
+ return `<div class="bnds">${front}${two?back:''}</div><p class="note">${es.length?`${es.length} ${es.length===1?'especialidad':'especialidades'} en la banda, agrupadas por área. Se agregan solas cada vez que apruebas una.`:'Tu banda está vacía: cada especialidad que apruebes aparecerá aquí sola.'}</p>`}
+function unifHtml(m,u,ed,full){const cl=unifCls(m.id),tiene=UNIP.filter(([k])=>u[k]).length;
+ const list=`<div class="unck">${UNIP.map(([k,l])=>ed?`<label class="ck"><input type="checkbox" data-un="${k}"${u[k]?' checked':''}>${h(l)}</label>`:`<span class="${u[k]?'ok':'no'}">${u[k]?'&#10003;':'&#10007;'} ${h(l)}</span>`).join('')}</div>
+ ${ed?`<div class="cols"><label>Uso<select data-uns="sexo">${opts(['Pantalón','Falda'],u.sexo==='f'?'Falda':'Pantalón')}</select></label><label>Banda<select data-uns="secc">${opts(['Una sección (adelante)','Dos secciones (adelante y atrás)'],u.secc==2?'Dos secciones (adelante y atrás)':'Una sección (adelante)')}</select></label></div>`:''}
+ ${ed&&(admin||can('secretaria'))?`<label class="ck"><input type="checkbox" data-unx${(u.exc||[]).includes(String(P))?' checked':''}>&#9733; Conquistador del año ${h(P)} (insignia de excelencia; la otorga la dirección)</label>`:''}
+ ${ed?`<div class="acts"><button type="button" class="pri sm" data-act="unsave" data-id="${h(m.id)}">Guardar uniforme</button></div>`:''}`;
+ return `<div class="unw"><div class="unfig">${unifSvg(m,u)}<p class="note">${tiene} de ${UNIP.length} piezas${cl.reg.length?` · pines: ${cl.reg.join(', ')}`:''}${cl.adv.length?` · barras: ${cl.adv.length}`:''}. Las clases y las especialidades se colocan solas.</p></div>
+ <div class="unin"><h4>¿Qué parte del uniforme tienes?</h4>${list}${u.banda?`<h4 style="margin-top:14px">Banda de especialidades virtual</h4>${unifBanda(m,u)}`:''}</div></div>`}
+async function fillUnif(el,m){if(!el)return;if(!unifSee()){el.innerHTML='';return}const u=await unifGet(m.id);
+ if(u===null){el.innerHTML='<p class="note">No se pudo cargar el uniforme.</p>';return}
+ el.innerHTML=`<h3>&#128085; ${ses&&ses.id===m.id?'Mi uniforme':'Uniforme de '+h(short(m.nombre))}</h3><p class="note">Según el Reglamento de Uniformes DSA (Perú): camisa caqui, pantalón o falda verde petróleo, pañoleta amarilla, pines de clase en la tapa del bolsillo izquierdo y barras de las avanzadas encima.</p>${unifHtml(m,u,unifEd(m.id))}`;el.dataset.mid=m.id}
+async function unifSave(mid,b){const box=b.closest('.unw').parentElement,g=k=>box.querySelector(`[data-un="${k}"]`),s=k=>box.querySelector(`[data-uns="${k}"]`);
+ const d={t:Date.now()};UNIP.forEach(([k])=>{const c=g(k);if(c)d[k]=c.checked});d.sexo=s('sexo')&&s('sexo').value==='Falda'?'f':'m';d.secc=s('secc')&&/^Dos/.test(s('secc').value)?2:1;
+ const x=box.querySelector('[data-unx]');if(x){const ex=new Set(((UNIF[mid]||{}).exc)||[]);x.checked?ex.add(String(P)):ex.delete(String(P));d.exc=[...ex].sort()}
+ b.disabled=true;const ok=await act(()=>db.doc('uniformes/'+mid).set(d,{merge:true}));b.disabled=false;if(ok){UNIF[mid]={...(UNIF[mid]||{}),...d};fillUnif(box,mById(mid));toast('Uniforme guardado.')}}
+function openUnif(mid){const m=mById(mid);if(!m||!unifSee())return;const d=$('#cvd'),b=$('#cvb');b.innerHTML=`<header class="cvh">${av(m,'l')}<div><span class="cvk">Uniforme y banda virtual</span><h3>${h(fullN(m))}</h3><span>${h(pv(m,'unidad')?'Unidad '+pv(m,'unidad'):'')}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header><div id="unDlg"><p class="note">Cargando…</p></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.closest('[data-cvclose]'))d.close()};if(!d.open)d.showModal();fillUnif($('#unDlg'),m)}
 /* ---------- carpetas: examen en línea con preguntas al azar ---------- */
 const myEx=(mid,cid)=>(S.espexam||[]).find(x=>x.id===mid+'_'+cid);
 const bancoOf=c=>(c.banco||[]).filter(q=>q&&q.q);
@@ -1552,7 +1630,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='pec'){st.peC=b.dataset.v;render()}
  else if(a==='penew')openPlanEsp('');else if(a==='peedit')openPlanEsp(id);
  else if(a==='carpnew')openCarp('');else if(a==='carpedit'){if($('#cvd').open)$('#cvd').close();openCarp(id)}
- else if(a==='carpopen')openCarpView(id);
+ else if(a==='carpopen'){if($('#cvd').open)$('#cvd').close();openCarpView(id)}
+ else if(a==='espreq')openEspReq(b.dataset.n);else if(a==='unif')openUnif(id);else if(a==='unsave')unifSave(id,b);else if(a==='espcat')goEspCat(b.dataset.a);
+ else if(a==='carpon')carpOn(id);
  else if(a==='carpbanco'){if($('#cvd').open)$('#cvd').close();openBanco(id)}
  else if(a==='carpex'){if($('#cvd').open)$('#cvd').close();openCarpExam(id)}
  else if(a==='exreset'){if(!confirm('¿Borrar este resultado para que pueda rendir el examen otra vez?'))return;if(await act(()=>db.doc('espexam/'+id).delete()))toast('Listo: ya puede rendir el examen otra vez.')}
@@ -1719,11 +1799,11 @@ const espDe=mid=>S.especialidades.filter(e=>e.mid===mid&&e.nombre);
 function cespEval(g,mine,used){if(g.libre)return {ok:null,hit:[]};
  if(g.o){const hit=g.o.filter(n=>mine.some(e=>slugU(espCanon(e.nombre))===slugU(n)));hit.forEach(n=>used.add(slugU(n)));return {ok:hit.length>0,hit}}
  const e=mine.find(e=>g.a.includes(e.area||areaDe(e.nombre))&&!used.has(slugU(espCanon(e.nombre))));if(e)used.add(slugU(espCanon(e.nombre)));return {ok:!!e,hit:e?[espCanon(e.nombre)]:[]}}
-function renderClaseEsp(sel){const el=$('#rqEsp');if(!el)return;const c=st.rqClase,G=CESP[c];if(!G){el.innerHTML='';return}
+function renderClaseEsp(sel){const el=$('#rqEsp');if(!el)return;const sx=staffEx();const c=st.rqClase,G=CESP[c];if(!G){el.innerHTML='';return}
  const mine=sel?espDe(sel.id):[],used=new Set();const inv=t=>sel&&S.investidura.some(i=>i.mid===sel.id&&i.clase===c&&i.estado==='Investido'&&(i.tipo||'Regular')===t);
  const blk=(gs,adv)=>{let ok=0,n=0;const rows=gs.map(g=>{const r=sel?cespEval(g,mine,used):{ok:null,hit:[]};if(!g.opt&&!g.libre){n++;if(r.ok)ok++}
-  const it=g.o?`<div class="cesg">${g.o.map(x=>{const d=r.hit.includes(x);return `<span class="cese${d?' ok':''}">${espPh(x,'emlg s')}<b>${h(x)}</b>${d?'<i class="cesk" aria-label="Completada">&#10003;</i>':''}</span>`}).join('')}</div>`
-   :g.a?`<div class="cesg">${g.a.map(a=>`<span class="cese area">${areaLogo(a)}<b>${h(a)}</b></span>`).join('')}${r.hit.length?`<span class="cese ok">${espPh(r.hit[0],'emlg s')}<b>${h(r.hit[0])}</b><i class="cesk" aria-label="Completada">&#10003;</i></span>`:''}</div>`
+  const it=g.o?`<div class="cesg">${g.o.map(x=>{const d=r.hit.includes(x);return `<span class="cese${d?' ok':''}${sx?' esck':''}"${sx?` role="button" tabindex="0" data-act="espreq" data-n="${h(x)}" title="Ver requisitos"`:''}>${espPh(x,'emlg s')}<b>${h(x)}</b>${d?'<i class="cesk" aria-label="Completada">&#10003;</i>':''}</span>`}).join('')}</div>`
+   :g.a?`<div class="cesg">${g.a.map(a=>`<span class="cese area${sx?' esck':''}"${sx?` role="button" tabindex="0" data-act="espcat" data-a="${h(a)}" title="Ver las especialidades de esta área"`:''}>${areaLogo(a)}<b>${h(a)}</b></span>`).join('')}${r.hit.length?`<span class="cese ok">${espPh(r.hit[0],'emlg s')}<b>${h(r.hit[0])}</b><i class="cesk" aria-label="Completada">&#10003;</i></span>`:''}</div>`
    :`<p class="note" style="margin:4px 0 0">La elige el conquistador con su instructor (lo verifica el instructor).</p>`;
   return `<div class="cesr${r.ok?' ok':''}${g.opt?' opt':''}"><span class="cest">${r.ok?'&#10003; ':''}${h(g.t)}:</span>${it}</div>`}).join('');
   const got=inv(adv?'Avanzada':'Regular');
@@ -1809,11 +1889,26 @@ async function cfAct(a,id,b){
   if(await act(()=>db.doc('espfichas/'+id).update({estado:'observada',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Ficha marcada como no aprobada.');avisar(['m:'+x.mid],'Ficha no aprobada',`Tu ficha de «${x.nombre}» no fue aprobada: ${mot}`,'#especialidades')}renderCfBox()}
  else if(a==='cfdel'){if(!confirm('¿Borrar esta entrega para que pueda subir su ficha otra vez?'))return;if(await act(()=>db.doc('espfichas/'+id).delete()))toast('Listo: ya puede subir su ficha otra vez.');renderCfBox()}}
 
+/* ---------- requisitos de cualquier especialidad (solo instructores y directiva) ---------- */
+let reqP=null;const loadReq=()=>reqP||(reqP=new Promise((ok,no)=>{if(window.ESP_REQ)return ok();const sc=document.createElement('script');sc.src='esp-req.js?v=20261213c';sc.onload=ok;sc.onerror=()=>{reqP=null;no()};document.head.appendChild(sc)}));
+const NIVN=['','Nivel 1','Nivel 2','Nivel 3','Nivel 4'];
+const reqLi=t=>{const[a,...z]=String(t).split('\n');return '<li>'+h(a)+(z.length?'<ul>'+z.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':'')+'</li>'};
+async function openEspReq(n){if(!staffEx())return;const r=espOfi(n),d=$('#cvd'),b=$('#cvb');const nom=r?r[1]:n,area=r?r[2]:(areaDe(n)||'');
+ const carp=S.espcarp.find(c=>slugU(espCanon(c.nombre))===slugU(nom));
+ b.innerHTML='<p class="note cvload">Cargando requisitos…</p>';if(!d.open)d.showModal();d.onclick=e=>{if(e.target===d||e.target.closest('[data-cvclose]'))d.close()};
+ try{await loadReq()}catch(x){b.innerHTML='<p class="note cvload">No se pudieron cargar los requisitos. Revisa tu conexión.</p><button type="button" class="sm" data-cvclose>Cerrar</button>';return}
+ const q=r&&window.ESP_REQ[r[0]],li=t=>{const[a,...z]=String(t).split('\n');return `<li>${h(a)}${z.length?'<ul>'+z.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':''}</li>`};
+ b.innerHTML=`<header class="cvh">${espPh(nom,'emlg')}<div><span class="cvk">Requisitos de la especialidad${r?' · '+h(r[0].replace(/^([a-z]+)(\d+)$/,'$1 $2').toUpperCase()):''}</span><h3>${h(nom)}</h3><span>${h(area)}${q&&q[0]?' · '+NIVN[q[0]]:''}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header>
+ ${q?`<section class="cvg cvreq"><h4>&#128203; Requisitos</h4><ol>${q[1].map(reqLi).join('')}</ol></section><p class="note">Tomados del libro oficial de especialidades (CEP 0250). Revisa la ficha para los detalles y los recuadros de imágenes.</p>`:'<p class="note">Aún no tenemos los requisitos de esta especialidad en la app. Revísalos en el libro oficial del área.</p>'}
+ <div class="acts">${carp?`<button type="button" class="pri" data-act="carpopen" data-id="${h(carp.id)}">Abrir su carpeta (Desarrolla una especialidad conmigo)</button>`:''}<button type="button" class="sm" data-cvclose>Cerrar</button></div>`;b.scrollTop=0}
+function goEspCat(a){if(!staffEx())return;location.hash='#especialidades';setTimeout(()=>{const det=$('#esCat'),sel=$('#esCA'),q=$('#esCQ');if(!det)return;det.open=true;renderEsCat();if(sel){sel.value=a;}if(q)q.value='';renderEsCat();
+ const t=document.getElementById('escA-'+slugU(a))||det;t.scrollIntoView({behavior:'smooth',block:'start'})},250)}
+async function carpOn(id){const c=S.espcarp.find(x=>x.id===id);if(!c)return;const on=c.on===false;if(await act(()=>db.doc('espcarp/'+id).update({on})))toast(on?'Listo: los conquistadores ya ven esta carpeta.':'Listo: la carpeta quedó oculta para los conquistadores.')}
 /* ---------- catálogo oficial de especialidades con sus logos ---------- */
 function renderEsCat(){const box=$('#esCatL');if(!box||!$('#esCA'))return;const all=[...OFI.map(([c,n,a])=>({c,n,a})),...espCustom().filter(x=>!espOfi(x.nombre)).map(x=>({c:'',n:x.nombre,a:x.area,nv:1}))];
  $('#esCatN').textContent=`${all.length} especialidades con su logo`;const sel=$('#esCA');if(!sel.options.length)sel.innerHTML=opts(['Todas las áreas',...AREAS]);
  const det=$('#esCat');if(!det.open)return;const q=norm($('#esCQ').value),ar=sel.value;
  const L=all.filter(x=>(ar==='Todas las áreas'||x.a===ar)&&(!q||norm(x.n).includes(q)||x.c.includes(q)));
- box.innerHTML=AREAS.map(a=>{const g=L.filter(x=>x.a===a);return g.length?`<h4>${areaLogo(a)}${h(a)} <small>${g.length}</small></h4><div class="escg">${g.map(x=>`<figure class="${x.nv?'nv':''}">${espLogo(x.n)||'<span class="emlg s ph">'+h(ini(x.n))+'</span>'}<b>${h(x.n)}</b><small>${x.nv?'Agregada por el club':h(x.c.toUpperCase())}</small></figure>`).join('')}</div>`:''}).join('')||empty('No hay especialidades con ese nombre.')}
+ const sx=staffEx();box.innerHTML=AREAS.map(a=>{const g=L.filter(x=>x.a===a);return g.length?`<h4 id="escA-${slugU(a)}">${areaLogo(a)}${h(a)} <small>${g.length}</small></h4><div class="escg">${g.map(x=>`<figure class="${x.nv?'nv':''}${sx?' esck':''}"${sx?` role="button" tabindex="0" data-act="espreq" data-n="${h(x.n)}" title="Ver requisitos"`:''}>${espLogo(x.n)||'<span class="emlg s ph">'+h(ini(x.n))+'</span>'}<b>${h(x.n)}</b><small>${x.nv?'Agregada por el club':h(x.c.toUpperCase())}</small></figure>`).join('')}</div>`:''}).join('')||empty('No hay especialidades con ese nombre.')}
 [['#esCat','toggle'],['#esCQ','input'],['#esCA','change']].forEach(([q,ev])=>{const el=$(q);if(el)el.addEventListener(ev,renderEsCat)});
 }
