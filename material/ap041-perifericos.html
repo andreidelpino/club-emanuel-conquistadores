@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Computación I básico: imágenes de periféricos para la ficha</title>
+<style>
+@page{size:A4 portrait;margin:12mm}
+body{font:15px system-ui,sans-serif;color:#222;margin:0;padding:16px;background:#f3f5f8}
+h1{font-size:20px;margin:0 0 4px}p{margin:0 0 14px;color:#555}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px}.bar button{font:inherit;padding:8px 16px;border:0;border-radius:8px;background:#1f4fb4;color:#fff;cursor:pointer}
+.g{display:flex;flex-wrap:wrap;gap:6mm}
+.c{width:60mm;height:87mm;box-sizing:border-box;border:1px dashed #999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5mm 4mm 4mm;page-break-inside:avoid}
+.c svg{width:50mm;height:58mm}.c b{font-size:17px}.c small{color:#666;font-size:11px;text-align:center}
+@media print{body{background:#fff;padding:0}.bar,p.no{display:none}}
+</style></head><body>
+<div class="bar"><h1>Periféricos de la computadora</h1><button onclick="print()">Imprimir</button></div>
+<p class="no">Especialidad Computación I básico, requisito 6: "Dar cuatro ejemplos de periféricos". Imprime esta hoja, recorta 4 imágenes (6 × 8,7 cm) y pégalas en los recuadros de tu ficha.</p>
+<div class="g">
+<div class="c"><svg viewBox="0 0 100 116"><rect x="6" y="38" width="88" height="42" rx="5" fill="#3a3f47"/><g fill="#e9edf2">
+<rect x="11" y="43" width="9" height="8" rx="1.5"/><rect x="22" y="43" width="9" height="8" rx="1.5"/><rect x="33" y="43" width="9" height="8" rx="1.5"/><rect x="44" y="43" width="9" height="8" rx="1.5"/><rect x="55" y="43" width="9" height="8" rx="1.5"/><rect x="66" y="43" width="9" height="8" rx="1.5"/><rect x="77" y="43" width="12" height="8" rx="1.5"/>
+<rect x="11" y="54" width="13" height="8" rx="1.5"/><rect x="26" y="54" width="9" height="8" rx="1.5"/><rect x="37" y="54" width="9" height="8" rx="1.5"/><rect x="48" y="54" width="9" height="8" rx="1.5"/><rect x="59" y="54" width="9" height="8" rx="1.5"/><rect x="70" y="54" width="19" height="8" rx="1.5"/>
+<rect x="11" y="65" width="15" height="9" rx="1.5"/><rect x="28" y="65" width="40" height="9" rx="1.5"/><rect x="70" y="65" width="19" height="9" rx="1.5"/></g></svg><b>Teclado</b><small>Periférico de entrada: sirve para escribir.</small></div>
+<div class="c"><svg viewBox="0 0 100 116"><path d="M50 8 C50 20 62 20 62 32" fill="none" stroke="#3a3f47" stroke-width="3"/><rect x="28" y="30" width="44" height="72" rx="22" fill="#3a3f47"/><path d="M28 56h44M50 30v26" stroke="#e9edf2" stroke-width="2.5"/><rect x="47" y="38" width="6" height="11" rx="3" fill="#9fb3c8"/></svg><b>Mouse</b><small>Periférico de entrada: mueve el puntero y hace clic.</small></div>
+<div class="c"><svg viewBox="0 0 100 116"><rect x="6" y="18" width="88" height="60" rx="5" fill="#3a3f47"/><rect x="11" y="23" width="78" height="50" rx="2" fill="#5aa9e6"/><path d="M11 60 L35 40 L52 56 L66 46 L89 64 V73 H11z" fill="#2e7d4f"/><circle cx="72" cy="34" r="6" fill="#ffd84d"/><rect x="44" y="78" width="12" height="14" fill="#3a3f47"/><rect x="30" y="92" width="40" height="6" rx="3" fill="#3a3f47"/></svg><b>Monitor</b><small>Periférico de salida: muestra la imagen.</small></div>
+<div class="c"><svg viewBox="0 0 100 116"><rect x="26" y="14" width="48" height="26" fill="#fff" stroke="#999"/><rect x="10" y="36" width="80" height="40" rx="6" fill="#3a3f47"/><rect x="18" y="44" width="20" height="5" rx="2" fill="#7fd18b"/><circle cx="78" cy="47" r="3" fill="#e9edf2"/><rect x="22" y="70" width="56" height="34" fill="#fff" stroke="#999"/><path d="M28 80h44M28 87h44M28 94h30" stroke="#bbb" stroke-width="2"/></svg><b>Impresora</b><small>Periférico de salida: imprime en papel.</small></div>
+<div class="c"><svg viewBox="0 0 100 116"><rect x="14" y="30" width="26" height="62" rx="5" fill="#3a3f47"/><rect x="60" y="30" width="26" height="62" rx="5" fill="#3a3f47"/><circle cx="27" cy="72" r="9" fill="#9fb3c8"/><circle cx="73" cy="72" r="9" fill="#9fb3c8"/><circle cx="27" cy="45" r="5" fill="#9fb3c8"/><circle cx="73" cy="45" r="5" fill="#9fb3c8"/></svg><b>Parlantes</b><small>Periférico de salida: producen el sonido.</small></div>
+<div class="c"><svg viewBox="0 0 100 116"><circle cx="50" cy="48" r="26" fill="#3a3f47"/><circle cx="50" cy="48" r="13" fill="#1d2a3a" stroke="#9fb3c8" stroke-width="3"/><circle cx="46" cy="44" r="3" fill="#fff"/><path d="M38 74 L30 98 H70 L62 74" fill="#3a3f47"/></svg><b>Cámara web</b><small>Periférico de entrada: capta imagen y video.</small></div>
+</div></body></html>

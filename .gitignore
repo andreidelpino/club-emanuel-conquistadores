@@ -3,6 +3,8 @@
 *.doc
 *.xlsx
 *.pdf
+# Plantillas públicas del club (certificados y fichas de especialidades)
+!material/**/*.pdf
 _prueba/
 respaldo*.json
 *.local

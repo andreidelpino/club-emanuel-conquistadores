@@ -16,7 +16,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -407,6 +407,7 @@ function renderReq(){
  const avg=(k,kd)=>prs.length?Math.round(prs.reduce((s,o)=>s+(o.p[k]?o.p[kd]/o.p[k]:0),0)/prs.length*100):0;
  $('#rqProg').innerHTML=prs.length?`<div class="rqav"><div class="rqavh"><b>Avance de clase regular</b><span class="tag ok">${avg('reg','regD')}% en promedio</span></div><p class="note">${h(st.rqClase)} · ${pr0(it,false)} requisitos</p><div class="rows">${bars('reg','regD')}</div></div>
   ${advT?`<div class="rqav adv"><div class="rqavh"><b>Avance de clase avanzada</b><span class="tag p">${avg('adv','advD')}% en promedio</span></div><p class="note">${h(advT)} · ${pr0(it,true)} ${pr0(it,true)===1?'requisito':'requisitos'}</p><div class="rows">${bars('adv','advD')}</div></div>`:''}`:empty(`Asigna la clase ${st.rqClase} a los conquistadores (en Banca, Editar) para ver su avance.`);
+ renderClaseEsp(sel);
  renderGrad(advT);
 }
 const pr0=(it,adv)=>it.filter(i=>/^Avanzada/.test(i.s)===adv).length;
@@ -469,7 +470,7 @@ function renderEspRk(){const el=$('#esRk');if(!el)return;const rs=espRank(),con=
  const pd=(x,k)=>{if(!x)return '<div></div>';const sl=k===1?1:k===0?2:3,c=pv(x.m,'clase');
   return `<div class="pd p${sl}"><div class="pdp">${av(x.m,'xl')}<span class="medal">${x.pos}°</span></div><b>${h(short(x.m.nombre))}</b><span class="note">${h(pv(x.m,'unidad'))}${c?' · '+h(c):''}</span><span class="pdl">${[...new Set(x.l.map(e=>e.nombre))].map(n=>espLogo(n,'eslg')).filter(Boolean).slice(-6).join('')}</span><span class="pdn num">${x.l.length} <small>${x.l.length===1?'especialidad':'especialidades'}</small></span><div class="blk">${x.pos}</div></div>`};
  const row=x=>`<div class="row"><span class="who2" title="${h(x.m.nombre)}"><b class="pos">${x.pos}°</b>${av(x.m,'s')}${h(short(x.m.nombre))}</span><div class="track"><i style="width:${x.l.length/mx*100}%"></i></div><span class="num">${x.l.length}</span></div>`;
- el.innerHTML=`<div class="panel esrk"><div class="head"><div><span class="esrkk">&#127942; Ranking ${h(P)}</span><h2>Los que más especialidades tienen</h2><p>Se actualiza solo cada vez que se registra o aprueba una especialidad.</p></div>${staff?`<div class="acts"><button type="button" class="pri sm" data-act="esinf">&#128196; Informe del año</button><button type="button" class="sm" data-act="escsv">Descargar Excel</button></div>`:''}</div>
+ el.innerHTML=`<div class="panel esrk"><div class="head"><div><span class="esrkk">&#127942; Ranking ${h(P)}</span><h2>Los que más especialidades tienen</h2><p>Se actualiza solo cada vez que se registra o aprueba una especialidad.</p></div>${staff?`<div class="acts"><button type="button" class="pri sm" data-act="certesp">&#127891; Certificados</button><button type="button" class="sm" data-act="esinf">&#128196; Informe del año</button><button type="button" class="sm" data-act="escsv">Descargar Excel</button></div>`:''}</div>
  <div class="eskpi"><div><b class="num">${tot}</b><span>especialidades en ${h(P)}</span></div><div><b class="num">${con.length}</b><span>conquistadores con al menos una</span></div><div><b class="num">${rs.length?r1(tot/rs.length):0}</b><span>promedio por conquistador</span></div><div><b class="t">${topA?areaLogo(topA[0])+h(topA[0]):'—'}</b><span>área más trabajada</span></div></div>
  ${con.length?`<div class="podium sm">${pod.map(pd).join('')}</div>${con.length>3?`<div class="rows esrows">${con.slice(3,10).map(row).join('')}</div>`:''}${con.length>10?`<details class="esmore"><summary>Ver a los ${con.length} conquistadores con especialidades</summary><div class="rows esrows">${con.slice(10).map(row).join('')}</div></details>`:''}`:empty('Aún no hay especialidades registradas en '+P+'.')}</div>`}
 const fileDl=(txt,name,type)=>{const u=URL.createObjectURL(new Blob([txt],{type}));const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
@@ -1039,7 +1040,7 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
    Si se escribe una que no está, se guarda sola en "espcat" con su área para la próxima vez. */
 const OFI=window.ESP_OFI||[];
 const OFIK=new Map(OFI.map(r=>[slugU(r[1]),r]));
-const ESP_ALIAS={cerebroyconducta:'Sistema nervioso',marcacionbiblica:'Marcado de Biblia',envoltura:'Envoltorio',computacion:'Computación I básico',computacioni:'Computación I básico',computacionii:'Computación II intermedio',mensajeradelsenor:'La mensajera de Dios',lamensajeradelsenor:'La mensajera de Dios',primerosauxilios:'Primeros auxilios básico'};
+const ESP_ALIAS={aventureroparacristoi:'Aventurero para Cristo',cerebroyconducta:'Sistema nervioso',marcacionbiblica:'Marcado de Biblia',envoltura:'Envoltorio',computacion:'Computación I básico',computacioni:'Computación I básico',computacionii:'Computación II intermedio',mensajeradelsenor:'La mensajera de Dios',lamensajeradelsenor:'La mensajera de Dios',primerosauxilios:'Primeros auxilios básico'};
 ['I','II','III','IV'].forEach(r=>{const v='Habilidad matemática '+r;['matematicas','habilidadesmatematicas','habilidadmatematicas','habilidadesmatematica'].forEach(p=>ESP_ALIAS[p+r.toLowerCase()]=v)});
 const espOfi=n=>{const k=slugU(n);if(!k)return null;return OFIK.get(k)||(ESP_ALIAS[k]?OFIK.get(slugU(ESP_ALIAS[k])):null)||null};
 const espCanon=n=>{const r=espOfi(n);return r?r[1]:String(n||'').trim()};
@@ -1167,7 +1168,7 @@ function openPlanEsp(id){const p=S.planesp.find(x=>x.id===id)||{cat:st.peC&&st.p
 
 /* ---------- carpetas: desarrolla una especialidad conmigo ---------- */
 /* 'ficha' es el examen y la ficha de evaluación: solo lo ven y descargan los instructores y la directiva */
-const CARPG=[['ppt','Diapositivas'],['otros','Otros materiales'],['ficha','Examen y ficha de evaluación (solo instructores)']];
+const CARPG=[['hoja','Ficha de la especialidad (para descargar y completar)'],['ppt','Diapositivas'],['otros','Videos y material de apoyo'],['ficha','Examen y ficha de evaluación (solo instructores)']];
 const staffEx=()=>admin||isInst()||can('secretaria');
 const carpN=c=>CARPG.reduce((s,[k])=>s+(k!=='ficha'||staffEx()?okFiles(c[k]).length:0),0);
 const isPdf=a=>/\.pdf$/i.test(a.n||'')||/\.pdf(\?|#|$)/i.test(a.url||'');
@@ -1197,15 +1198,17 @@ async function showPdf(box,id,name){box.hidden=false;box.innerHTML='<p class="no
  box.querySelector('[data-fs]').onclick=()=>{const f=s.requestFullscreen||s.webkitRequestFullscreen;if(f)f.call(s);s.focus()};s.onfullscreenchange=()=>draw();
  draw();s.focus()}
 function openCarpView(id){const c=S.espcarp.find(x=>x.id===id);if(!c)return;const d=$('#cvd'),b=$('#cvb'),sx=staffEx(),ed=admin||can('secretaria');
- const ext=a=>{const m=/^https:/.test(a.url)?'link':(String(a.n||'').match(/\.(\w{2,4})$/)||[,'arch'])[1].toLowerCase();return m.slice(0,4)};
- const row=(a,k)=>`<div class="cvf"><span class="cvic e-${h(ext(a))}">${h(ext(a)==='link'?'web':ext(a))}</span><b class="cvn">${h(a.n||'Archivo')}</b><span class="acts">${canView(a)?`<button type="button" class="sm pri" data-act="cvver" data-v="${h(a.url)}" data-n="${h(a.n||'')}">&#128065; Ver aquí</button>`:''}${a.url.startsWith('https://')?`<a class="btn sm" href="${h(a.url)}" target="_blank" rel="noopener">Abrir &#8599;</a>`:dlA(a.url,a.n,'btn sm',fileIc+'Descargar')}</span></div>`;
- const grp=([k,l])=>{const fs=okFiles(c[k]);if(!fs.length||(k==='ficha'&&!sx))return '';return `<section class="cvg${k==='ficha'?' cvx':''}"><h4>${k==='ficha'?'&#128274; Examen y ficha de evaluación <span class="tag">Solo instructores</span>':h(l)}</h4>${fs.map(a=>row(a,k)).join('')}</section>`};
+ const ext=a=>{const m=/^https:/.test(a.url)&&!/\.pdf$/i.test(a.url)?'link':(String(a.n||'').match(/\.(\w{2,4})$/)||[,'arch'])[1].toLowerCase();return m.slice(0,4)};
+ const row=(a,k)=>(k==='ppt'&&!sx&&!canView(a))?'':`<div class="cvf"><span class="cvic e-${h(ext(a))}">${h(ext(a)==='link'?'web':ext(a))}</span><b class="cvn">${h(a.n||'Archivo')}</b><span class="acts">${canView(a)?`<button type="button" class="sm pri" data-act="cvver" data-v="${h(a.url)}" data-n="${h(a.n||'')}">&#128065; Ver aquí</button>`:''}${k==='ppt'&&!sx?'':a.url.startsWith('https://')?`<a class="btn sm" href="${h(a.url)}" target="_blank" rel="noopener">${k==='hoja'?fileIc+'Descargar ficha':'Abrir &#8599;'}</a>`:dlA(a.url,a.n,'btn sm',fileIc+(k==='hoja'?'Descargar ficha':'Descargar'))}</span></div>`;
+ const grp=([k,l])=>{const fs=okFiles(c[k]).filter(a=>!(k==='ppt'&&!sx&&!canView(a)));if(!fs.length||(k==='ficha'&&!sx))return '';return `<section class="cvg${k==='ficha'?' cvx':''}"><h4>${k==='ficha'?'&#128274; Examen y ficha de evaluación <span class="tag">Solo instructores</span>':h(l)}</h4>${fs.map(a=>row(a,k)).join('')}</section>`};
  const files=CARPG.map(grp).join('');
  b.innerHTML=`<header class="cvh">${espPh(c.nombre,'emlg')}<div><span class="cvk">Desarrolla una especialidad conmigo</span><h3>${h(c.nombre)}</h3><span>${h(c.area||'')}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header>
  ${c.desc?`<p class="cvd0">${h(c.desc)}</p>`:''}<div class="cvv" id="cvv" hidden></div>
+ ${(c.req||[]).length?`<section class="cvg cvreq"><h4>&#128203; Requisitos</h4><ol>${c.req.map(r=>`<li>${h(r)}</li>`).join('')}</ol></section>`:''}
  ${files||'<p class="note">Esta carpeta aún no tiene archivos.</p>'}
  ${carpExBlock(c,sx)}
- ${sx?`<p class="note">Los conquistadores no ven el examen ni la ficha: la evaluación se rinde contigo (o en línea, si habilitas el examen).</p>`:`<div class="cvev"><div><b>¿Quieres completar esta especialidad?</b><p>El examen y la ficha de evaluación se rinden con tu instructor. Avísale y él te tomará la evaluación.</p></div><button type="button" class="pri" data-act="cvquiero" data-id="${h(c.id)}">Quiero rendir la evaluación</button></div>`}
+ <div id="cfBox" data-id="${h(c.id)}">${carpFichaBlock(c,sx)}</div>
+ ${sx?`<p class="note">Los conquistadores ven las diapositivas aquí, pero solo los instructores pueden descargarlas. No ven el examen ni la ficha de evaluación.</p>`:`<div class="cvev"><div><b>¿Quieres completar esta especialidad?</b><p>El examen y la ficha de evaluación se rinden con tu instructor. Avísale y él te tomará la evaluación.</p></div><button type="button" class="pri" data-act="cvquiero" data-id="${h(c.id)}">Quiero rendir la evaluación</button></div>`}
  ${ed?`<div class="acts"><button type="button" class="sm" data-act="carpedit" data-id="${h(c.id)}">Editar carpeta</button></div>`:''}`;
  const clean=()=>{const v=$('#cvv');if(v&&v._u)URL.revokeObjectURL(v._u);b.innerHTML=''};
  d.addEventListener('close',clean,{once:true});d.onclick=e=>{if(e.target===d||e.target.closest('[data-cvclose]'))d.close()};
@@ -1216,11 +1219,11 @@ function viewFile(url,n){const v=$('#cvv');if(!v)return;if(v._u){URL.revokeObjec
  const e=embedU(url);v.innerHTML=e?`<iframe class="cvif" src="${h(e)}" title="${h(n)}" allowfullscreen allow="autoplay; fullscreen"></iframe>`:`<img class="cvimg" src="${h(url)}" alt="${h(n)}">`;v.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function openCarp(id){const c=S.espcarp.find(x=>x.id===id)||{},f=$('#edf');
  f.innerHTML=`<h3>${id?'Editar':'Nueva'} carpeta de especialidad</h3><div class="cols"><label for="caN">Especialidad<input id="caN" list="espAllDl" value="${h(c.nombre)}" placeholder="Nudos y amarras"></label><label for="caA">Área<select id="caA">${opts(['',...AREAS],c.area||'')}</select></label></div>${espDl()}
- <label for="caD">Descripción (opcional)<textarea id="caD" style="min-height:60px">${h(c.desc)}</textarea></label>${CARPG.map(([k,l])=>filesUI(k,c[k],l)).join('')}
+ <label for="caD">Descripción (opcional)<textarea id="caD" style="min-height:60px">${h(c.desc)}</textarea></label><label for="caR">Requisitos (uno por línea)<textarea id="caR" style="min-height:110px" placeholder="1. Presentar un informe…">${h((c.req||[]).join('\n'))}</textarea></label>${CARPG.map(([k,l])=>filesUI(k,c[k],l)).join('')}
  <div class="acts" style="justify-content:space-between"><span>${id&&owner?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
  $('#caN').onchange=()=>{const a=areaDe($('#caN').value);if(a)$('#caA').value=a};
  f.onsubmit=async e=>{e.preventDefault();const n=espCanon($('#caN').value);espLearn(n,$('#caA').value);if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;
-  const d={nombre:n,area:$('#caA').value,desc:$('#caD').value.trim(),t:c.t||Date.now()};for(const [k] of CARPG)d[k]=await filesGet(f,k,c[k]);sb.disabled=false;
+  const d={nombre:n,area:$('#caA').value,desc:$('#caD').value.trim(),req:$('#caR').value.split('\n').map(x=>x.trim()).filter(Boolean),t:c.t||Date.now()};for(const [k] of CARPG)d[k]=await filesGet(f,k,c[k]);sb.disabled=false;
   if(await act(()=>db.doc('espcarp/'+(id||slugU(n))).set(d))){$('#ed').close();toast('Carpeta guardada.')}};
  $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('espcarp/'+id).delete())){$('#ed').close();toast('Eliminada')}};
  dlgClean(f);$('#ed').showModal()}
@@ -1399,7 +1402,7 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  dlgClean(f);$('#ed').showModal()}
 
 /* ---------- render de lo nuevo ---------- */
-function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
@@ -1559,6 +1562,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='rtno'){const r=(S.retos||[]).find(x=>x.id===id);if(!r)return;const mot=prompt('¿Por qué no se aprueba? (se le enviará al conquistador)','La foto no corresponde al reto de hoy.');if(mot===null)return;if(await act(()=>db.doc('retos/'+id).update({estado:'rechazado',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Reto marcado como no aprobado.');avisar(['m:'+r.mid],'Reto no aprobado',`Tu foto del reto del día no fue aprobada: ${mot}`,'#preguntas')}}
  else if(a==='pfgo'){location.hash='#perfil'}
  else if(a==='cvver')viewFile(b.dataset.v,b.dataset.n);
+ else if(/^cf(send|ok|no|del)$/.test(a))cfAct(a,id,b);
+ else if(a==='certesp')openCert('esp');else if(a==='certcla')openCert('cla');
  else if(a==='cvquiero'){const c=S.espcarp.find(x=>x.id===id),m=actor();if(!c)return;if(!m){toast('Entra con tu usuario de conquistador para avisar a tu instructor.');return}
   b.disabled=true;const ok=await avisar([...dirKeys(),...instKeys(pv(m,'clase'))],'Quiere rendir una especialidad',`${m.nombre}${pv(m,'clase')?' ('+pv(m,'clase')+')':''} quiere rendir la evaluación de la especialidad «${c.nombre}». Coordina con él o ella el examen y la ficha.`,'#especialidades');
   if(ok){b.textContent='¡Listo! Ya se avisó a tu instructor';toast('Se avisó a tu instructor y a la dirección.')}else{b.disabled=false;toast('No se pudo enviar el aviso.')}}
@@ -1687,6 +1692,122 @@ const timer=setTimeout(()=>{if(!db)noDb()},10000);
  onCol=on;subAdm();subMine();subYape();
  db.doc('club/config').onSnapshot(d=>{S.config=d.exists?{...d.data()}:{};if(!perChosen||!periodos().includes(P)){P=S.config.periodo&&periodos().includes(S.config.periodo)?S.config.periodo:periodos()[0]}render()},()=>{});
 })();
+
+
+/* ---------- especialidades que pide cada clase (grilla del club) y pines de clase ---------- */
+const ADVN={'Amigo':'Amigo de la naturaleza','Compañero':'Compañero de excursionismo','Explorador':'Explorador de campo y bosque','Pionero':'Pionero de nuevas fronteras','Excursionista':'Excursionista en el bosque','Guía':'Guía de exploración'};
+const AGR='Actividades agropecuarias',AMC='Actividades misioneras y comunitarias',AHM='Artes y habilidades manuales',HDO='Habilidades domésticas',CYS='Ciencia y salud',ENA='Estudio de la naturaleza',ARE='Actividades recreativas',APR='Actividades profesionales';
+const CESP={
+ 'Amigo':{reg:[{t:'Elige al menos una',o:['Natación principiante I','Educación física','Nudos y amarras','Seguridad básica en el agua']},{t:'Elige al menos una',o:['Felinos','Perros','Mamíferos','Semillas','Aves mascotas']},{t:'Completa',o:['Campamento I']},{t:'Completa una de esta área',a:[AHM]}],
+  adv:[{t:'Completa',o:['Arte de acampar']},{t:'Elige una de estas áreas y completa una',a:[AMC,AGR]}]},
+ 'Compañero':{reg:[{t:'Elige al menos una',o:['Natación principiante II','Campamento II']},{t:'Elige al menos una',o:['Anfibios','Aves','Aves domésticas','Ganadería','Reptiles','Moluscos','Árboles','Arbustos']},{t:'Completa una de esta área',a:[AHM]}],
+  adv:[{t:'Completa',o:['Caminata con mochila']},{t:'Elige una de estas áreas y completa una',a:[HDO,CYS,AGR,AMC]}]},
+ 'Explorador':{reg:[{t:'Elige al menos una',o:['Astronomía','Cactus','Climatología','Flores','Rastreo de animales']},{t:'Elige al menos una',o:['Campamento III','Primeros auxilios básico']},{t:'Completa una de esta área',a:[AHM]}],
+  adv:[{t:'Elige al menos una',o:['Modales cristianos','Vida familiar']},{t:'Elige una de estas áreas y completa una',a:[HDO,CYS,AGR,AMC]}]},
+ 'Pionero':{reg:[{t:'Completa una de esta área',a:[ENA]},{t:'Completa',o:['Rescate básico']},{t:'Elige una de estas áreas y completa una',a:[AMC,APR,AGR]}],
+  adv:[{t:'Completa',o:['Civismo cristiano']},{t:'Completa',o:['Orientación']},{t:'Completa una de esta área',a:[ARE]},{t:'Completa',o:['Fogatas y cocina al aire libre']}]},
+ 'Excursionista':{reg:[{t:'Completa',o:['Temperancia']},{t:'Completa',o:['Aventurero para Cristo']},{t:'Completa una de esta área',a:[ENA]},{t:'Completa',o:['Construcciones rústicas']},{t:'Elige una de estas áreas y completa una',a:[HDO,CYS,AGR,AMC]}],
+  adv:[{t:'Completa',o:['Testificación de menores']},{t:'Completa',o:['Orden cerrado']},{t:'Completa',o:['Vida silvestre']}]},
+ 'Guía':{reg:[{t:'Solo de manera opcional',o:['Nutrición','Educación física'],opt:1},{t:'Elige al menos una',o:['Ecología','Conservación ambiental','Animales en peligro de extinción']},{t:'Elige una especialidad para una maestría',libre:1},{t:'Elige una de estas áreas y completa una',a:[ARE,CYS,HDO,APR]}],
+  adv:[{t:'Completa',o:['Mayordomía']},{t:'Completa una especialidad para esa maestría',libre:1},{t:'Completa',o:['Liderazgo al aire libre']},{t:'Completa',o:['Presupuesto familiar']}]}};
+const PINC={'Amigo':'#1f4fb4','Compañero':'#d8341f','Explorador':'#13703a','Pionero':'#f4f4f2','Excursionista':'#6a2c8c','Guía':'#f2d20a'};
+const PINB={'Pionero':'#8a8f96'};
+function classPin(c,adv,on){const col=PINC[c]||'#888',st=c==='Pionero'||c==='Guía'?'#b8902a':'#fff';const ttl=adv?'Barra de la clase avanzada '+ADVN[c]:'Pin de la clase '+c;
+ if(adv){const b=PINB[c]||col,mid=c==='Guía'?'#f2d20a':'#f3c614';return `<svg class="cpin bar${on?' on':''}" viewBox="0 0 120 40" role="img" aria-label="${h(ttl)}"><rect x="1" y="1" width="118" height="38" rx="5" fill="#2a2a2a"/><rect x="4" y="4" width="37" height="32" rx="2" fill="${b}"/><rect x="41.5" y="4" width="37" height="32" fill="${mid}"/><rect x="79" y="4" width="37" height="32" rx="2" fill="${b}"/><rect x="4" y="4" width="112" height="8" fill="#fff" opacity=".18"/></svg>`}
+ return `<svg class="cpin${on?' on':''}" viewBox="0 0 64 64" role="img" aria-label="${h(ttl)}"><circle cx="32" cy="32" r="31" fill="#c9a227"/><circle cx="32" cy="32" r="27" fill="${col}"/><path d="M15 21h34L32 50z" fill="none" stroke="${st}" stroke-width="2.6" stroke-linejoin="round"/><path d="M20.5 24.5h23L32 43.5z" fill="none" stroke="${st}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="25" cy="20" rx="12" ry="6" fill="#fff" opacity=".16"/></svg>`}
+const espDe=mid=>S.especialidades.filter(e=>e.mid===mid&&e.nombre);
+function cespEval(g,mine,used){if(g.libre)return {ok:null,hit:[]};
+ if(g.o){const hit=g.o.filter(n=>mine.some(e=>slugU(espCanon(e.nombre))===slugU(n)));hit.forEach(n=>used.add(slugU(n)));return {ok:hit.length>0,hit}}
+ const e=mine.find(e=>g.a.includes(e.area||areaDe(e.nombre))&&!used.has(slugU(espCanon(e.nombre))));if(e)used.add(slugU(espCanon(e.nombre)));return {ok:!!e,hit:e?[espCanon(e.nombre)]:[]}}
+function renderClaseEsp(sel){const el=$('#rqEsp');if(!el)return;const c=st.rqClase,G=CESP[c];if(!G){el.innerHTML='';return}
+ const mine=sel?espDe(sel.id):[],used=new Set();const inv=t=>sel&&S.investidura.some(i=>i.mid===sel.id&&i.clase===c&&i.estado==='Investido'&&(i.tipo||'Regular')===t);
+ const blk=(gs,adv)=>{let ok=0,n=0;const rows=gs.map(g=>{const r=sel?cespEval(g,mine,used):{ok:null,hit:[]};if(!g.opt&&!g.libre){n++;if(r.ok)ok++}
+  const it=g.o?`<div class="cesg">${g.o.map(x=>{const d=r.hit.includes(x);return `<span class="cese${d?' ok':''}">${espPh(x,'emlg s')}<b>${h(x)}</b>${d?'<i class="cesk" aria-label="Completada">&#10003;</i>':''}</span>`}).join('')}</div>`
+   :g.a?`<div class="cesg">${g.a.map(a=>`<span class="cese area">${areaLogo(a)}<b>${h(a)}</b></span>`).join('')}${r.hit.length?`<span class="cese ok">${espPh(r.hit[0],'emlg s')}<b>${h(r.hit[0])}</b><i class="cesk" aria-label="Completada">&#10003;</i></span>`:''}</div>`
+   :`<p class="note" style="margin:4px 0 0">La elige el conquistador con su instructor (lo verifica el instructor).</p>`;
+  return `<div class="cesr${r.ok?' ok':''}${g.opt?' opt':''}"><span class="cest">${r.ok?'&#10003; ':''}${h(g.t)}:</span>${it}</div>`}).join('');
+  const got=inv(adv?'Avanzada':'Regular');
+  return `<div class="cesb${adv?' adv':''}"><div class="cesh">${classPin(c,adv,!sel||got||(n&&ok===n))}<div><b>${adv?'Clase avanzada: '+h(ADVN[c]):'Clase regular: '+h(c)}</b><span class="note">${sel?(got?'&#127941; ¡'+(adv?'Barra':'Pin')+' obtenido! Ya fue investido.':`${ok} de ${n} especialidades listas`+(n&&ok===n?' · ¡ya puede recibir su '+(adv?'barra':'pin')+'!':'')):(adv?'Al completar la avanzada recibe esta barra.':'Al completar la clase recibe este pin.')}</span></div></div>${rows}</div>`};
+ const staff=admin||isInst()||can('secretaria');
+ el.innerHTML=`<div class="panel cesp" style="--cc:${CC[c]}"><div class="head"><div><span class="grk">&#127941; Especialidades de la clase</span><h2>${pin(c)}${h(c)}: especialidades que se necesitan</h2><p>Según la programación anual de especialidades del Club Emanuel. ${sel?'Marcadas con &#10003; las que '+h(short(sel.nombre))+' ya tiene registradas.':'Elige a un conquistador abajo para ver cuáles ya tiene.'}</p></div>${staff?`<div class="acts"><button type="button" class="sm pri" data-act="certcla">&#127891; Certificados de clase</button></div>`:''}</div>
+ <div class="grid2">${blk(G.reg,false)}${blk(G.adv,true)}</div></div>`}
+
+/* ---------- certificados imprimibles (plantillas oficiales del club en PDF) ---------- */
+const CERTF={esp:'material/certificados-especialidades.pdf',cla:'material/certificados-clases.pdf'};
+const certPage=(kind,x)=>kind==='esp'?((OFI.find(r=>r[0]===x)||[])[3]||0):x;
+const claPage=(c,tipo)=>{const i=CLASES.indexOf(c);return i<0?0:(tipo==='Avanzada'?8+i:1+i)};
+const certPos=(kind,p)=>kind==='esp'?{n:[487,935,163],fs:25,d:[[590,734],[740,769],[798,907],[953,987]],dy:446}
+ :{n:[345,930,p===7||p===14?298:312],fs:25,d:[[568,713],[718,748],[776,886],[934,966]],dy:p<=6?453:(p===7||p===14?459:472)};
+let certFontOk=false;async function certFont(){if(certFontOk)return;if(!document.querySelector('link[data-carlito]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.carlito=1;l.href='https://fonts.googleapis.com/css2?family=Carlito:ital,wght@1,400;1,700&display=swap';document.head.appendChild(l);await new Promise(r=>{l.onload=r;l.onerror=r;setTimeout(r,4000)})}
+ try{await Promise.all([document.fonts.load('italic 700 30px Carlito'),document.fonts.load('italic 400 30px Carlito')])}catch(e){}certFontOk=true}
+async function certImgs(kind,items,place,fecha,prog){await certFont();const L=await pdfLib();const doc=await L.getDocument({url:new URL(CERTF[kind],location.href).href}).promise;const cache={},out=[],S2=2;
+ const d=pd(fecha)||new Date(),mes=d.toLocaleDateString('es-PE',{month:'long'}),yy=String(d.getFullYear()).slice(2);
+ for(const [k,it] of items.entries()){prog(k+1,items.length);let base=cache[it.page];
+  if(!base){const p=await doc.getPage(it.page),v=p.getViewport({scale:S2});base=document.createElement('canvas');base.width=v.width;base.height=v.height;await p.render({canvasContext:base.getContext('2d'),viewport:v}).promise;cache[it.page]=base}
+  const cv=document.createElement('canvas');cv.width=base.width;cv.height=base.height;const x=cv.getContext('2d');x.drawImage(base,0,0);const P2=certPos(kind,it.page);x.fillStyle='#1b1b1b';x.textAlign='center';x.textBaseline='alphabetic';
+  let fs=P2.fs;const w=(P2.n[1]-P2.n[0])*S2;do{x.font=`italic 700 ${fs*S2}px Carlito, Calibri, "Nunito Sans", sans-serif`;fs-=1}while(x.measureText(it.name).width>w&&fs>12);
+  x.fillText(it.name,(P2.n[0]+P2.n[1])/2*S2,P2.n[2]*S2);
+  x.font=`italic 400 ${17*S2}px Carlito, Calibri, "Nunito Sans", sans-serif`;[place,String(d.getDate()),mes,yy].forEach((t,j)=>{const [a,b]=P2.d[j];x.fillText(t,(a+b)/2*S2,P2.dy*S2)});
+  out.push({src:cv.toDataURL('image/jpeg',.88),name:it.name,t:it.t});if(k%4===3)await new Promise(r=>setTimeout(r,0))}
+ return out}
+function openCert(kind){const f=$('#edf'),hoy=new Date(),iso=hoy.getFullYear()+'-'+pad(hoy.getMonth()+1)+'-'+pad(hoy.getDate());
+ const pers=memberOpts('',S.miembros);
+ f.innerHTML=`<h3>&#127891; Certificados de ${kind==='esp'?'especialidades':'clase'}</h3><p class="note">Se llenan solos con el nombre de los que ${kind==='esp'?'aprobaron la especialidad':'aprobaron o fueron investidos en la clase'}, el lugar y la fecha. Las firmas quedan para firmar a mano.</p>
+ <div class="cols"><label for="ctPara">Para<select id="ctPara"><option value="">Todo el club</option><optgroup label="Por unidad">${unidades().map(u=>`<option value="u:${h(u)}">Unidad ${h(u)}</option>`).join('')}</optgroup>${pers}</select></label>
+ <label for="ctPer">Periodo<select id="ctPer"><option value="${h(P)}">${h(P)}</option><option value="">Todos los periodos</option></select></label></div>
+ <div class="cols">${kind==='esp'?`<label for="ctE">Especialidad (opcional)<input id="ctE" list="espAllDl" placeholder="Todas"></label>${espDl()}`:`<label for="ctC">Clase<select id="ctC"><option value="">Todas</option>${CLASES.map(c=>`<option>${h(c)}</option>`).join('')}</select></label><label for="ctT">Tipo<select id="ctT"><option value="">Regular y avanzada</option><option>Regular</option><option>Avanzada</option></select></label>`}</div>
+ <div class="cols"><label for="ctL">Lugar<input id="ctL" value="${h(S.config.ciudad||'Tacna')}"></label><label for="ctF">Fecha del certificado<input type="date" id="ctF" value="${iso}"></label></div>
+ <label for="ctS">Tamaño<select id="ctS"><option value="a4">Hoja A4 horizontal (uno por hoja)</option><option value="18">18 × 12 cm, tamaño real para pegar en la ficha (dos por hoja)</option></select></label>
+ <p class="note" id="ctN"></p>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Preparar certificados</button></div>`;
+ const pick=()=>{const pa=$('#ctPara').value,per=$('#ctPer').value;const okM=id=>{const m=mById(id);return !pa||(pa.startsWith('u:')?m&&pv(m,'unidad')===pa.slice(2):id===pa)};const nm=(id,n0)=>{const m=mById(id);return (m&&fullN(m))||n0||''};
+  const out=[],skip=new Set(),seen=new Set();
+  if(kind==='esp'){const q=$('#ctE').value.trim()?slugU(espCanon($('#ctE').value)):'';
+   S.especialidades.filter(e=>e.mid&&okM(e.mid)&&(!per||perOf(e)===per)).forEach(e=>{const n=espCanon(e.nombre);if(q&&slugU(n)!==q)return;const r=espOfi(n);if(!r){skip.add(n);return}const k=e.mid+'|'+r[0];if(seen.has(k))return;seen.add(k);out.push({page:r[3],name:nm(e.mid,e.nombreM),t:n,u:pv(mById(e.mid)||{},'unidad')})})}
+  else{const c=$('#ctC').value,tp=$('#ctT').value;S.investidura.filter(i=>i.mid&&okM(i.mid)&&['Aprobado','Investido'].includes(i.estado)&&(!per||perOf(i)===per)&&(!c||i.clase===c)&&(!tp||(i.tipo||'Regular')===tp)).forEach(i=>{const tipo=i.tipo||'Regular',k=i.mid+'|'+i.clase+'|'+tipo;if(seen.has(k))return;seen.add(k);const p=claPage(i.clase,tipo);if(p)out.push({page:p,name:nm(i.mid,i.nombreM),t:tipo==='Avanzada'?ADVN[i.clase]:i.clase,u:pv(mById(i.mid)||{},'unidad')})})}
+  out.sort((a,b)=>String(a.u).localeCompare(String(b.u),'es')||a.name.localeCompare(b.name,'es')||a.t.localeCompare(b.t,'es'));return {out,skip:[...skip]}};
+ const upd=()=>{const {out,skip}=pick();$('#ctN').innerHTML=`<b>${out.length}</b> ${out.length===1?'certificado':'certificados'} para imprimir.${skip.length?` <br>Sin plantilla oficial (no están en el catálogo): ${h(skip.join(', '))}.`:''}`};
+ f.oninput=upd;f.onchange=upd;upd();
+ f.onsubmit=async e=>{e.preventDefault();const {out}=pick();if(!out.length){toast('No hay certificados con esos filtros.');return}
+  const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para ver los certificados.');return}
+  w.document.write('<!doctype html><meta charset="utf-8"><title>Certificados</title><body style="font:16px system-ui;padding:40px;color:#333"><h2 id="m">Preparando certificados…</h2><p>No cierres esta ventana.</p></body>');
+  const sb=f.querySelector('[type=submit]');sb.disabled=true;
+  try{const imgs=await certImgs(kind,out,$('#ctL').value.trim()||'Tacna',$('#ctF').value,(i,n)=>{try{w.document.getElementById('m').textContent=`Preparando certificado ${i} de ${n}…`}catch(x){}});
+   const sm=$('#ctS').value==='18';
+   const css=sm?`@page{size:A4 portrait;margin:10mm 15mm}.c{width:180mm;height:120mm;display:block;margin:0 auto 12mm;page-break-inside:avoid}.c:nth-of-type(2n){page-break-after:always}`
+    :`@page{size:A4 landscape;margin:8mm}.c{width:100%;max-height:190mm;object-fit:contain;display:block;margin:0 auto;page-break-after:always}`;
+   w.document.open();w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Certificados de ${kind==='esp'?'especialidades':'clase'} - Club Emanuel</title><style>body{margin:0;background:#888}${css}.bar{position:sticky;top:0;background:#123;color:#fff;padding:10px 16px;font:15px system-ui;display:flex;gap:12px;align-items:center}.bar button{font:inherit;padding:6px 14px;border-radius:8px;border:0;background:#ffd400;cursor:pointer}@media screen{.c{margin:16px auto;box-shadow:0 4px 18px #0005;background:#fff;max-width:1100px}}@media print{.bar{display:none}body{background:#fff}}</style></head><body><div class="bar"><b>${imgs.length} ${imgs.length===1?'certificado':'certificados'}</b><button onclick="print()">Imprimir o guardar en PDF</button></div>${imgs.map(x=>`<img class="c" src="${x.src}" alt="Certificado de ${h(x.name)}: ${h(x.t)}">`).join('')}</body></html>`);w.document.close();$('#ed').close()}
+  catch(x){console.error(x);try{w.document.getElementById('m').textContent='No se pudieron preparar los certificados. Revisa tu conexión e intenta otra vez.'}catch(y){}}
+  sb.disabled=false};
+ $('#edX').onclick=()=>$('#ed').close();dlgClean(f);$('#ed').showModal()}
+
+/* ---------- ficha de la especialidad: se sube una sola vez y la aprueba el instructor ---------- */
+const myFi=(mid,cid)=>(S.espfichas||[]).find(x=>x.id===mid+'_'+cid);
+const fiEst={enviada:['Enviada: falta revisar',''],aprobada:['Aprobada','ok'],observada:['No aprobada','no']};
+function carpFichaBlock(c,sx){
+ if(sx){const rs=(S.espfichas||[]).filter(x=>x.carp===c.id).sort((a,b)=>n0(b.t)-n0(a.t));
+  return `<section class="cvg cvfi"><h4>&#128228; Fichas entregadas <span class="tag">${rs.length}</span></h4>${rs.length?`<div class="list">${rs.map(x=>{const m=mById(x.mid),ex=myEx(x.mid,c.id),e=fiEst[x.estado]||fiEst.enviada;
+   return `<div class="file n"><div><strong>${h(m?m.nombre:x.nombreM)}</strong><small>${h(fT(x.t))} · <span class="tag ${e[1]}">${e[0]}</span>${ex&&ex.nota!=null?` · examen <b class="num ${ex.nota>=minDe(m)?'plus':'minus'}">${ex.nota}/20</b>`:' · sin examen'}${x.nota?' · '+h(x.nota):''}</small><span class="acts" style="margin-top:4px">${(x.files||[]).map((a,j)=>dlA(a.url,a.n,'btn sm',fileIc+'Archivo '+(j+1))).join('')}</span></div>
+   <span class="acts">${x.estado!=='aprobada'?`<button type="button" class="sm pri" data-act="cfok" data-id="${h(x.id)}">Aprobar</button>`:''}${x.estado==='enviada'?`<button type="button" class="sm" data-act="cfno" data-id="${h(x.id)}">No aprobar</button>`:''}<button type="button" class="sm" data-act="cfdel" data-id="${h(x.id)}">Dar otro intento</button></span></div>`}).join('')}</div>`:'<p class="note" style="margin:0">Aún nadie entregó su ficha.</p>'}</section>`}
+ const m=actor();if(!okFiles(c.hoja).length&&!(c.req||[]).length)return '';
+ if(!m)return `<section class="cvg cvfi"><h4>&#128228; Entrega tu ficha</h4><p class="note" style="margin:0">Entra con tu usuario de conquistador para subir tu ficha completa.</p></section>`;
+ const r=myFi(m.id,c.id);if(r){const e=fiEst[r.estado]||fiEst.enviada;return `<section class="cvg cvfi"><h4>&#128228; Tu ficha <span class="tag ${e[1]}">${e[0]}</span></h4><p style="margin:0">${r.estado==='aprobada'?'¡Felicitaciones! Tu instructor aprobó tu ficha'+(myEx(m.id,c.id)?'':'. Si hay examen, ríndelo también')+'.':r.estado==='observada'?'Tu instructor la revisó y no fue aprobada'+(r.nota?': '+h(r.nota):'')+'. Habla con él o ella.':'La enviaste el '+h(fT(r.t))+'; tu instructor o la directiva la revisará.'}</p></section>`}
+ return `<section class="cvg cvfi"><h4>&#128228; Entrega tu ficha</h4><ol class="cvsteps"><li>Descarga la ficha (arriba) e imprímela o complétala en la computadora.</li><li>Complétala con todos los requisitos.</li><li>Súbela aquí en PDF o en fotos claras de cada hoja.</li></ol>
+ <label for="cfF">Tu ficha completa<input type="file" id="cfF" multiple accept="application/pdf,image/*"></label><p class="note">&#9888;&#65039; Solo tienes <b>un intento</b>: revisa que esté completa antes de enviarla. Puedes descargar la ficha las veces que quieras.</p><button type="button" class="pri" data-act="cfsend" data-id="${h(c.id)}">Enviar mi ficha</button></section>`}
+function renderCfBox(){const b=$('#cfBox');if(!b)return;const c=S.espcarp.find(x=>x.id===b.dataset.id);if(c)b.innerHTML=carpFichaBlock(c,staffEx())}
+async function cfAct(a,id,b){
+ if(a==='cfsend'){const c=S.espcarp.find(x=>x.id===id),m=actor();if(!c||!m)return;const fs=[...($('#cfF')||{}).files||[]];if(!fs.length){toast('Elige el archivo de tu ficha (PDF o fotos).');return}
+  if(!confirm(`¿Enviar tu ficha de ${c.nombre}? Solo tienes un intento.`))return;b.disabled=true;const files=[];
+  for(const fl of fs){b.textContent='Subiendo '+fl.name+'…';const url=await up(/^image\//.test(fl.type)?await shrink(fl,1800):fl);if(!url){b.disabled=false;b.textContent='Enviar mi ficha';return}files.push({n:fl.name,url})}
+  const ok=await act(()=>db.doc('espfichas/'+m.id+'_'+c.id).set({mid:m.id,nombreM:m.nombre,carp:c.id,nombre:c.nombre,area:c.area||areaDe(c.nombre),files,estado:'enviada',per:P,t:Date.now()}));
+  if(ok){toast('¡Ficha enviada! Tu instructor la revisará.');avisar([...dirKeys(),...instKeys(pv(m,'clase'))],'Ficha de especialidad entregada',`${m.nombre} entregó su ficha de «${c.nombre}». Revísala en Especialidades, «Desarrolla una especialidad conmigo».`,'#especialidades')}else{b.disabled=false;b.textContent='Enviar mi ficha'}renderCfBox()}
+ else if(a==='cfok'){const x=(S.espfichas||[]).find(y=>y.id===id);if(!x)return;const m=mById(x.mid);b.disabled=true;
+  const ok=await act(()=>db.doc('espfichas/'+id).update({estado:'aprobada',por:keyN(myKey()),tr:Date.now()}));
+  if(ok){const n=espCanon(x.nombre);if(!S.especialidades.some(e=>e.mid===x.mid&&slugU(espCanon(e.nombre))===slugU(n))){const hoy=new Date();await act(()=>db.collection('especialidades').add({mid:x.mid,nombreM:m?m.nombre:x.nombreM,nombre:n,area:x.area||areaDe(n),fecha:hoy.getFullYear()+'-'+pad(hoy.getMonth()+1)+'-'+pad(hoy.getDate()),per:P,t:Date.now()}))}
+   toast('Ficha aprobada y especialidad registrada.');avisar(['m:'+x.mid],'Especialidad aprobada',`¡Tu ficha de «${x.nombre}» fue aprobada! La especialidad ya está registrada.`,'#especialidades')}else b.disabled=false;renderCfBox()}
+ else if(a==='cfno'){const x=(S.espfichas||[]).find(y=>y.id===id);if(!x)return;const mot=prompt('¿Por qué no se aprueba? (se le enviará al conquistador)','Falta completar algunos requisitos.');if(mot===null)return;
+  if(await act(()=>db.doc('espfichas/'+id).update({estado:'observada',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Ficha marcada como no aprobada.');avisar(['m:'+x.mid],'Ficha no aprobada',`Tu ficha de «${x.nombre}» no fue aprobada: ${mot}`,'#especialidades')}renderCfBox()}
+ else if(a==='cfdel'){if(!confirm('¿Borrar esta entrega para que pueda subir su ficha otra vez?'))return;if(await act(()=>db.doc('espfichas/'+id).delete()))toast('Listo: ya puede subir su ficha otra vez.');renderCfBox()}}
 
 /* ---------- catálogo oficial de especialidades con sus logos ---------- */
 function renderEsCat(){const box=$('#esCatL');if(!box||!$('#esCA'))return;const all=[...OFI.map(([c,n,a])=>({c,n,a})),...espCustom().filter(x=>!espOfi(x.nombre)).map(x=>({c:'',n:x.nombre,a:x.area,nv:1}))];
