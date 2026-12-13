@@ -15,7 +15,6 @@ const RU=['Capitán','Secretario','Tesorero','Capellán','Primeros auxilios'];
 const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuida que todos lleguen a tiempo y forma a la unidad.','Secretario':'Toma la asistencia, lleva el libro de la unidad y anota los puntos ganados cada domingo.','Tesorero':'Recoge y anota las cuotas y ofrendas de la unidad y rinde cuentas al tesorero del club.','Capellán':'Dirige la oración y la meditación, anima a leer la Biblia y organiza el momento espiritual.','Primeros auxilios':'Lleva el botiquín de la unidad, conoce las alergias de sus compañeros y avisa al consejero ante cualquier lesión.'};
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
-const ESP=['Arte de acampar','Campamento I','Campamento II','Campamento III','Nudos y amarras','Natación principiante I','Natación principiante II','Aptitud física','Primeros auxilios básico','Orientación','Rescate básico','Temperancia','Civismo cristiano','Fogata y cocina al aire libre','Caminata con mochila','Mamíferos','Felinos','Perros','Aves','Aves mascotas','Árboles','Arbustos','Astronomía','Flores','Cactus','Rastreo de animales','Orden cerrado','Vida silvestre','Mayordomía','Liderazgo al aire libre','Presupuesto familiar','Ecología','Conservación ambiental','Modales cristianos','Vida familiar','Testificación de menores','Aventurero para Cristo II','Nutrición','Construcciones rústicas'];
 const BASE='2026';
 const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
@@ -449,7 +448,7 @@ function renderEsp(){
  if(para.value==='sel'&&!$('#esSelBox').dataset.on){$('#esSelBox').dataset.on=1;$('#esSelBox').innerHTML=unidades().map(u=>{const ms=S.miembros.filter(x=>pv(x,'unidad')===u).sort(byName);return ms.length?`<fieldset><legend>${h(u)}</legend>${ms.map(x=>`<label class="ck"><input type="checkbox" value="${h(x.id)}">${h(short(x.nombre))}</label>`).join('')}</fieldset>`:''}).join('')}
  if(para.value!=='sel')$('#esSelBox').dataset.on='';
  $('#esMWrap').hidden=para.value!=='';
- const logo=n=>{const c=S.espcat.find(x=>x.id===slugU(n));return c&&okUrl(c.img)?`<img class="eslg" src="${h(c.img)}" alt="">`:''};
+ const logo=n=>espLogo(n);
  const AC=['#c8102e','#1f6fd1','#1f8a4c','#7b3fa0','#2b6a50','#d9822b','#b8324a','#e2b100','#0f8a8a'];
  const dot=e=>logo(e.nombre)||areaLogo(e.area)||`<i class="esdot" style="background:${AC[Math.max(0,AREAS.indexOf(e.area))%AC.length]}"></i>`;
  const okK=x=>st.esK==='Todas'||pv(x,'clase')===st.esK;
@@ -705,7 +704,7 @@ function openSes(id){const c=st.rqClase||CLASES[0],s=S.sesiones.find(x=>x.id===i
   if(await act(()=>id?db.doc('sesiones/'+id).update(d):db.collection('sesiones').add({...d,fotos:[],t:Date.now()}))){$('#ed').close();toast('Publicado.')}};
  $('#ed').showModal()}
 function openDet(rid){const k=rqKey(rid),d=S.reqinfo.find(x=>x.id===k)||{};const i=tarjeta(st.rqClase).find(x=>x.id===rid)||{};const f=$('#edf');
- const names=[...new Set([...ESP,...S.especialidades.map(e=>e.nombre).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'es'));
+ const names=espNames();
  f.innerHTML=`<h3>Explicación del requisito</h3><p class="note">${h(i.t)}</p><label for="dtE">Especialidad relacionada (si el requisito pide una)<input id="dtE" list="dtEl" value="${h(d.esp)}"><datalist id="dtEl">${names.map(n=>`<option>${h(n)}</option>`).join('')}</datalist></label><label for="dtD">De qué trata y cómo cumplirlo<textarea id="dtD">${h(d.det)}</textarea></label>
  ${(d.adj||[]).length?`<fieldset><legend>Archivos (desmarca para quitar)</legend>${d.adj.map((a,j)=>`<label class="ck"><input type="checkbox" data-j="${j}" checked>${h(a.n)}</label>`).join('')}</fieldset>`:''}${okUrl(d.img)?`<label class="ck"><input type="checkbox" id="dtI" checked>Mantener la foto</label>`:''}
  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
@@ -1010,13 +1009,13 @@ $('#enGo').onclick=async()=>{const m=me(),f=$('#enF').files[0];if(!m){toast('Pri
  $('#enMsg').textContent='Subiendo…';const url=await up(f);$('#enMsg').textContent='';
  if(url&&await act(()=>db.collection('entregas').add({mid:m.id,nombre:m.nombre||'',titulo:$('#enT').value.trim()||f.name,url,estado:'pendiente',per:P,t:Date.now()}))){toast('¡Entregado!');$('#enT').value='';$('#enF').value=''}};
 $('#esPara').onchange=()=>render();
-$('#esGo').onclick=async()=>{const n=$('#esN').value.trim(),pa=$('#esPara').value;if(!n){toast('Escribe la especialidad.');return}
+$('#esGo').onclick=async()=>{const n=espCanon($('#esN').value),pa=$('#esPara').value;if(!n){toast('Escribe la especialidad.');return}
  let ids=[];if(!pa)ids=[$('#esM').value].filter(Boolean);else if(pa==='sel')ids=[...document.querySelectorAll('#esSelBox input:checked')].map(i=>i.value);else if(pa==='club')ids=S.miembros.filter(x=>pv(x,'unidad')).map(x=>x.id);else if(pa.startsWith('u:'))ids=S.miembros.filter(x=>pv(x,'unidad')===pa.slice(2)).map(x=>x.id);else if(pa.startsWith('c:'))ids=S.miembros.filter(x=>pv(x,'clase')===pa.slice(2)).map(x=>x.id);
- ids=ids.filter(id=>!S.especialidades.some(e=>inP(e)&&e.mid===id&&String(e.nombre).toLowerCase()===n.toLowerCase()));
+ ids=ids.filter(id=>!S.especialidades.some(e=>inP(e)&&e.mid===id&&slugU(e.nombre)===slugU(n)));
  if(!ids.length){toast(pa?'Nadie nuevo para registrar (ya la tienen o no elegiste a nadie).':'Elige al conquistador.');return}
  const b=$('#esGo');b.disabled=true;let k=0;
  const ok=await act(async()=>{for(const mid of ids){const m=mById(mid);await db.collection('especialidades').add({mid,nombreM:m?m.nombre:'',nombre:n,area:$('#esA').value,fecha:$('#esF').value,per:P,t:Date.now()});k++}});
- b.disabled=false;if(ok){toast(`Especialidad registrada a ${k} ${k===1?'conquistador':'conquistadores'}.`);$('#esN').value='';document.querySelectorAll('#esSelBox input:checked').forEach(i=>i.checked=false)}};
+ b.disabled=false;if(ok){espLearn(n,$('#esA').value);toast(`Especialidad registrada a ${k} ${k===1?'conquistador':'conquistadores'}.`);$('#esN').value='';document.querySelectorAll('#esSelBox input:checked').forEach(i=>i.checked=false)}};
 $('#bzGo').onclick=async()=>{const t=$('#bzT').value.trim();if(!t)return;const m=me();
  if(await act(()=>db.collection('buzon').add({mid:m?m.id:'',nombre:m?m.nombre:'',texto:t,respuesta:'',t:Date.now()}))){$('#bzT').value='';toast('Pregunta enviada.')}};
 $('#qRand').onclick=()=>{const qs=[...document.querySelectorAll('#qList details')];if(!qs.length)return;qs.forEach(d=>d.open=false);const d=qs[Math.floor(Math.random()*qs.length)];d.scrollIntoView({behavior:'smooth',block:'center'});d.querySelector('summary').focus()};
@@ -1036,22 +1035,22 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
    especialidades evaluadas con ranking, carpetas, avisos y mensajes, comprobantes de Yape
    ====================================================================== */
 ['avisos','enviados','miscomp','comprobantes'].forEach(c=>{if(!S[c])S[c]=[]});S.yape=S.yape||{};
-/* catálogo de especialidades por área (solo nombres; se pueden escribir otras) */
-const ESPCAT={
- 'Actividades misioneras y comunitarias':['Arte de contar historias','Ciudadanía cristiana','Colportaje','Comunicaciones','Discipulado','Evangelismo personal','Herencia cristiana','Idiomas','Lenguaje de señas','Liderazgo de menores','Marcación bíblica','Mayordomía','Modales cristianos','Predicación','Servicio comunitario','Temperancia','Testificación de menores','Vida familiar','Visitación'],
- 'Actividades profesionales':['Albañilería','Carpintería','Computación','Contabilidad','Diseño gráfico','Electricidad','Fotografía','Imprenta','Mecánica automotriz','Peluquería','Periodismo','Pintura de casas','Plomería','Programación','Radioaficionado','Robótica','Secretariado','Soldadura','Video'],
- 'Actividades agropecuarias':['Agricultura','Apicultura','Avicultura','Cría de cabras','Cría de conejos','Cría de ovejas','Cría de palomas','Floricultura','Fruticultura','Ganadería','Horticultura','Huerto familiar','Jardinería','Piscicultura'],
- 'Ciencia y salud':['Aeronáutica','Aptitud física','Cohetería','Física','Higiene oral','Magnetismo','Nutrición','Óptica','Primeros auxilios básico','Primeros auxilios avanzado','Química','Reanimación cardiopulmonar','Rescate básico','Rescate avanzado','Salud y curación'],
- 'Estudio de la naturaleza':['Algas','Anfibios','Arañas','Árboles','Arbustos','Astronomía','Aves','Aves domésticas','Aves mascotas','Cactus','Climatología','Conservación ambiental','Ecología','Felinos','Flores','Fósiles','Gatos','Geología','Gramíneas','Helechos','Hongos','Insectos','Invertebrados marinos','Líquenes','Mamíferos','Mamíferos marinos','Mariposas','Meteorología','Minerales','Moluscos','Musgos','Orquídeas','Palmeras','Peces','Perros','Plantas medicinales','Plantas silvestres comestibles','Rastreo de animales','Reptiles','Rocas y minerales','Semillas','Vida silvestre'],
- 'Habilidades domésticas':['Arte culinario','Cocina','Cocina vegetariana','Conservas','Costura','Cuidado del bebé','Economía doméstica','Lavandería','Limpieza del hogar','Panadería','Presupuesto familiar','Tejido','Tejido a crochet'],
- 'Artes y habilidades manuales':['Acuarela','Arte de dibujar','Artesanía en cuero','Bordado','Caligrafía','Canto','Cerámica','Cestería','Escultura','Instrumento musical','Macramé','Modelismo','Mosaicos','Música','Origami','Papel maché','Pintura','Pintura en tela','Pirograbado','Tallado en madera','Títeres','Trabajos en madera','Trabajos en vidrio'],
- 'Actividades recreativas':['Ajedrez','Arte de acampar','Atletismo','Básquetbol','Buceo','Caminata con mochila','Campamento I','Campamento II','Campamento III','Campamento IV','Canotaje','Ciclismo','Construcciones rústicas','Equitación','Escalada','Excursionismo','Fogata y cocina al aire libre','Fútbol','Gimnasia','Juegos al aire libre','Kayak','Liderazgo al aire libre','Marchas','Montañismo','Natación principiante I','Natación principiante II','Natación intermedio','Natación avanzado','Nudos y amarras','Orden cerrado','Orientación','Patinaje','Pesca','Salvavidas','Señales','Tenis de mesa','Tiro con arco','Vóleibol'],
- 'ADRA':['Alfabetización','Alivio del hambre','Desarrollo comunitario','Evaluación de la comunidad','Prevención de desastres','Recuperación de desastres','Resolución de conflictos','Respuesta a emergencias']
-};
-const ESPALL=[...new Set([...ESP,...Object.values(ESPCAT).flat()])];
-const espNames=()=>[...new Set([...ESPALL,...S.especialidades.map(e=>e.nombre),...S.espeval.map(e=>e.nombre),...S.planesp.map(e=>e.nombre),...S.espcarp.map(e=>e.nombre)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
-const areaDe=n=>{const k=norm(n);if(!k)return '';for(const [a,l] of Object.entries(ESPCAT))if(l.some(x=>norm(x)===k))return a;const e=[...S.especialidades,...S.espeval,...S.planesp,...S.espcarp].find(x=>norm(x.nombre)===k&&x.area);return e?e.area:''};
-const espLogo=(n,cls='eslg')=>{const c=S.espcat.find(x=>x.id===slugU(n));return c&&okUrl(c.img)?`<img class="${cls}" src="${h(c.img)}" alt="">`:''};
+/* catálogo oficial de especialidades (especialidades.js: [código, nombre, área]; logos en esp/<código>.png).
+   Si se escribe una que no está, se guarda sola en "espcat" con su área para la próxima vez. */
+const OFI=window.ESP_OFI||[];
+const OFIK=new Map(OFI.map(r=>[slugU(r[1]),r]));
+const ESP_ALIAS={cerebroyconducta:'Sistema nervioso',marcacionbiblica:'Marcado de Biblia',envoltura:'Envoltorio',computacion:'Computación I básico',computacioni:'Computación I básico',computacionii:'Computación II intermedio',mensajeradelsenor:'La mensajera de Dios',lamensajeradelsenor:'La mensajera de Dios',primerosauxilios:'Primeros auxilios básico'};
+['I','II','III','IV'].forEach(r=>{const v='Habilidad matemática '+r;['matematicas','habilidadesmatematicas','habilidadmatematicas','habilidadesmatematica'].forEach(p=>ESP_ALIAS[p+r.toLowerCase()]=v)});
+const espOfi=n=>{const k=slugU(n);if(!k)return null;return OFIK.get(k)||(ESP_ALIAS[k]?OFIK.get(slugU(ESP_ALIAS[k])):null)||null};
+const espCanon=n=>{const r=espOfi(n);return r?r[1]:String(n||'').trim()};
+const ESPCAT={};OFI.forEach(([,n,a])=>(ESPCAT[a]=ESPCAT[a]||[]).push(n));
+const espCustom=()=>S.espcat.filter(x=>x.area&&x.nombre&&!/^Área: /.test(x.nombre));
+const espNames=()=>[...new Set([...OFI.map(r=>r[1]),...espCustom().map(x=>x.nombre),...[...S.especialidades,...S.espeval,...S.planesp,...S.espcarp].map(e=>e.nombre).filter(n=>n&&!espOfi(n))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+const areaDe=n=>{if(!String(n||'').trim())return '';const r=espOfi(n);if(r)return r[2];const k=slugU(n);const c=espCustom().find(x=>slugU(x.nombre)===k);if(c)return c.area;const e=[...S.especialidades,...S.espeval,...S.planesp,...S.espcarp].find(x=>slugU(x.nombre)===k&&x.area);return e?e.area:''};
+const espLogoUrl=n=>{const c=S.espcat.find(x=>x.id===slugU(n));if(c&&okUrl(c.img))return c.img;const r=espOfi(n);return r?new URL('esp/'+r[0]+'.png',location.href).href:''};
+const espLogo=(n,cls='eslg')=>{const u=espLogoUrl(n);return u?`<img class="${cls}" src="${h(u)}" alt="" loading="lazy">`:''};
+/* guarda sola una especialidad nueva (que no está en el catálogo) con su área */
+async function espLearn(n,a){n=String(n||'').trim();if(!n||!a||espOfi(n)||/^Área: /.test(n))return;const id=slugU(n);const c=S.espcat.find(x=>x.id===id);if(c&&c.area===a)return;try{await db.doc('espcat/'+id).update({nombre:n,area:a,nuevo:true,t:Date.now()})}catch(e){console.warn(e)}}
 const espPh=(n,cls='emlg s')=>espLogo(n,cls)||`<span class="${cls} ph">${h(ini(n))}</span>`;
 const espDl=()=>`<datalist id="espAllDl">${espNames().map(n=>`<option>${h(n)}</option>`).join('')}</datalist>`;
 const notaMin=c=>['Pionero','Excursionista','Guía'].includes(c)?(n0(S.config.notaB)||15.5):(n0(S.config.notaA)||13.5);
@@ -1160,7 +1159,7 @@ function openPlanEsp(id){const p=S.planesp.find(x=>x.id===id)||{cat:st.peC&&st.p
  <label for="peR">Instructor o responsable<input id="peR" list="peRl" value="${h(p.resp)}"><datalist id="peRl">${S.lideres.map(l=>`<option>${h(l.nombre)}</option>`).join('')}</datalist></label><label for="peX">Detalles<textarea id="peX" style="min-height:70px">${h(p.desc)}</textarea></label>${filesUI('adj',p.adj,'Archivos')}
  <div class="acts" style="justify-content:space-between"><span>${id&&owner?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
  $('#peN').onchange=()=>{const a=areaDe($('#peN').value);if(a)$('#peA').value=a};
- f.onsubmit=async e=>{e.preventDefault();const n=$('#peN').value.trim();if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;const adj=await filesGet(f,'adj',p.adj);sb.disabled=false;
+ f.onsubmit=async e=>{e.preventDefault();const n=espCanon($('#peN').value);espLearn(n,$('#peA').value);if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;const adj=await filesGet(f,'adj',p.adj);sb.disabled=false;
   const d={nombre:n,area:$('#peA').value,cat:$('#peC').value,desde:$('#peD').value,hasta:$('#peH').value,resp:$('#peR').value.trim(),desc:$('#peX').value.trim(),adj,per:p.per||P,t:p.t||Date.now()};
   if(await act(()=>id?db.doc('planesp/'+id).set(d):db.collection('planesp').add(d))){$('#ed').close();toast('Guardado en el plan.')}};
  $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('planesp/'+id).delete())){$('#ed').close();toast('Eliminado')}};
@@ -1220,7 +1219,7 @@ function openCarp(id){const c=S.espcarp.find(x=>x.id===id)||{},f=$('#edf');
  <label for="caD">Descripción (opcional)<textarea id="caD" style="min-height:60px">${h(c.desc)}</textarea></label>${CARPG.map(([k,l])=>filesUI(k,c[k],l)).join('')}
  <div class="acts" style="justify-content:space-between"><span>${id&&owner?'<button type="button" class="dan" id="edDel">Eliminar</button>':''}</span><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
  $('#caN').onchange=()=>{const a=areaDe($('#caN').value);if(a)$('#caA').value=a};
- f.onsubmit=async e=>{e.preventDefault();const n=$('#caN').value.trim();if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;
+ f.onsubmit=async e=>{e.preventDefault();const n=espCanon($('#caN').value);espLearn(n,$('#caA').value);if(!n){toast('Escribe la especialidad.');return}const sb=f.querySelector('[type=submit]');sb.disabled=true;
   const d={nombre:n,area:$('#caA').value,desc:$('#caD').value.trim(),t:c.t||Date.now()};for(const [k] of CARPG)d[k]=await filesGet(f,k,c[k]);sb.disabled=false;
   if(await act(()=>db.doc('espcarp/'+(id||slugU(n))).set(d))){$('#ed').close();toast('Carpeta guardada.')}};
  $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Toca otra vez';return}if(await act(()=>db.doc('espcarp/'+id).delete())){$('#ed').close();toast('Eliminada')}};
@@ -1265,13 +1264,13 @@ function openEval(id){const E0=S.espeval.find(x=>x.id===id)||{};const E={comps:(
   else if(t.dataset.em){if(t.checked)E.regs[t.dataset.em]=E.regs[t.dataset.em]||{n:[]};else delete E.regs[t.dataset.em];grid()}};
  $('#evAll').onclick=()=>{f.querySelectorAll('[data-em]').forEach(x=>{x.checked=true;E.regs[x.dataset.em]=E.regs[x.dataset.em]||{n:[]}});grid()};
  $('#evNone').onclick=()=>{f.querySelectorAll('[data-em]').forEach(x=>{x.checked=false;delete E.regs[x.dataset.em]});grid()};
- f.onsubmit=async e=>{e.preventDefault();const nombre=$('#evN').value.trim();if(!nombre){toast('Escribe la especialidad.');return}if(!Object.keys(E.regs).length){toast('Marca al menos a un conquistador.');return}
+ f.onsubmit=async e=>{e.preventDefault();const nombre=espCanon($('#evN').value);if(!nombre){toast('Escribe la especialidad.');return}if(!Object.keys(E.regs).length){toast('Marca al menos a un conquistador.');return}
   const d={nombre,area:$('#evA').value,fecha:$('#evF').value||hoy(),titulo:$('#evT').value.trim(),comps:E.comps.map((c,i)=>String(c).trim()||'Nota '+(i+1)),regs:{},per:E0.per||P,t:E0.t||Date.now()};
   Object.entries(E.regs).forEach(([k,r])=>d.regs[k]={n:d.comps.map((c,i)=>r.n&&r.n[i]!=null&&r.n[i]!==''?+r.n[i]:null)});
   const rs=evRes(d);d.premios={};rs.forEach(x=>{if(x.pts)d.premios[x.mid]=x.pts});const sb=f.querySelector('[type=submit]');sb.disabled=true;
   const ok=await act(async()=>{if(id)await db.doc('espeval/'+id).set(d);else{const r=await db.collection('espeval').add(d);st.evSel=r.id}
    for(const x of rs.filter(y=>y.ap))if(!S.especialidades.some(z=>perOf(z)===d.per&&z.mid===x.mid&&norm(z.nombre)===norm(nombre)))await db.collection('especialidades').add({mid:x.mid,nombreM:x.m.nombre,nombre,area:d.area,fecha:d.fecha,per:d.per,auto:1,t:Date.now()})});
-  sb.disabled=false;if(ok){$('#ed').close();toast(`Guardado: ${rs.filter(x=>x.ap).length} aprobados. Sus pioneros ya están en la banca.`)}};
+  sb.disabled=false;if(ok){espLearn(nombre,d.area);$('#ed').close();toast(`Guardado: ${rs.filter(x=>x.ap).length} aprobados. Sus pioneros ya están en la banca.`)}};
  $('#edX').onclick=()=>$('#ed').close();const del=$('#edDel');if(del)del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='¿Seguro? Se quitan sus pioneros. Toca otra vez';return}if(await act(()=>db.doc('espeval/'+id).delete())){$('#ed').close();toast('Evaluación eliminada')}};
  dlgClean(f);$('#ed').showModal()}
 function renderRkEv(){const el=$('#rkEv');if(!el)return;const acc={};S.espeval.filter(inP).forEach(E=>evRes(E).forEach(x=>{if(x.prom==null)return;const a=acc[x.mid]=acc[x.mid]||[0,0,0];a[0]+=x.prom;a[1]++;a[2]+=x.pts}));
@@ -1400,7 +1399,7 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  dlgClean(f);$('#ed').showModal()}
 
 /* ---------- render de lo nuevo ---------- */
-function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlan,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
@@ -1688,4 +1687,12 @@ const timer=setTimeout(()=>{if(!db)noDb()},10000);
  onCol=on;subAdm();subMine();subYape();
  db.doc('club/config').onSnapshot(d=>{S.config=d.exists?{...d.data()}:{};if(!perChosen||!periodos().includes(P)){P=S.config.periodo&&periodos().includes(S.config.periodo)?S.config.periodo:periodos()[0]}render()},()=>{});
 })();
+
+/* ---------- catálogo oficial de especialidades con sus logos ---------- */
+function renderEsCat(){const box=$('#esCatL');if(!box)return;const all=[...OFI.map(([c,n,a])=>({c,n,a})),...espCustom().filter(x=>!espOfi(x.nombre)).map(x=>({c:'',n:x.nombre,a:x.area,nv:1}))];
+ $('#esCatN').textContent=`${all.length} especialidades con su logo`;const sel=$('#esCA');if(!sel.options.length)sel.innerHTML=opts(['Todas las áreas',...AREAS]);
+ const det=$('#esCat');if(!det.open)return;const q=norm($('#esCQ').value),ar=sel.value;
+ const L=all.filter(x=>(ar==='Todas las áreas'||x.a===ar)&&(!q||norm(x.n).includes(q)||x.c.includes(q)));
+ box.innerHTML=AREAS.map(a=>{const g=L.filter(x=>x.a===a);return g.length?`<h4>${areaLogo(a)}${h(a)} <small>${g.length}</small></h4><div class="escg">${g.map(x=>`<figure class="${x.nv?'nv':''}">${espLogo(x.n)||'<span class="emlg s ph">'+h(ini(x.n))+'</span>'}<b>${h(x.n)}</b><small>${x.nv?'Agregada por el club':h(x.c.toUpperCase())}</small></figure>`).join('')}</div>`:''}).join('')||empty('No hay especialidades con ese nombre.')}
+$('#esCat').addEventListener('toggle',renderEsCat);$('#esCQ').addEventListener('input',renderEsCat);$('#esCA').addEventListener('change',renderEsCat);
 }
