@@ -129,6 +129,7 @@ service cloud.firestore {
     match /capitulos/{id} { allow write: if sec() || inst(); }
     // Avance de cada conquistador en los libros: lo escribe él mismo (solo su documento) o la directiva
     match /guiapag/{id}  { allow read: if admin() || lider(); allow write: if admin(); }
+    match /progav/{id} { allow write: if lider() || sec(); }
     match /asconducta/{id} { allow write: if sec(); }
     match /reqguia/{id}  { allow read: if admin() || lider(); allow write: if admin(); }
     match /lectura/{id}  { allow write: if inst() || sec() || lider(); }

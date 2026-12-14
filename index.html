@@ -438,6 +438,8 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 .cvreq ol,.cvsteps{margin:6px 0 0;padding-left:22px;line-height:1.45}.cvreq li{margin:4px 0}.cvfi input[type=file]{margin-top:4px}
 .asqr{display:flex;justify-content:center;margin:12px 0}.asqr svg{width:min(320px,80vw);height:auto;background:#fff;border-radius:12px}.ascons{margin:10px 0 4px;line-height:2}.ascons .tag{margin-right:6px}#asDir .ppl li,#asPerm .ppl li{gap:8px;flex-wrap:wrap}
 .fgrid{overflow-x:auto;padding:8px 0}.ffront{text-align:center;background:#1f3b5b;color:#fff;border-radius:10px;padding:8px;margin-bottom:12px;font-weight:600;min-width:max-content}.fcols{display:flex;gap:16px;justify-content:center;min-width:max-content}.fcol{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:110px;position:relative;padding-right:4px}.fban{display:flex;flex-direction:column;align-items:center;font-size:.85rem}.fban img{width:38px;height:38px;object-fit:contain}.fp{background:var(--card,#f4f6f9);border:1px solid var(--line,#ddd);border-radius:8px;padding:3px 8px;font-size:.8rem;text-align:center;width:100%}.fp i{display:block;font-style:normal;font-size:.68rem;color:var(--muted,#777)}.fp.cap{border-color:#d1a000;background:#fff6d6}.fp.sec{border-color:#2f6b9a;background:#e8f1fb}.fp.vac{opacity:.5;border-style:dashed}.fcons{font-size:.75rem;color:#2e7d4f;margin-top:4px;text-align:center}
+.cda{margin-bottom:16px;background:linear-gradient(160deg,#fffaf0,#fff3cf);border:1px solid #e9c96a}.cdag{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.cdac{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 18px 14px;min-width:200px;flex:1 1 220px;max-width:320px;background:#fff;border:2px solid #d9ad3c;border-radius:18px;box-shadow:0 6px 18px rgba(156,109,18,.18);text-align:center}.cdac .av.xl,.cdaav .av{width:96px;height:96px;font-size:2rem;border:4px solid #e2b33c;border-radius:50%;object-fit:cover}.cdapin{position:absolute;top:-14px;right:-10px;width:56px;height:56px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}.cdabar{width:72px;height:16px}.tag.gold{background:#f6dc8a;color:#5c3f00;border-color:#d9ad3c}
+.toca.nc{background:linear-gradient(135deg,#7a1f1f,#b23b3b)}.pld.blk{opacity:.55;text-decoration:line-through;cursor:not-allowed;border:1px dashed #b23b3b;padding:4px 10px;border-radius:999px;font-size:.85rem}.ses.plan{border:2px dashed var(--cc,#3a7)}img.zoomable{cursor:zoom-in}.lbx{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;padding:0;border:0;background:rgba(0,0,0,.92);color:#fff}.lbx::backdrop{background:rgba(0,0,0,.8)}.lbxw{width:100%;height:calc(100% - 40px);overflow:auto;display:flex;align-items:center;justify-content:center}.lbxw img{max-width:100%;max-height:100%;cursor:zoom-in}.lbxw img.z{max-width:none;max-height:none;width:200%;cursor:zoom-out}.lbx .note{color:#ccc;text-align:center;margin:4px}.lbxx{position:fixed;top:10px;right:12px;z-index:2;font-size:1.4rem;background:#fff;color:#000;border-radius:999px;width:44px;height:44px}
 .toca{background:linear-gradient(135deg,#1f3b5b,#2f6b9a);color:#fff;border-radius:16px;padding:16px 20px;margin:0 0 16px}.toca h2{color:#fff;font-size:1.6rem;margin:4px 0}.toca ul{margin:6px 0 8px;padding-left:20px;font-size:1.05rem}.toca a{color:#ffe08a}.toca .grk{color:#cfe3ff}.ytl{white-space:nowrap;font-size:.85rem}.pgan,.pgcan{margin-top:12px}.pgcan summary{cursor:pointer}.cants{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem}.pgcan h4{margin:12px 0 4px}
 .esph{margin:6px 0 2px 28px;flex-basis:100%}.esph .cesg{margin:4px 0}.cese.s i.note{font-style:normal;font-size:.72rem;margin-left:4px}.pdesp{display:block;margin:2px 0 8px 28px;font-size:.85rem}.pdesp select{margin-top:2px}
 .lbar{height:8px;border-radius:9px;background:var(--line,#e5e5e5);overflow:hidden;margin:6px 0}.lbar i{display:block;height:100%;background:#2e9d5b}.lalb{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}.lfig{margin:0;text-align:center;font-size:.72rem;line-height:1.2}.lfig img{width:100%;border-radius:8px;opacity:.35;filter:grayscale(1)}.lfig.ok img{opacity:1;filter:none;box-shadow:0 0 0 3px #2e9d5b}.lfig.ok figcaption{color:#2e9d5b;font-weight:600}.lfig.next img{opacity:.8;box-shadow:0 0 0 3px #e0a100}
@@ -473,6 +475,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 
   <section class="view" id="v-inicio">
     <div id="tocaBan"></div>
+    <div id="cdaBox"></div>
     <div id="aviso" class="aviso" hidden></div>
     <div id="cumBox"></div>
     <div class="grid2">
@@ -529,6 +532,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 
   <section class="view" id="v-mensajes">
     <div class="head"><div><h2>Avisos y mensajes</h2><p>Aquí te llegan los avisos del club (pagos, comentarios, actividades en físico) y los mensajes de la directiva, instructores y conquistadores.</p></div></div>
+    <div id="ntBox"></div>
     <div id="msNo" class="empty" hidden>Inicia sesión con tu usuario para ver tus avisos y escribir mensajes.</div>
     <div class="grid2" id="msWrap" style="align-items:start">
       <div><div class="panel tinted" id="msPend" hidden style="margin-bottom:20px"></div><div class="panel"><h3>Recibidos</h3><div class="list" id="msRec" style="margin-top:10px"></div></div></div>
@@ -555,6 +559,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
     <div class="stats" id="miStats"></div>
     <div class="cols" style="margin:16px 0"><label for="miQ">Buscar<input id="miQ" placeholder="Nombre"></label><label for="miU">Unidad<select id="miU"></select></label><label for="miF">Mostrar<select id="miF"><option value="">Todos</option><option value="ns">Sin seguro</option><option value="ni">Inscripción pendiente</option><option value="nc">Sin clase</option></select></label></div>
     <div class="scroll"><table class="stack mitb"><thead><tr><th>Miembro</th><th>Unidad</th><th>Clase</th><th>Seguro</th><th>Inscripción</th><th>Plan</th><th></th></tr></thead><tbody id="miTb"></tbody></table></div>
+    <div id="miInh"></div>
   </section>
 
   <section class="view secz" id="v-unidad">
@@ -562,6 +567,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
     <div id="unGen" hidden></div>
     <div id="unForm" hidden></div>
     <div id="unOne">
+    <div id="unToca"></div>
     <div class="grid2">
       <div class="unit" id="unCard"></div>
       <div class="panel"><div class="head"><h3>Ranking de la unidad</h3><span class="note" id="unPos"></span></div><div class="rows gold" id="unRows"></div></div>
@@ -651,7 +657,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
     <div class="grid2">
       <div class="panel">
         <h3 class="rqtt">Requisitos y cuadernillos</h3><div class="head"><div class="acts" style="gap:16px"><svg class="ring" id="rqRing" viewBox="0 0 120 120"></svg><div><h3 id="rqWho">Elige a un conquistador</h3><p id="rqTxt" class="note"></p></div></div></div>
-        <label class="ins" for="rqM" style="margin-bottom:12px">Revisando a<select id="rqM"></select></label>
+        <div class="acts" id="rqGuiaBtns" style="margin-bottom:10px"></div><div id="rqBloq"></div><label class="ins" for="rqM" style="margin-bottom:12px">Revisando a<select id="rqM"></select></label>
         <div id="rqList"></div>
       </div>
       <div class="panel tinted"><h3>Avance de la clase</h3><div id="rqProg" style="margin-top:10px"></div></div>
@@ -802,6 +808,6 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261215c"></script><script src="backend.js?v=20261215c"></script><script src="preguntas.js?v=20261215c"></script><script src="especialidades.js?v=20261215c"></script><script src="app.js?v=20261215c"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261215d"></script><script src="backend.js?v=20261215d"></script><script src="preguntas.js?v=20261215d"></script><script src="especialidades.js?v=20261215d"></script><script src="app.js?v=20261215d"></script>
 </body>
 </html>
