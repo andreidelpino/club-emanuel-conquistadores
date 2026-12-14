@@ -26,7 +26,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia']);
+      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag']);
       allow write: if admin();
     }
 
@@ -40,7 +40,7 @@ service cloud.firestore {
     // Tesorería
     match /movimientos/{id} { allow write: if tes(); allow create: if sec(); }
     match /cuotas/{id}      { allow write: if tes(); }
-    match /pagos/{id}       { allow read, write: if tes(); }
+    match /pagos/{id}       { allow read, create, update: if tes(); allow delete: if dir(); }
     match /miembros/{id}    { allow update: if tes() || sec() || (perm('consejero') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre','img','p'])); }
     match /miembros/{id}    { allow create: if sec(); }
     // Datos privados de cada miembro (seguro, inscripción, contacto, salud): solo la directiva
@@ -128,8 +128,10 @@ service cloud.firestore {
     match /libros/{id}    { allow write: if sec() || inst(); }
     match /capitulos/{id} { allow write: if sec() || inst(); }
     // Avance de cada conquistador en los libros: lo escribe él mismo (solo su documento) o la directiva
+    match /guiapag/{id}  { allow read: if admin() || lider(); allow write: if admin(); }
+    match /asconducta/{id} { allow write: if sec(); }
     match /reqguia/{id}  { allow read: if admin() || lider(); allow write: if admin(); }
-    match /lectura/{id}  { allow write: if inst() || sec() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
+    match /lectura/{id}  { allow write: if inst() || sec() || lider(); }
     match /libest/{id}   { allow write: if inst() || sec(); }
     match /libprog/{id}   { allow read: if signed(); allow write: if sec() || inst() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
     // Avisos y mensajes: cada quien ve los suyos
