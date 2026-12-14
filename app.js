@@ -1162,7 +1162,8 @@ const pcActs=(per=P)=>((pcOf(per)||{}).acts||[]).map((a,i)=>({...a,i,tipo:a.tipo
 /* domingo sin clases: el plan tiene ese domingo una actividad que no es avance de tarjeta ni especialidad */
 const pcBloq=f=>pcActs(String(f).slice(0,4)).filter(a=>(a.f===f||(a.f2&&a.f<=f&&f<=a.f2))&&!['clase','esp','biblica','padres'].includes(a.tipo));
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
-function renderPlanClub(){const el=$('#pcBody');if(!el)return;const d=pcOf(),ed=canPC(),dl=staffEx(),acts=pcActs(),t=hoy();
+const pcSigned=()=>!!(owner||ses||myId);
+function renderPlanClub(){const el=$('#pcBody');if(!el)return;if(!pcSigned()){el.innerHTML=`<div class="panel">${empty('Inicia sesión para ver el plan anual del club.')}</div>`;return}const d=pcOf(),ed=canPC(),dl=staffEx(),acts=pcActs(),t=hoy();
  if(!st.pcF)st.pcF='todas';const tipos=[...new Set(acts.map(a=>a.tipo))];
  if(!d){el.innerHTML=`<div class="panel">${empty('Aún no hay plan anual del club para '+h(P)+'.')}${ed?`<div class="acts" style="justify-content:center;margin-top:10px"><button class="pri" data-act="pcnew">Crear el plan ${h(P)}</button>${pcOf(+P-1)?`<button data-act="pccopy">Copiar el plan de ${+P-1} con las mismas semanas</button>`:''}</div>`:''}</div>`;return}
  const prox=acts.find(a=>(a.f2||a.f)>=t),vis=acts.filter(a=>st.pcF==='todas'||a.tipo===st.pcF);const byM={};vis.forEach(a=>{const m=+a.f.slice(5,7);(byM[m]=byM[m]||[]).push(a)});
@@ -1199,7 +1200,7 @@ function progAuto(f){const w=semN(f),ins=instRot(),us=unidAct(),n=us.length,dir=
  return {of:v.of,filas:PROGT.map(([a,b,amb,desc,gr,enc,k])=>({a,b,amb,desc,gr,enc,nom:v[k]??k}))}}
 const progGet=f=>{const s=S.programa.find(x=>x.id===f);return s?{...progAuto(f),...s,ed:1}:progAuto(f)};
 const proxDom=()=>domDesde(hoy());
-function renderProg(){const el=$('#pgBody');if(!el)return;if(!st.pgF)st.pgF=proxDom();const f=st.pgF,p=progGet(f),ed=canPC(),bl=pcBloq(f),pl=pcActs(f.slice(0,4)).filter(a=>a.f===f||(a.f2&&a.f<=f&&f<=a.f2));
+function renderProg(){const el=$('#pgBody');if(!el)return;if(!pcSigned()){el.innerHTML=`<div class="panel">${empty('Inicia sesión para ver el programa del domingo.')}</div>`;return}if(!st.pgF)st.pgF=proxDom();const f=st.pgF,p=progGet(f),ed=canPC(),bl=pcBloq(f),pl=pcActs(f.slice(0,4)).filter(a=>a.f===f||(a.f2&&a.f<=f&&f<=a.f2));
  el.innerHTML=`<div class="panel"><div class="head" style="margin:0"><div><span class="grk">Programa del domingo</span><h2>${h(fD(f,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h2><p>Oficial del día: <b>${h(p.of||'—')}</b> · Se arma solo: los instructores se turnan como oficial del día y las unidades se turnan el izamiento, los juegos, el arriamiento y el refrigerio, sin repetir una unidad el mismo domingo.</p></div>
  <div class="acts"><button class="sm" data-act="pgmv" data-v="-7" aria-label="Domingo anterior">&#9664;</button><input type="date" id="pgDate" value="${h(f)}" step="7"><button class="sm" data-act="pgmv" data-v="7" aria-label="Domingo siguiente">&#9654;</button>${staffEx()?'<button class="sm" data-act="pgprint">Imprimir</button>':''}${ed?`<button class="sm" data-act="pged">Editar</button>${p.ed?'<button class="sm" data-act="pgres">Volver a lo automático</button>':''}`:''}</div></div>
  ${pl.length?`<div class="aviso" style="margin:10px 0">&#128197; Según el plan del club: <b>${pl.map(a=>h(a.t)).join(' · ')}</b>${bl.length?'. Ese domingo no hay clases de la tarjeta.':''}</div>`:''}
