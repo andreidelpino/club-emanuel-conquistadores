@@ -16,7 +16,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -249,7 +249,8 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
 
 /* ---------- render ---------- */
 let onCol=null;const admSub={};
-function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}}
+function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
+ const cu=admin||can('tesoreria')||can('secretaria')?'*':consU();if(cu&&admSub.contactosm!==cu){admSub.contactosm=cu;onCol('contactosm',cu==='*'?db.collection('contactosm'):db.collection('contactosm').where('u','==',cu))}}
 function renderHead(){
  admin=owner||perms().includes('director');document.body.classList.toggle('admin',admin);document.body.classList.toggle('owner',owner);subAdm();
  if(Array.isArray(S.config.unidadesList)&&S.config.unidadesList.length)UNIDADES=S.config.unidadesList.slice();
@@ -322,7 +323,7 @@ function renderUnidad(){
  $('#unMemT').textContent='Integrantes de '+u;
  $('#unMems').innerHTML=ms.slice().sort(byName).map(x=>{const ne=S.especialidades.filter(e=>inP(e)&&e.mid===x.id).length;const c=pv(x,'clase');
   const cu=pv(x,'cargoU');
-  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span>${unifSee()?`<button type="button" class="sm" data-act="unif" data-id="${h(x.id)}">&#128085; Uniforme y banda</button>`:''}<label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
+  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cumChip(x.id)}${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span>${unifSee()?`<button type="button" class="sm" data-act="unif" data-id="${h(x.id)}">&#128085; Uniforme y banda</button>`:''}${contHtml(x.id)}<label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
  $('#unCargos').innerHTML=RU.map(r=>{const who=ms.filter(x=>pv(x,'cargoU')===r);return `<div class="item"><div class="price"><h3>${h(r)}</h3>${who.length?who.map(x=>`<span class="cu">${h(short(x.nombre))}</span>`).join(''):'<span class="tag">Sin asignar</span>'}</div><p>${h(RESP[r])}</p></div>`}).join('');
  renderRin(u);renderRetos(u);
 }
@@ -1051,7 +1052,7 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
    NUEVO (dic 2026): planes de trabajo, libro del año y libros de clase con examen,
    especialidades evaluadas con ranking, carpetas, avisos y mensajes, comprobantes de Yape
    ====================================================================== */
-['avisos','enviados','miscomp','comprobantes'].forEach(c=>{if(!S[c])S[c]=[]});S.yape=S.yape||{};
+['avisos','enviados','miscomp','comprobantes','contactosm'].forEach(c=>{if(!S[c])S[c]=[]});S.yape=S.yape||{};
 /* catálogo oficial de especialidades (especialidades.js: [código, nombre, área]; logos en esp/<código>.png).
    Si se escribe una que no está, se guarda sola en "espcat" con su área para la próxima vez. */
 const OFI=window.ESP_OFI||[];
@@ -1153,6 +1154,24 @@ function openPlanT(k){const c=st.plC,id=SLUG[c]+'_'+P,d=planOf(c),f=$('#edf');
    if(await act(()=>db.doc('planes/'+id).update({clase:c,per:P,[k]:o}))){$('#ed').close();toast('Plan del trimestre guardado.')}}}
  $('#edX').onclick=()=>$('#ed').close();dlgClean(f);$('#ed').showModal()}
 
+/* ---------- cumpleaños (día y mes) y contacto de los padres para el consejero de la unidad ---------- */
+const cumMd=id=>((S.cumples||[]).find(c=>c.id===id)||{}).md||'';
+function cumDias(md){if(!md)return null;const t=new Date();t.setHours(0,0,0,0);const [mm,dd]=md.split('-').map(Number);let d=new Date(t.getFullYear(),mm-1,dd);if(d<t)d=new Date(t.getFullYear()+1,mm-1,dd);return Math.round((d-t)/864e5)}
+const cumTxt=n=>n===0?'¡Hoy es su cumpleaños!':n===1?'Cumple mañana':'Cumple en '+n+' días';
+const cumChip=id=>{const n=cumDias(cumMd(id));return n!=null&&n<=7?`<span class="cumchip" title="${h(cumTxt(n))}">&#127874; ${n===0?'¡Hoy!':n===1?'Mañana':n+' días'}</span>`:''};
+function confeti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confeti';box.setAttribute('aria-hidden','true');const C=['#e25555','#f2c14e','#4fa3e0','#59c27a','#b07ae0','#ff9f43'];
+ for(let i=0;i<90;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'vw';s.style.background=C[i%C.length];s.style.animationDelay=Math.random()*1.2+'s';s.style.animationDuration=2.4+Math.random()*1.8+'s';s.style.transform=`rotate(${Math.random()*360}deg)`;box.appendChild(s)}
+ document.body.appendChild(box);setTimeout(()=>box.remove(),5200)}
+function renderCumples(){const el=$('#cumBox');if(!el)return;if(!(owner||ses||myId)||!(S.cumples||[]).length){el.innerHTML='';return}
+ const ppl=[...S.miembros.filter(m=>pv(m,'unidad')).map(m=>({id:m.id,n:m.nombre,u:pv(m,'unidad'),p:m})),...S.lideres.map(l=>({id:l.id,n:l.nombre,u:l.cargo||'Líder',p:l,l:1}))].map(x=>({...x,d:cumDias(cumMd(x.id))})).filter(x=>x.d!=null).sort((a,b)=>a.d-b.d);
+ const hoyP=ppl.filter(x=>x.d===0),prox=ppl.filter(x=>x.d>0&&x.d<=30),yo=actor()||myLider(),miD=yo?cumDias(cumMd(yo.id)):null;
+ el.innerHTML=`${hoyP.length?`<div class="cumhoy"><span class="cumbig" aria-hidden="true">&#127874;</span><div><b>¡Feliz cumpleaños${hoyP.length>1?' a':''} ${hoyP.map(x=>h(short(x.n))).join(' y ')}!</b><span>${hoyP.length>1?'Hoy celebramos sus cumpleaños. ¡Envíales un saludo y oremos por sus vidas!':'Hoy celebramos su cumpleaños. ¡Envíale un saludo y oremos por su vida!'}</span></div><button type="button" class="sm" data-act="confeti">&#127881; Celebrar</button></div>`:''}
+ ${miD!=null&&miD>0&&miD<=60?`<p class="cummio">&#127874; Faltan <b>${miD}</b> ${miD===1?'día':'días'} para tu cumpleaños.</p>`:''}
+ ${prox.length?`<details class="panel cumprox"${hoyP.length?'':' open'}><summary><b>&#127880; Próximos cumpleaños</b> (${prox.length} en los próximos 30 días)</summary><ul>${prox.map(x=>`<li>${av(x.p,'s')}<span><b>${h(short(x.n))}</b><small>${h(x.u)}</small></span><span class="cumd">${h(fD(new Date(Date.now()+x.d*864e5).toISOString().slice(0,10),{day:'numeric',month:'long'}))}<small>${x.d===1?'mañana':'en '+x.d+' días'}</small></span></li>`).join('')}</ul></details>`:''}`;
+ if(hoyP.length){const k='club-conf-'+hoy();if(!ls(k)){ls(k,'1');setTimeout(confeti,600)}}}
+const contM=id=>(S.contactosm||[]).find(c=>c.id===id);
+const contHtml=id=>{const c=contM(id);if(!c)return'';const t=c.tel?`<a href="tel:${h(c.tel)}">&#128222; ${h(c.tel)}</a>`:'';
+ return `<details class="mcont"><summary>Contacto de los padres</summary>${c.resp?`<p><b>Responsable:</b> ${h(c.resp)}${c.vin?` (${h(c.vin.toLowerCase())})`:''}</p>`:''}${t?`<p>${t}${c.tel?` · <a href="https://wa.me/51${h(c.tel)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</p>`:''}${c.padre?`<p><b>Padre:</b> ${h(c.padre)}</p>`:''}${c.madre?`<p><b>Madre:</b> ${h(c.madre)}</p>`:''}${c.dir?`<p><b>Dirección:</b> ${h(c.dir)}</p>`:'<p class="note">Dirección: aún no registrada.</p>'}</details>`};
 /* ---------- plan anual del club y programa del domingo ---------- */
 const PCT={clase:['Avance de tarjeta','#2f7d4f'],esp:['Especialidad','#2a6fb0'],biblica:['Clase bíblica','#7a4fb5'],padres:['Padres de familia','#b5772a'],salida:['Salida o campamento','#1f8a8a'],rs:['Misión y servicio','#c0392b'],descanso:['Descanso','#777'],club:['Actividad del club','#b8962e']};
 const pcTipo=t=>{const s=norm(t);return /descanso|no hay actividad/.test(s)?'descanso':/avance de tarjeta/.test(s)?'clase':/clase biblica/.test(s)?'biblica':/especialidad/.test(s)?'esp':/padres/.test(s)?'padres':/campamento|salida|caminata|catarata/.test(s)?'salida':/\brs\b|revive|evangelismo|adra|mision|basta de silencio|impacto|albergue|limpieza|mas amor/.test(s)?'rs':'club'};
@@ -1489,7 +1508,7 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  dlgClean(f);$('#ed').showModal()}
 
 /* ---------- render de lo nuevo ---------- */
-function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlanes,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
@@ -1867,7 +1886,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='penew')openPlanEsp('');else if(a==='peedit')openPlanEsp(id);
  else if(a==='carpnew')openCarp('');else if(a==='carpedit'){if($('#cvd').open)$('#cvd').close();openCarp(id)}
  else if(a==='carpopen'){if($('#cvd').open)$('#cvd').close();openCarpView(id)}
- else if(a==='espreq')openEspReq(b.dataset.n);else if(a==='plv'){if(b.dataset.v==='esp'){location.hash='#planesp';return}st.plV=b.dataset.v;renderPlanes()}else if(a==='pcf'){st.pcF=b.dataset.v;renderPlanClub()}else if(a==='pcnew'||a==='pcinfo')openPCInfo();else if(a==='pccopy')pcCopy();else if(a==='pcadd')openPC(null);else if(a==='pced')openPC(+b.dataset.i);else if(a==='pcprint')pcPrint();else if(a==='pgmv'){st.pgF=addD(st.pgF||proxDom(),+b.dataset.v);renderProg()}else if(a==='pged')openProg();else if(a==='pgres'){if(confirm('¿Volver al programa automático de este domingo?'))act(()=>db.doc('programa/'+st.pgF).delete())}else if(a==='pgprint')progPrint();else if(a==='sfnew')sfNew();else if(a==='sfup')sfUp(id,n0(b.dataset.n));else if(a==='sfsell')sfSell(id,b);else if(a==='sfdel')sfDel(id,b);else if(a==='rint'){st.rinT=b.dataset.v;renderUnidad()}else if(a==='rined')openRin(b.dataset.v,b.dataset.f,b.dataset.i);else if(a==='retosub')openRetoSub(b.dataset.v,b.dataset.k);else if(a==='retofoto')retoFoto(id);else if(a==='retook')retoOkAct(id,b);else if(a==='retobs')retoObs(id);else if(a==='ctel')setTel(id);else if(a==='unif')openUnif(id);else if(a==='unsave')unifSave(id,b);else if(a==='espcat')goEspCat(b.dataset.a);
+ else if(a==='espreq')openEspReq(b.dataset.n);else if(a==='confeti')confeti();else if(a==='plv'){if(b.dataset.v==='esp'){location.hash='#planesp';return}st.plV=b.dataset.v;renderPlanes()}else if(a==='pcf'){st.pcF=b.dataset.v;renderPlanClub()}else if(a==='pcnew'||a==='pcinfo')openPCInfo();else if(a==='pccopy')pcCopy();else if(a==='pcadd')openPC(null);else if(a==='pced')openPC(+b.dataset.i);else if(a==='pcprint')pcPrint();else if(a==='pgmv'){st.pgF=addD(st.pgF||proxDom(),+b.dataset.v);renderProg()}else if(a==='pged')openProg();else if(a==='pgres'){if(confirm('¿Volver al programa automático de este domingo?'))act(()=>db.doc('programa/'+st.pgF).delete())}else if(a==='pgprint')progPrint();else if(a==='sfnew')sfNew();else if(a==='sfup')sfUp(id,n0(b.dataset.n));else if(a==='sfsell')sfSell(id,b);else if(a==='sfdel')sfDel(id,b);else if(a==='rint'){st.rinT=b.dataset.v;renderUnidad()}else if(a==='rined')openRin(b.dataset.v,b.dataset.f,b.dataset.i);else if(a==='retosub')openRetoSub(b.dataset.v,b.dataset.k);else if(a==='retofoto')retoFoto(id);else if(a==='retook')retoOkAct(id,b);else if(a==='retobs')retoObs(id);else if(a==='ctel')setTel(id);else if(a==='unif')openUnif(id);else if(a==='unsave')unifSave(id,b);else if(a==='espcat')goEspCat(b.dataset.a);
  else if(a==='carpon')carpOn(id);
  else if(a==='carpbanco'){if($('#cvd').open)$('#cvd').close();openBanco(id)}
  else if(a==='carpex'){if($('#cvd').open)$('#cvd').close();openCarpExam(id)}
