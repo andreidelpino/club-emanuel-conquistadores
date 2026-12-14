@@ -2,6 +2,8 @@ name: Avisos push del club
 on:
   schedule:
     - cron: '*/5 * * * *'
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +14,7 @@ concurrency:
 jobs:
   enviar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - id: auth
@@ -27,3 +29,4 @@ jobs:
       - run: node scripts/push.mjs
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
+          VUELTAS: '5'
