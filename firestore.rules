@@ -22,7 +22,7 @@ service cloud.firestore {
 
     // Lo que cualquiera puede ver (portada del club)
     match /{c}/{id} {
-      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos'];
+      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos','reqopo'];
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
@@ -89,6 +89,7 @@ service cloud.firestore {
     match /reqinfo/{id}  { allow write: if inst(); }
     match /tarjetas/{id} { allow write: if inst() || miembro(); }
     match /avance/{id}   { allow write: if inst() || miembro(); }
+    match /reqopo/{id}   { allow create: if sec() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.monto == 150); }
 
     // Lo que cualquier conquistador o líder con cuenta puede hacer
     match /entregas/{id}       { allow create: if miembro(); allow update, delete: if inst(); }
