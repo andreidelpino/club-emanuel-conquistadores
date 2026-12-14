@@ -20,7 +20,7 @@ for(const a of avisos){if(now-(+a.t||0)>6*3600e3)continue;
  const dest=[...new Set(a.para||[])].flatMap(k=>porK[k]||[]);
  for(const t of dest){if(malos.has(t.id))continue;
   const r=await j(`https://fcm.googleapis.com/v1/projects/${P}/messages:send`,{method:'POST',body:JSON.stringify({message:{token:t.tok,data:{title:String(a.titulo||'Aviso del club').slice(0,120),body:String(a.texto||'').slice(0,400),link:String(a.link||'#mensajes').slice(0,80),id:a.id},webpush:{headers:{Urgency:'high',TTL:'86400'}}}})});
-  if(r.ok)env++;else{fal++;const code=JSON.stringify(r.b);if(r.status===404||/UNREGISTERED|registration-token-not-registered|INVALID_ARGUMENT/.test(code)){malos.add(t.id);await j(`${B}/pushtok/${t.id}`,{method:'DELETE'})}else console.warn('FCM',r.status,code.slice(0,200))}}}
+  if(r.ok)env++;else{fal++;const code=JSON.stringify(r.b);if(r.status===404||/UNREGISTERED|not a valid FCM registration token/.test(code)){malos.add(t.id);await j(`${B}/pushtok/${t.id}`,{method:'DELETE'})}else console.warn('FCM',r.status,code.slice(0,200))}}}
 const mx=Math.max(last,...avisos.map(a=>+a.t||0));
 await j(`${B}/push/estado`,{method:'PATCH',body:JSON.stringify({fields:{t:{integerValue:String(mx)}}})});
 console.log(`Avisos: ${avisos.length}. Enviados: ${env}. Fallidos: ${fal}. Tokens borrados: ${malos.size}.`);
