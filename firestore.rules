@@ -26,7 +26,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr']);
+      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia']);
       allow write: if admin();
     }
 
@@ -128,6 +128,9 @@ service cloud.firestore {
     match /libros/{id}    { allow write: if sec() || inst(); }
     match /capitulos/{id} { allow write: if sec() || inst(); }
     // Avance de cada conquistador en los libros: lo escribe él mismo (solo su documento) o la directiva
+    match /reqguia/{id}  { allow read: if admin() || lider(); allow write: if admin(); }
+    match /lectura/{id}  { allow write: if inst() || sec() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
+    match /libest/{id}   { allow write: if inst() || sec(); }
     match /libprog/{id}   { allow read: if signed(); allow write: if sec() || inst() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
     // Avisos y mensajes: cada quien ve los suyos
     match /avisos/{id} {
