@@ -1,0 +1,14 @@
+{
+  "name": "Club Emanuel - Conquistadores",
+  "short_name": "Club Emanuel",
+  "start_url": "./#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f3b2c",
+  "lang": "es-PE",
+  "icons": [
+    {"src": "img/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "img/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

@@ -17,7 +17,8 @@
       "**/respaldo*.json",
       "README.md",
       "_prueba/**",
-      "node_modules/**"
+      "node_modules/**",
+      "scripts/**"
     ],
     "headers": [
       {

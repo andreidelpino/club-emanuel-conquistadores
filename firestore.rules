@@ -26,7 +26,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag']);
+      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push']);
       allow write: if admin();
     }
 
@@ -136,6 +136,11 @@ service cloud.firestore {
     match /libest/{id}   { allow write: if inst() || sec(); }
     match /libprog/{id}   { allow read: if signed(); allow write: if sec() || inst() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
     // Avisos y mensajes: cada quien ve los suyos
+    match /pushtok/{id} {
+      allow create, update: if admin() || (hasRole() && request.resource.data.k == role().tipo + ':' + role().ref);
+      allow delete: if admin() || (hasRole() && resource.data.k == role().tipo + ':' + role().ref);
+    }
+    match /push/{id} { allow read, write: if false; }
     match /avisos/{id} {
       allow create: if admin() || (hasRole() && request.resource.data.de == role().tipo + ':' + role().ref);
       allow read: if admin() || (hasRole() && ((role().tipo + ':' + role().ref) in resource.data.para || resource.data.de == role().tipo + ':' + role().ref));
