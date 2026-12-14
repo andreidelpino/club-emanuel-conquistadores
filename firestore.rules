@@ -13,6 +13,12 @@ service cloud.firestore {
     function sec() { return admin() || dir() || perm('secretaria'); }
     function inst() { return admin() || perm('requisitos'); }
     function miembro() { return admin() || hasRole(); }
+    function miUnidad(per) { return hasRole() && role().tipo == 'm' ? get(/databases/$(database)/documents/miembros/$(role().ref)).data.get('p', {}).get(per, {}).get('unidad', '') : ''; }
+    function cargoU(per) { return hasRole() && role().tipo == 'm' ? get(/databases/$(database)/documents/miembros/$(role().ref)).data.get('p', {}).get(per, {}).get('cargoU', '') : ''; }
+    function secU(u, per) { return cargoU(per) == 'Secretario' && miUnidad(per) == u; }
+    function tesU(u, per) { return cargoU(per) == 'Tesorero' && miUnidad(per) == u; }
+    function diaAbierto(f) { return get(/databases/$(database)/documents/asdia/$(f)).data.get('abierto', false) == true && get(/databases/$(database)/documents/asdia/$(f)).data.get('cerrado', false) == false; }
+    function cons(u) { return perm('consejero') && get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('unidad', '') == u; }
 
     // Lo que cualquiera puede ver (portada del club)
     match /{c}/{id} {
@@ -20,7 +26,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes']);
+      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr']);
       allow write: if admin();
     }
 
@@ -35,7 +41,7 @@ service cloud.firestore {
     match /movimientos/{id} { allow write: if tes(); allow create: if sec(); }
     match /cuotas/{id}      { allow write: if tes(); }
     match /pagos/{id}       { allow read, write: if tes(); }
-    match /miembros/{id}    { allow update: if tes() || sec(); }
+    match /miembros/{id}    { allow update: if tes() || sec() || (perm('consejero') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre','img','p'])); }
     match /miembros/{id}    { allow create: if sec(); }
     // Datos privados de cada miembro (seguro, inscripción, contacto, salud): solo la directiva
     match /privados/{id}    { allow read, write: if tes() || sec(); }
@@ -44,11 +50,33 @@ service cloud.firestore {
     match /pedidos/{id}     { allow create: if miembro(); allow update, delete: if tes(); }
 
     // Secretaría
-    match /asistencia/{id}   { allow write: if sec(); }
+    // Asistencia: la secretaría del club registra; el secretario de la unidad registra la suya si el día está abierto; la tesorería aprueba; el tesorero de la unidad marca el cobro
+    match /asistencia/{id} {
+      allow write: if tes() && sec();
+      allow update: if tes();
+      allow create, update: if sec() && request.resource.data.get('estado', 'pend') != 'aprob' && (resource == null || resource.data.get('estado', '') != 'aprob');
+      allow delete: if sec() && resource.data.get('estado', '') != 'aprob';
+      allow create, update: if secU(request.resource.data.unidad, request.resource.data.per) && request.resource.data.estado == 'pend' && (resource == null || resource.data.get('estado', '') == 'pend') && diaAbierto(request.resource.data.fecha);
+      allow update: if tesU(resource.data.unidad, resource.data.per) && resource.data.get('estado', '') == 'aprob' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cob', 'cobT', 'cobPor']);
+    }
+    match /asdia/{id}  { allow write: if sec(); }
+    match /asqr/{id}   { allow read, write: if sec(); }
+    // Llegada de la directiva: cada líder la marca con el QR del día (hora del servidor) o la secretaría a mano
+    match /asdir/{id} {
+      allow write: if sec();
+      allow create: if lider() && request.resource.data.lid == role().ref && id == request.resource.data.f + '_' + role().ref && request.resource.data.via == 'qr' && request.resource.data.ts == request.time && request.resource.data.tk == get(/databases/$(database)/documents/asqr/$(request.resource.data.f)).data.tk && diaAbierto(request.resource.data.f);
+    }
+    match /aspermiso/{id} {
+      allow create: if request.resource.data.estado == 'pend' && (sec() || (request.resource.data.tipo == 'm' && secU(request.resource.data.u, request.resource.data.per)) || (lider() && request.resource.data.tipo == 'l' && request.resource.data.ref == role().ref));
+      allow update, delete: if dir();
+    }
+    match /asform/{id}  { allow write: if lider(); }
+    match /astarea/{id} { allow write: if inst() || sec(); }
+    match /multas/{id}  { allow write: if tes(); }
     match /clasebiblica/{id} { allow write: if sec() || inst(); }
     match /participa/{id}    { allow write: if sec(); }
     match /eventos/{id}      { allow create, update: if sec(); }
-    match /unidades/{id}     { allow create, update: if sec(); }
+    match /unidades/{id}     { allow create, update: if sec(); allow update: if cons(resource.data.nombre) && request.resource.data.nombre == resource.data.nombre; }
     match /tienda/{id}       { allow create, update: if sec(); }
     match /subasta/{id}      { allow create, update: if sec(); }
     match /pedidos/{id}      { allow update: if sec(); }
@@ -77,7 +105,25 @@ service cloud.firestore {
     // Planes de trabajo, carpetas, especialidades evaluadas y libros
     match /planes/{id}    { allow write: if sec() || inst(); }
     match /planesp/{id}   { allow write: if sec(); }
-    match /espcarp/{id}   { allow write: if sec(); }
+    match /espcarp/{id}   { allow write: if sec() || inst(); }
+    // Catálogo de especialidades: logos y especialidades nuevas que se guardan solas con su área
+    match /espcat/{id}    { allow create, update: if sec() || inst(); }
+    // Examen en línea de una carpeta: el conquistador lo empieza y entrega una sola vez; instructores y directiva lo reinician
+    match /espexam/{id} {
+      allow create: if hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*') && request.resource.data.nota == null;
+      allow update: if hasRole() && resource.data.mid == role().ref && resource.data.nota == null && request.resource.data.mid == resource.data.mid;
+      allow write: if sec() || inst();
+    }
+    // Reto del día: el conquistador sube su foto; consejeros, instructores y directiva la aprueban
+    match /retos/{id} {
+      allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id == role().ref + '_' + request.resource.data.fecha && request.resource.data.estado == 'enviado' && !('pts' in request.resource.data);
+      allow update, delete: if sec() || inst() || perm('consejero');
+    }
+    // Ficha de especialidad: el conquistador la sube una sola vez (no puede cambiarla); instructores y directiva la aprueban o dan otro intento
+    match /espfichas/{id} {
+      allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id == role().ref + '_' + request.resource.data.carp && request.resource.data.estado == 'enviada';
+      allow update, delete: if sec() || inst();
+    }
     match /espeval/{id}   { allow write: if sec() || inst(); }
     match /libros/{id}    { allow write: if sec() || inst(); }
     match /capitulos/{id} { allow write: if sec() || inst(); }
@@ -96,6 +142,33 @@ service cloud.firestore {
       allow update, delete: if tes();
     }
     match /club/yape { allow write: if tes(); }
+
+    // Tu unidad: rincón de unidad (consejero de la unidad o directiva), retos de unidad con foto y teléfonos de los consejeros
+    match /uplan/{id} { allow create, update: if sec() || cons(request.resource.data.u); allow delete: if sec() || cons(resource.data.u); }
+    match /uretoev/{id} {
+      allow create: if (sec() || cons(request.resource.data.u) || miUnidad(request.resource.data.per) == request.resource.data.u) && request.resource.data.estado == 'enviado';
+      allow update, delete: if sec();
+    }
+    match /uretofoto/{id} {
+      allow read: if sec() || cons(resource.data.u) || miUnidad(resource.data.per) == resource.data.u;
+      allow create: if sec() || cons(request.resource.data.u) || miUnidad(request.resource.data.per) == request.resource.data.u;
+      allow delete: if sec();
+    }
+    match /contactos/{id} { allow write: if sec(); }
+    // Plan anual del club y programa del domingo: los edita la secretaría o la dirección
+    match /planclub/{id} { allow write: if sec(); }
+    match /programa/{id} { allow write: if sec(); }
+    // Cumpleaños (solo día y mes) y contacto de los padres: el consejero ve solo los de su unidad
+    match /cumples/{id} { allow write: if sec(); }
+    match /contactosm/{id} { allow read: if tes() || sec() || cons(resource.data.u); allow write: if tes() || sec(); }
+    // Firma del tesorero para los comprobantes: solo la leen los miembros registrados.
+    match /firmas/{id} { allow read: if miembro(); allow write: if tes(); }
+    // Uniforme virtual: lo ven los registrados; cada conquistador edita el suyo (sin tocar la insignia de excelencia, que da la dirección).
+    match /uniformes/{id} {
+      allow read: if miembro();
+      allow create: if sec() || (hasRole() && role().tipo in ['m','l'] && id == role().ref && request.resource.data.get('exc', []).size() == 0);
+      allow update: if sec() || (hasRole() && role().tipo in ['m','l'] && id == role().ref && request.resource.data.get('exc', []) == resource.data.get('exc', []));
+    }
 
     // Ficha de inscripción: cualquiera la puede enviar; solo la directiva y tesorería la ven y marcan el pago.
     match /registro/{id} { allow create: if request.resource.data.keys().hasAll(['nombre','apoderado','telefono']) && request.resource.data.size() < 20 && request.resource.data.get('yapeImg', '').size() < 300000; allow read, update: if tes(); }

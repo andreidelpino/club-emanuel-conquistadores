@@ -16,7 +16,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -43,7 +43,7 @@ const base=m=>n0(pv(m,'saldo'));
 const sal=m=>base(m)+(BON[m.id]||0);
 /* pioneros earned by attendance, Bible class, activities and daily questions */
 function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto=n0(monto);if(mid&&monto){const d=pd(fecha);out.push({mid,monto,motivo,fecha,src,t:d?d.getTime()+43200000:0})}};
- S.asistencia.filter(a=>perOf(a)===per).forEach(a=>Object.entries(a.regs||{}).forEach(([mid,r])=>add(mid,r&&r.pts,'Asistencia '+fD(a.fecha,{day:'numeric',month:'short'}),a.fecha,'as')));
+ asExtras(per,add);
  S.clasebiblica.filter(c=>perOf(c)===per).forEach(c=>Object.entries(c.regs||{}).forEach(([mid,r])=>add(mid,(r&&r.a?n0(c.pa):0)+n0(r&&r.x),'Clase bíblica'+(c.tema?': '+c.tema:''),c.fecha,'cb')));
  S.participa.filter(p=>perOf(p)===per).forEach(p=>Object.entries(p.part||{}).forEach(([mid,v])=>add(mid,v,'Actividad: '+(p.titulo||''),p.fecha,'ev')));
  S.respuestas.filter(r=>perOf(r)===per&&r.ok).forEach(r=>add(r.mid,r.pts,'Pregunta del día',r.fecha,'q'));
@@ -93,7 +93,7 @@ const sesM=()=>ses&&ses.tipo==='m'?mById(ses.id):null;
 const PERM={director:'Director (registra y edita, sin borrar)',tesoreria:'Tesorería',secretaria:'Secretaría (unidad, actividades, tienda, asistencia, clase bíblica, especialidades)',requisitos:'Instructor de clase (requisitos)',consejero:'Consejero (solo su unidad en Tu unidad)'};
 const PERML={director:'Director',tesoreria:'Tesorería',secretaria:'Secretaría',requisitos:'Instructor',consejero:'Consejero'};
 const PTS={'Fácil':10,'Media':20,'Difícil':30};
-const asV=()=>{const c=S.config,g=(k,d)=>c[k]===undefined||c[k]===null||c[k]===''?d:n0(c[k]);return {te:g('asTe',10),ta:g('asTa',5),b:g('asB',5),po:g('asPo',5),cu:g('asCu',5),am:g('asAm',10),uc:g('asUc',10)}};
+const asV=()=>{const c=S.config,g=(k,d)=>c[k]===undefined||c[k]===null||c[k]===''?d:n0(c[k]);return {te:g('asTe',15),ta:g('asTa',5),b:g('asB',5),po:g('asPo',5),cu:g('asCu',5),am:g('asAm',10),uc:g('asUc',5),tar:g('asTar',15),am3:g('asAm3',100),cp:g('asCp',5),cfh:g('asCfh',-5),cf:g('asCf',-10),fe:g('asFe',15),fr:g('asFr',5),fm:g('asFm',-10)}};
 const ulogo=u=>{const i=S.unidades.find(x=>x.nombre===u)||{};if(okUrl(i.img))return i.img;if(i.img==='none')return '';return UNIDADES0.includes(u)?'img/'+slugU(u)+'.png':''};
 const domingo=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const sabado=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -249,7 +249,7 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
 
 /* ---------- render ---------- */
 let onCol=null;const admSub={};
-function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
+function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria'),asqr:admin||can('secretaria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
  const cu=admin||can('tesoreria')||can('secretaria')?'*':consU();if(cu&&admSub.contactosm!==cu){admSub.contactosm=cu;onCol('contactosm',cu==='*'?db.collection('contactosm'):db.collection('contactosm').where('u','==',cu))}}
 function renderHead(){
  admin=owner||perms().includes('director');document.body.classList.toggle('admin',admin);document.body.classList.toggle('owner',owner);subAdm();
@@ -697,7 +697,7 @@ function renderSes(mark){const c=st.rqClase,ss=S.sesiones.filter(s=>s.clase===c)
   ${g.length?`<div class="sesreq">${g.map(x=>`<p><b>${h(x.s)}:</b> ${x.a.map(i=>h(i.t)).join('; ')}</p>`).join('')}</div>`:''}
   ${s.actividad?`<p><b>Actividad:</b> ${h(s.actividad)}</p>`:''}${s.tarea||s.comentario||(s.adj||[]).length||(s.tareaItems||[]).length?`<div class="tarea"><p><b>Tarea para la casa${s.tarea?':':''}</b> ${h(s.tarea||'')}</p>${(s.tareaItems||[]).length?`<ul class="tkl">${s.tareaItems.map(id=>it.find(i=>i.id===id)).filter(Boolean).map(i=>`<li><b>${h(i.s)}:</b> ${h(i.t)}</li>`).join('')}</ul>`:''}${s.comentario?`<p><b>Indicaciones del instructor:</b> ${h(s.comentario)}</p>`:''}${(s.adj||[]).filter(a=>okUrl(a.url)).length?`<p class="note" style="margin:6px 0 4px">Toca para descargar:</p><div class="acts">${s.adj.filter(a=>okUrl(a.url)).map(a=>dlA(a.url,a.n)).join('')}</div>`:''}</div>`:''}
   ${(s.fotos||[]).filter(okUrl).length?`<div class="photos">${s.fotos.filter(okUrl).map(u=>`<img src="${h(u)}" alt="">`).join('')}</div>`:''}
-  ${mark?`<div class="acts"><button class="sm" data-act="sesedit" data-id="${h(s.id)}">Editar</button><label class="btn sm">Añadir foto<input type="file" accept="image/*" data-sesfoto="${h(s.id)}" hidden></label></div>`:''}</div>`};
+  ${mark?`<div class="acts"><button class="sm" data-act="sesedit" data-id="${h(s.id)}">Editar</button><button class="sm" data-act="astar" data-v="${h(c)}" data-id="${h(s.fecha)}">Marcar quién hizo la tarea</button><label class="btn sm">Añadir foto<input type="file" accept="image/*" data-sesfoto="${h(s.id)}" hidden></label></div>`:''}</div>`};
  $('#rqSesT').innerHTML=`${pin(c)} Lo trabajado en ${h(c)}`;
  $('#rqSesNew').hidden=!mark;
  $('#rqSes').innerHTML=ss.length?card(ss[0],true)+(ss.length>1?`<details class="hist"><summary>Historial de ${h(c)} (${ss.length-1} ${ss.length-1===1?'domingo':'domingos'} anteriores)</summary>${ss.slice(1).map(s=>card(s,false)).join('')}</details>`:''):empty(`Aún no se publicó lo trabajado en ${c}. El instructor lo publica cada domingo.`)}
@@ -743,32 +743,212 @@ function renderRanking(){const ms=S.miembros.filter(m=>pv(m,'unidad')).sort((a,b
  const ut=unitTotals().filter(x=>x[0]!=='Sin unidad'),um=Math.max(1,...ut.map(x=>x[1]));
  $('#rkUni').innerHTML=ut.map(([u,v],i)=>`<div class="row"><span class="who2"><b class="pos">${i+1}°</b>${ulogo(u)?`<img class="ulg s" src="${h(ulogo(u))}" alt="">`:''}${h(u)}</span><div class="track"><i style="width:${v/um*100}%"></i></div><span class="num">${v}</span></div>`).join('')}
 
-/* ---------- asistencia de los domingos ---------- */
+/* ---------- asistencia de los domingos (apertura, unidades, permisos, aprobación, directiva con QR) ---------- */
 const asKey=(u,f)=>slugU(u)+'_'+f;
+const hm2m=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?+m[1]*60+ +m[2]:null};
+const m2hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const tsMs=x=>x&&typeof x.toMillis==='function'?x.toMillis():n0(x);
+const ST=()=>{try{return firebase.firestore.FieldValue.serverTimestamp()}catch(e){return Date.now()}};
+const asDia=f=>S.asdia.find(x=>x.id===f)||null;
+const asIni=d=>hm2m(d&&d.ini)||(d&&d.temp==='i'?555:540);
+const tempDef=f=>{const m=+String(f).slice(5,7);return m>=6&&m<=9?'i':'v'};
+const asSecClub=()=>admin||can('secretaria');
+const asAprob=()=>admin||can('tesoreria');
+const asDirOK=()=>admin||can('director');
+const cargoU=m=>m?String(pv(m,'cargoU')||''):'';
+const mySecU=()=>{const m=sesM();return m&&cargoU(m)==='Secretario'?pv(m,'unidad'):''};
+const myTesU=()=>{const m=sesM();return m&&cargoU(m)==='Tesorero'?pv(m,'unidad'):''};
+const consAsU=u=>S.lideres.filter(l=>l.unidad===u&&(lp(l).includes('consejero')||/consejer/i.test(l.cargo||'')));
+const asPermOk=(tipo,ref,f)=>S.aspermiso.find(p=>p.tipo===tipo&&p.ref===ref&&p.f===f&&p.estado==='aprob')||null;
+const ldUnicos=()=>{const v=new Set();return S.lideres.filter(l=>{const k=norm(l.nombre);if(v.has(k))return false;v.add(k);return true}).sort((a,b)=>String(a.id).localeCompare(String(b.id)))};
+const asocDe=g=>S.lideres.filter(l=>/asociad/i.test(l.cargo||'')&&(g==='F'?/directora/i.test(l.cargo||''):g==='M'?/director /i.test((l.cargo||'')+' '):true));
+const aprobKeys=g=>['owner',...ldK(l=>/^director$/i.test(String(l.cargo||'').trim())),...asocDe(g).map(l=>'l:'+l.id)];
+/* puntos de cada conquistador (la unidad completa se suma aparte) */
 function asPts(r,uc){const V=asV();if(!r||!r.ll)return 0;return (r.ll==='te'?V.te:V.ta)+(r.b?V.b:0)+(r.po?V.po:0)+(r.cu?V.cu:0)+(r.am?V.am:0)+(uc?V.uc:0)}
-function renderAsis(){const us=unidades();
+const asMs=(u,per)=>S.miembros.filter(m=>pvAt(m,'unidad',per)===u);
+/* unidad completa: todos llegaron o tienen permiso aprobado */
+function asUC(a){const ms=asMs(a.unidad,perOf(a));if(!ms.length)return false;let alg=false;for(const m of ms){const r=(a.regs||{})[m.id];if(r&&r.ll){alg=true;continue}if(!asPermOk('m',m.id,a.fecha))return false}return alg}
+/* llegada de la directiva: puntual hasta 20 min antes del inicio, tarde hasta 15 min antes; después, fuera de hora */
+const dirRec=(f,lid)=>S.asdir.find(x=>x.id===f+'_'+lid)||null;
+function dirMin(r){if(!r)return null;if(r.h)return hm2m(r.h);const ms=tsMs(r.ts)||n0(r.t);if(!ms)return null;const d=new Date(ms);return d.getHours()*60+d.getMinutes()}
+function dirEst(f,lid){const r=dirRec(f,lid),d=asDia(f);if(r){if(r.est)return r.est;const m=dirMin(r),ini=asIni(d);return m===null||m<=ini-20?'p':m<=ini-15?'t':'fh'}if(asPermOk('l',lid,f))return 'perm';return d&&d.cerrado?'f':''}
+const DEST={p:['Puntual','ok'],t:['Tarde','p'],fh:['Fuera de hora','no'],perm:['Con permiso',''],f:['Faltó sin permiso','no'],'':['Sin registrar','']};
+function consRes(f,u){const V=asV(),d=asDia(f);if(!d)return {k:'',pts:0};const cs=consAsU(u);if(!cs.length)return {k:'',pts:0};
+ const es=cs.map(c=>dirEst(f,c.id));S.aspermiso.filter(p=>p.tipo==='l'&&p.f===f&&p.estado==='aprob'&&p.reemp&&cs.some(c=>c.id===p.ref)).forEach(p=>{const e=dirEst(f,p.reemp);if(['p','t','fh'].includes(e))es.push(e)});
+ if(es.includes('f'))return {k:'f',pts:V.cf};if(es.includes('fh'))return {k:'fh',pts:V.cfh};const pr=es.filter(e=>e==='p'||e==='t');
+ if(pr.length&&pr.every(e=>e==='p'))return {k:'p',pts:V.cp};return {k:pr.length?'t':'',pts:0}}
+const CRLAB={p:'Consejero puntual',fh:'Consejero fuera de hora',f:'Consejero faltó sin permiso'};
+function consPres(f,u){const ids=[...consAsU(u).map(c=>c.id),...S.aspermiso.filter(p=>p.tipo==='l'&&p.f===f&&p.estado==='aprob'&&p.reemp&&consAsU(u).some(c=>c.id===p.ref)).map(p=>p.reemp)];return ids.map(id=>{const r=dirRec(f,id);return r?{l:S.lideres.find(x=>x.id===id),r}:null}).filter(Boolean)}
+const FNOTA={exc:['Excelente','ok'],reg:['Regular','p'],mal:['Mal','no']};
+const formU=f=>{const r=(progGet(f).filas||[]).find(x=>/izamiento e ideales/i.test(x.desc||''));return r?r.nom:''};
+/* amigos invitados: si vienen 3 domingos seguidos del club, +100 al que lo invitó (una sola vez por amigo) */
+function asAmigos(per){const days=[...new Set([...S.asdia.filter(d=>perOf(d)===per).map(d=>d.id),...S.asistencia.filter(a=>perOf(a)===per).map(a=>a.fecha)])].sort();const by={};
+ S.asistencia.filter(a=>perOf(a)===per&&a.v===2&&a.estado==='aprob').forEach(a=>Object.entries(a.regs||{}).forEach(([mid,r])=>{if(r&&r.am&&r.amN){const k=norm(r.amN);if(k)(by[k]=by[k]||{n:r.amN,l:[]}).l.push({f:a.fecha,mid})}}));
+ const out=[];Object.entries(by).forEach(([k,o])=>{const fs=[...new Set(o.l.map(x=>x.f))].sort();for(let i=0;i+2<fs.length;i++){const j=days.indexOf(fs[i]);if(j>=0&&days[j+1]===fs[i+1]&&days[j+2]===fs[i+2]){out.push({k,mid:o.l.slice().sort((a,b)=>a.f.localeCompare(b.f))[0].mid,n:o.n,f:fs[i+2]});break}}});return out}
+/* todos los pioneros que da la asistencia (solo lo aprobado por tesorería) */
+function asExtras(per,add){const V=asV(),lab=f=>fD(f,{day:'numeric',month:'short'});
+ S.asistencia.filter(a=>perOf(a)===per&&(a.v!==2||a.estado==='aprob')).forEach(a=>{Object.entries(a.regs||{}).forEach(([mid,r])=>add(mid,r&&r.pts,'Asistencia '+lab(a.fecha),a.fecha,'as'));
+  if(a.v===2&&asUC(a))Object.entries(a.regs||{}).forEach(([mid,r])=>{if(r&&r.ll)add(mid,V.uc,'Unidad completa '+lab(a.fecha),a.fecha,'as')})});
+ asAmigos(per).forEach(x=>add(x.mid,V.am3,'Su amigo '+x.n+' vino 3 domingos seguidos',x.f,'as'));
+ S.astarea.filter(t=>perOf(t)===per).forEach(t=>Object.entries(t.regs||{}).forEach(([mid,v])=>{if(v)add(mid,V.tar,'Tarea de '+(t.clase||'la clase')+' '+lab(t.f),t.f,'as')}));
+ S.asdia.filter(d=>perOf(d)===per).forEach(d=>{const f=d.id;unidades().forEach(u=>{const r=consRes(f,u);if(r.pts)asMs(u,per).forEach(m=>add(m.id,r.pts,CRLAB[r.k]+' '+lab(f),f,'as'))})});
+ S.asform.filter(x=>perOf(x)===per&&x.u&&FNOTA[x.nota]).forEach(x=>{const p=x.nota==='exc'?V.fe:x.nota==='reg'?V.fr:V.fm;asMs(x.u,per).forEach(m=>add(m.id,p,'Formación '+FNOTA[x.nota][0].toLowerCase()+' '+lab(x.id),x.id,'as'))})}
+/* multas de la directiva por llegar tarde */
+function asMultas(per){const mt=n0((S.config||{}).multaTarde===undefined||(S.config||{}).multaTarde===''?1:S.config.multaTarde);const out=[];if(!mt)return out;
+ S.asdir.filter(r=>String(r.f).slice(0,4)===per).forEach(r=>{const e=dirEst(r.f,r.lid);if(e==='t'||e==='fh'){const p=S.multas.find(x=>x.id===r.f+'_'+r.lid);out.push({id:r.f+'_'+r.lid,f:r.f,lid:r.lid,monto:p?n0(p.monto):mt,pag:!!(p&&p.pag),e})}});return out.sort((a,b)=>b.f.localeCompare(a.f))}
+
+/* ---------- QR del día ---------- */
+function loadQR(){return window.qrcode?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=r;s.onerror=j;document.head.appendChild(s)})}
+async function qrSvg(t){await loadQR();const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true})}
+const qrURL=(f,tk)=>location.origin+location.pathname+'#asqr='+f+'.'+tk;
+async function asShowQR(f){const q=S.asqr.find(x=>x.id===f);if(!q){toast('Primero abre la asistencia de ese día.');return}
+ let svg='';try{svg=await qrSvg(qrURL(f,q.tk))}catch(e){toast('No se pudo crear el QR. Revisa tu conexión a internet.');return}
+ $('#edf').innerHTML=`<h3>QR de la directiva</h3><p class="note">${h(fD(f,{weekday:'long',day:'numeric',month:'long'}))}. Los consejeros, instructores y la directiva lo escanean con la cámara de su celular al llegar.</p><div class="asqr">${svg}</div><p class="note" style="text-align:center">Solo vale para este domingo.</p><div class="acts"><button type="button" data-act="asqrprint">Imprimir</button><button type="button" class="pri" data-act="close">Cerrar</button></div>`;
+ $('#ed').showModal()}
+function asPrintQR(){const s=$('#edf .asqr');if(!s)return;const w=window.open('','_blank');if(!w)return;w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR de la directiva</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:30px}svg{width:340px;height:340px}</style></head><body><h2>Club Emanuel: asistencia de la directiva</h2><p>${h($('#edf .note').textContent)}</p>${s.innerHTML}<p>Escanea con la cámara de tu celular al llegar.</p></body></html>`);w.document.close();setTimeout(()=>w.print(),400)}
+/* lectura del QR: desde la cámara del celular (abre la página con #asqr=...) o desde el lector de la página */
+function asQrPend(v){if(v===undefined)return sessionStorage.getItem('club-asqr')||'';try{v?sessionStorage.setItem('club-asqr',v):sessionStorage.removeItem('club-asqr')}catch(e){}}
+async function asQrTry(){const v=asQrPend();if(!v||!db||asQrTry.on)return;const l=myLider();
+ if(!l){if(!asQrTry.dijo){asQrTry.dijo=1;toast('Inicia sesión con tu usuario de líder para marcar tu llegada.');if(!ses)setTimeout(()=>typeof openLogin==='function'&&openLogin(),600)}return}
+ asQrTry.on=1;try{const [f,tk]=v.split('.');asQrPend('');if(f!==hoy()){toast('Este QR es de otro domingo.');return}
+  if(dirRec(f,l.id)){toast('Tu llegada ya estaba registrada.');return}
+  if(await act(()=>db.doc('asdir/'+f+'_'+l.id).set({f,lid:l.id,n:l.nombre||'',via:'qr',tk,ts:ST(),t:Date.now(),per:P}))){const e=asEstNow(f);toast('¡Llegada registrada a las '+m2hm(nowMin())+'! '+(e==='p'?'Puntual.':e==='t'?'Llegaste tarde.':'Fuera de hora.'));$('#asF').value=f;location.hash='#asistencia'}}
+ finally{asQrTry.on=0}}
+const asEstNow=f=>{const m=nowMin(),i=asIni(asDia(f));return m<=i-20?'p':m<=i-15?'t':'fh'};
+async function asScan(){if(!('BarcodeDetector' in window)||!navigator.mediaDevices){$('#edf').innerHTML=`<h3>Marcar mi llegada</h3><p>Abre la <b>cámara de tu celular</b> y apunta al QR que tiene la secretaría. Se abrirá esta página y tu llegada quedará marcada sola.</p><div class="acts"><button type="button" class="pri" data-act="close">Entendido</button></div>`;$('#ed').showModal();return}
+ $('#edf').innerHTML=`<h3>Escanea el QR de hoy</h3><video id="asCam" playsinline muted style="width:100%;border-radius:12px;background:#000"></video><p class="note">Apunta al QR que tiene la secretaría.</p><div class="acts"><button type="button" data-act="close">Cancelar</button></div>`;$('#ed').showModal();
+ let st0;try{st0=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('#ed').close();toast('No se pudo abrir la cámara. Usa la cámara de tu celular.');return}
+ const v=$('#asCam');v.srcObject=st0;await v.play().catch(()=>{});const bd=new BarcodeDetector({formats:['qr_code']});
+ const stop=()=>st0.getTracks().forEach(t=>t.stop());$('#ed').addEventListener('close',stop,{once:true});
+ const tick=async()=>{if(!$('#ed').open)return;try{const r=await bd.detect(v);const x=r.map(c=>c.rawValue).find(s=>/#asqr=/.test(s));if(x){stop();$('#ed').close();asQrPend(x.split('#asqr=')[1]);asQrTry();return}}catch(e){}setTimeout(tick,350)};tick()}
+
+/* ---------- pantalla de asistencia ---------- */
+function asClasif(f,m){const ini=asIni(asDia(f)),ext=Math.min(20,n0(m&&m.asMin)),t=nowMin();return t<=ini+ext?'te':t<=ini+5+ext?'ta':''}
+function asEditable(A,d){const club=asSecClub();if(A.estado==='aprob'&&!asAprob())return false;if(club)return true;
+ return mySecU()===A.u&&!!d&&d.abierto&&!d.cerrado&&A.f===hoy()&&(!A.estado||A.estado==='pend')&&consPres(A.f,A.u).length>0}
+function renderAsDay(f,d){const club=asSecClub(),l=myLider(),ini=asIni(d),tp=d?d.temp:tempDef(f),i0=d?ini:(tp==='i'?555:540),V=asV();
+ const est=!d?['Sin abrir','']:d.cerrado?['Cerrado','no']:['Abierto','ok'];
+ const myR=l?dirRec(f,l.id):null;
+ $('#asDay').innerHTML=`<div class="head" style="margin-bottom:6px"><div><h3>${h(fD(f,{weekday:'long',day:'numeric',month:'long'}))} <span class="tag ${est[1]}">${est[0]}</span></h3>
+  <p class="note">Horario de ${tp==='i'?'invierno':'verano'}: inicio ${m2hm(i0)}. Conquistadores: puntual de ${m2hm(i0-30)} a ${m2hm(i0)} (+${V.te}), tarde hasta ${m2hm(i0+5)} (+${V.ta}); después se cierra. Directiva y consejeros: puntual hasta ${m2hm(i0-20)}, tarde hasta ${m2hm(i0-15)}, después fuera de hora.</p></div></div>
+  <div class="acts">${club&&!d?`<label class="ck" style="margin:0">Horario<select id="asTemp"><option value="v"${tp==='v'?' selected':''}>Verano (9:00)</option><option value="i"${tp==='i'?' selected':''}>Invierno (9:15)</option></select></label><button type="button" class="pri" data-act="asopen">Abrir la asistencia de este día</button>`:''}
+  ${club&&d&&!d.cerrado?`<button type="button" class="pri" data-act="asqr">QR de la directiva</button><button type="button" data-act="asclose">Cerrar el día</button>`:''}${club&&d&&d.cerrado?`<button type="button" data-act="asreopen">Reabrir el día</button>`:''}
+  ${l&&d&&!d.cerrado&&f===hoy()?(myR?`<span class="tag ok">Tu llegada: ${h(m2hm(dirMin(myR)??0))} · ${DEST[dirEst(f,l.id)][0]}</span>`:`<button type="button" class="pri" data-act="asscan">Marcar mi llegada (QR)</button>`):''}</div>
+  ${!d&&!club?`<p class="note">La secretaría del club abre la asistencia cada domingo. Hasta entonces no se puede registrar.</p>`:''}`}
+function renderAsis(){const us=unidades(),club=asSecClub(),sU=mySecU(),tU=myTesU(),V=asV();
  if(!$('#asF').value)$('#asF').value=domingo();
- fillSelect($('#asU'),us.map(u=>`<option>${h(u)}</option>`).join(''));
- const u=$('#asU').value||us[0],f=$('#asF').value,key=asKey(u,f);
- const ms=S.miembros.filter(x=>pv(x,'unidad')===u).sort(byName);
- if(!st.as||st.as.key!==key){const d=S.asistencia.find(x=>x.id===key);st.as={key,u,f,uc:!!(d&&d.uc),regs:JSON.parse(JSON.stringify((d&&d.regs)||{})),saved:!!d}}
- const A=st.as,V=asV();
- const all=ms.length&&ms.every(x=>A.regs[x.id]&&A.regs[x.id].ll);
- $('#asVals').textContent=`Temprano ${V.te}, tarde ${V.ta}, Biblia ${V.b}, polo ${V.po}, cuadernillo ${V.cu}, invitó a un amigo ${V.am}, unidad completa ${V.uc} a cada uno.`;
- $('#asTb').innerHTML=ms.map(x=>{const r=A.regs[x.id]||{};const ck=(k,l)=>`<td data-l="${l}"><input type="checkbox" data-as="${h(x.id)}" data-k="${k}"${r[k]?' checked':''} aria-label="${l}"></td>`;
-  return `<tr><td><span class="who2">${av(x,'s')}${h(x.nombre)}</span></td><td><select data-as="${h(x.id)}" data-k="ll" aria-label="Llegada" style="min-width:110px">${[['','No vino'],['te','Temprano'],['ta','Tarde']].map(([v,l])=>`<option value="${v}"${(r.ll||'')===v?' selected':''}>${l}</option>`).join('')}</select></td>${ck('b','Biblia')}${ck('po','Polo')}${ck('cu','Cuadernillo')}${ck('am','Invitó amigo')}<td class="r num">${asPts(r,A.uc)}</td></tr>`}).join('')||`<tr><td colspan="7">${empty('Esta unidad no tiene integrantes.')}</td></tr>`;
- $('#asUC').checked=A.uc;$('#asAll').textContent=all?'Todos llegaron.':'';
- $('#asTot').textContent=ms.reduce((s,x)=>s+asPts(A.regs[x.id],A.uc),0)+' pioneros en total'+(A.saved?' (guardado)':'');
- $('#asDel').hidden=!(A.saved&&owner);
- $('#asHP').innerHTML=['Todas',...us].map(x=>`<button class="${x===st.asH?'on':''}" data-act="ash" data-v="${h(x)}">${h(x)}</button>`).join('');
+ const f=$('#asF').value,d=asDia(f);renderAsDay(f,d);
+ const ul=club||asAprob()?us:sU?[sU]:tU?[tU]:consU()?[consU()]:us;
+ fillSelect($('#asU'),ul.map(u=>`<option>${h(u)}</option>`).join(''));
+ const u=$('#asU').value||ul[0],key=asKey(u,f);
+ const ms=asMs(u,P).sort(byName);
+ if(!st.as||st.as.key!==key){const x=S.asistencia.find(y=>y.id===key);st.as={key,u,f,regs:JSON.parse(JSON.stringify((x&&x.regs)||{})),saved:!!x,estado:x?(x.v===2?x.estado:'aprob'):'',v:x?x.v:2,x}}
+ const A=st.as;A.x=S.asistencia.find(y=>y.id===key)||null;if(A.x&&!A.dirty){A.estado=A.x.v===2?A.x.estado:'aprob'}
+ const ed=asEditable(A,d),cp=consPres(f,u),cs=consAsU(u);
+ $('#asVals').textContent=`Temprano ${V.te}, tarde ${V.ta}, Biblia ${V.b}, polo ${V.po}, cuadernillo ${V.cu}, tarea ${V.tar} (la marca el instructor), invitó a un amigo ${V.am} (y ${V.am3} si su amigo viene 3 domingos seguidos), unidad completa ${V.uc} a cada uno.`;
+ $('#asCons').innerHTML=`<p class="ascons">${cs.length?`<b>Consejería:</b> ${cs.map(c=>{const e=dirEst(f,c.id),r=dirRec(f,c.id);return `${h(short(c.nombre))} <span class="tag ${DEST[e][1]}">${DEST[e][0]}${r?' '+m2hm(dirMin(r)??0):''}</span>`}).join(' ')}`:'<b>Esta unidad no tiene consejero.</b> La secretaría del club registra su asistencia.'}</p>
+  ${sU===u&&!club?(!d?'<p class="note">La secretaría del club todavía no abrió la asistencia de este día.</p>':d.cerrado?'<p class="note">El día ya está cerrado.</p>':f!==hoy()?'<p class="note">Solo puedes registrar el mismo domingo.</p>':!cp.length?'<p class="aviso">Tu consejero tiene que marcar su llegada con el QR antes de que puedas registrar a tu unidad.</p>':''):''}
+  ${A.estado?`<p class="note">Estado: <span class="tag ${A.estado==='aprob'?'ok':'p'}">${A.estado==='aprob'?'Aprobado':'Esperando aprobación de tesorería'}</span>${A.x&&A.x.porN?' · registró '+h(A.x.porN):''}${A.x&&A.x.aprN?' · aprobó '+h(A.x.aprN):''}${A.x&&A.x.cob?' · <span class="tag ok">cobrado</span>':''}</p>`:''}`;
+ const tar=m=>{const c=pv(m,'clase');const t=c&&S.astarea.find(x=>x.id===slugU(c)+'_'+f);return t&&t.regs&&t.regs[m.id]};
+ const uc=ms.length&&ms.every(m=>(A.regs[m.id]&&A.regs[m.id].ll)||asPermOk('m',m.id,f))&&ms.some(m=>A.regs[m.id]&&A.regs[m.id].ll);
+ const dis=ed?'':' disabled';
+ $('#asTb').innerHTML=ms.map(x=>{const r=A.regs[x.id]||{},pm=asPermOk('m',x.id,f);const ck=(k,l)=>`<td data-l="${l}"><input type="checkbox" data-as="${h(x.id)}" data-k="${k}"${r[k]?' checked':''}${dis||(!r.ll&&!club?' disabled':'')} aria-label="${l}"></td>`;
+  const ll=club&&ed?`<select data-as="${h(x.id)}" data-k="ll" aria-label="Llegada" style="min-width:110px">${[['','No vino'],['te','Temprano'],['ta','Tarde']].map(([v,l])=>`<option value="${v}"${(r.ll||'')===v?' selected':''}>${l}</option>`).join('')}</select>`
+   :r.ll?`<span class="tag ${r.ll==='te'?'ok':'p'}">${r.ll==='te'?'Temprano':'Tarde'}${r.h?' '+h(r.h):''}</span>${ed?` <button type="button" class="sm" data-act="asquita" data-id="${h(x.id)}" aria-label="Quitar llegada">×</button>`:''}`
+   :ed?`<button type="button" class="sm pri" data-act="asllega" data-id="${h(x.id)}">Llegó</button>`:'<span class="note">No vino</span>';
+  return `<tr><td><span class="who2">${av(x,'s')}${h(x.nombre)}</span>${pm?' <span class="tag">Con permiso</span>':''}${n0(x.asMin)?` <span class="tag" title="Minutos extra por vivir lejos">+${n0(x.asMin)} min</span>`:''}</td><td data-l="Llegó">${ll}</td>${ck('b','Biblia')}${ck('po','Polo')}${ck('cu','Cuadernillo')}<td data-l="Tarea">${tar(x)?'<span class="tag ok">Hecha</span>':'<span class="note">—</span>'}</td>
+   <td data-l="Invitó a un amigo"><label class="ck" style="margin:0"><input type="checkbox" data-as="${h(x.id)}" data-k="am"${r.am?' checked':''}${dis||(!r.ll&&!club?' disabled':'')}>Sí</label>${r.am?`<input data-as="${h(x.id)}" data-k="amN" value="${h(r.amN||'')}" placeholder="Nombre y apellido del amigo"${dis} style="margin-top:4px">`:''}</td><td class="r num">${asPts(r,uc)}</td></tr>`}).join('')||`<tr><td colspan="8">${empty('Esta unidad no tiene integrantes.')}</td></tr>`;
+ $('#asUCt').innerHTML=uc?`<span class="tag ok">Unidad completa: +${V.uc} a cada uno</span>`:'Unidad completa: todos deben llegar o tener permiso aprobado.';
+ $('#asTot').textContent=ms.reduce((s,x)=>s+asPts(A.regs[x.id],uc),0)+' pioneros en total'+(A.saved?' (guardado)':'');
+ $('#asGo').hidden=!ed;$('#asDel').hidden=!(A.saved&&(owner||(club&&A.estado!=='aprob')));
+ $('#asExt').hidden=!club;if(club)$('#asExt').innerHTML=`<summary>Minutos extra para los que viven lejos (máximo 20)</summary><ul class="ppl">${ms.map(m=>`<li><span>${h(m.nombre)}</span><input type="number" min="0" max="20" step="5" value="${n0(m.asMin)}" data-asmin="${h(m.id)}" aria-label="Minutos extra de ${h(m.nombre)}" style="width:80px"></li>`).join('')}</ul>`;
+ renderAsPend();renderAsDir(f,d);renderAsPerm(f);renderAsTar(f);
  const hs=S.asistencia.filter(x=>inP(x)&&(st.asH==='Todas'||x.unidad===st.asH)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||String(a.unidad).localeCompare(String(b.unidad)));
- $('#asHist').innerHTML=hs.map(x=>{const rg=Object.entries(x.regs||{}).filter(([,r])=>r&&r.ll);const tot=rg.reduce((s,[,r])=>s+n0(r.pts),0);
-  return `<details class="q"><summary><span>${h(fD(x.fecha,{weekday:'short',day:'numeric',month:'short'}))} · ${h(x.unidad)}${x.uc?' <span class="tag ok">completa</span>':''}</span><span class="tag p">${rg.length} presentes, +${tot}</span></summary><div class="ans"><ul class="ppl">${rg.map(([id,r])=>{const m=mById(id);return `<li><span>${h(m?m.nombre:id)} <span class="note">${r.ll==='te'?'temprano':'tarde'}${r.b?', Biblia':''}${r.po?', polo':''}${r.cu?', cuadernillo':''}${r.am?', invitó':''}</span></span><b class="num">+${n0(r.pts)}</b></li>`}).join('')}</ul><div class="acts sec" style="margin-top:8px"><button class="sm" data-act="asload" data-v="${h(x.unidad)}" data-id="${h(x.fecha)}">Editar este día</button></div></div></details>`}).join('')||empty('Aún no hay asistencias guardadas en '+P+'.');
+ $('#asHP').innerHTML=['Todas',...us].map(x=>`<button class="${x===st.asH?'on':''}" data-act="ash" data-v="${h(x)}">${h(x)}</button>`).join('');
+ $('#asHist').innerHTML=hs.map(x=>{const rg=Object.entries(x.regs||{}).filter(([,r])=>r&&r.ll);const okU=x.v===2?asUC(x):x.uc;const tot=rg.reduce((s,[,r])=>s+n0(r.pts)+(x.v===2&&okU?V.uc:0),0);const pend=x.v===2&&x.estado!=='aprob';
+  return `<details class="q"><summary><span>${h(fD(x.fecha,{weekday:'short',day:'numeric',month:'short'}))} · ${h(x.unidad)}${okU?' <span class="tag ok">completa</span>':''}${pend?' <span class="tag p">por aprobar</span>':''}</span><span class="tag p">${rg.length} presentes, +${tot}</span></summary><div class="ans"><ul class="ppl">${rg.map(([id,r])=>{const m=mById(id);return `<li><span>${h(m?m.nombre:id)} <span class="note">${r.ll==='te'?'temprano':'tarde'}${r.h?' '+h(r.h):''}${r.b?', Biblia':''}${r.po?', polo':''}${r.cu?', cuadernillo':''}${r.am?', invitó'+(r.amN?' a '+h(r.amN):''):''}</span></span><b class="num">+${n0(r.pts)}</b></li>`}).join('')}</ul><div class="acts sec" style="margin-top:8px"><button class="sm" data-act="asload" data-v="${h(x.unidad)}" data-id="${h(x.fecha)}">Ver este día</button></div></div></details>`}).join('')||empty('Aún no hay asistencias guardadas en '+P+'.');
  const cnt={};S.asistencia.filter(inP).forEach(x=>Object.entries(x.regs||{}).forEach(([id,r])=>{if(r&&r.ll){cnt[id]=cnt[id]||[0,0];cnt[id][0]++;cnt[id][1]+=n0(r.pts)}}));
  const tm=Object.entries(cnt).map(([k,v])=>[mById(k),v]).filter(x=>x[0]).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]).slice(0,10);
- $('#asTop').innerHTML=tm.map(([m,[n,p]],i)=>`<li><span class="who2"><b class="pos">${i+1}°</b>${av(m,'s')}${h(short(m.nombre))}</span><span class="note">${n} ${n===1?'domingo':'domingos'}</span><b class="num">+${p}</b></li>`).join('')||'<li class="note">Sin datos todavía.</li>'}
+ $('#asTop').innerHTML=tm.map(([m,[n,p]],i)=>`<li><span class="who2"><b class="pos">${i+1}°</b>${av(m,'s')}${h(short(m.nombre))}</span><span class="note">${n} ${n===1?'domingo':'domingos'}</span><b class="num">+${p}</b></li>`).join('')||'<li class="note">Sin datos todavía.</li>';
+ asQrTry()}
+/* pendientes: aprobar (tesorería) y cobrar (tesorero de la unidad) */
+function asTotDoc(a){const V=asV(),uc=asUC(a);return Object.values(a.regs||{}).reduce((s,r)=>s+n0(r&&r.pts)+(uc&&r&&r.ll?V.uc:0),0)}
+function renderAsPend(){const tU=myTesU(),sU=mySecU(),ap=asAprob();let o='';
+ const v2=S.asistencia.filter(a=>inP(a)&&a.v===2);
+ const pend=v2.filter(a=>a.estado!=='aprob'&&(ap||asSecClub()||a.unidad===sU));
+ if(pend.length)o+=`<div class="panel tinted" style="margin-bottom:16px"><h3>Asistencias por aprobar</h3><p class="note">${ap?'Revisa y aprueba: recién entonces los pioneros pasan a la banca y el tesorero de la unidad puede cobrarlos.':'La tesorería del club (o el director y los asociados) las aprueba.'}</p><ul class="ppl">${pend.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(a=>`<li><span><b>${h(a.unidad)}</b> · ${h(fD(a.fecha,{day:'numeric',month:'short'}))} <span class="note">${Object.values(a.regs||{}).filter(r=>r&&r.ll).length} presentes${a.porN?', registró '+h(a.porN):''}</span></span><span class="acts"><b class="num">+${asTotDoc(a)}</b><button class="sm" data-act="asload" data-v="${h(a.unidad)}" data-id="${h(a.fecha)}">Ver</button>${ap?`<button class="sm pri" data-act="asaprob" data-id="${h(a.id)}">Aprobar</button>`:''}</span></li>`).join('')}</ul></div>`;
+ const cob=v2.filter(a=>a.estado==='aprob'&&!a.cob&&(ap||a.unidad===tU));
+ if(cob.length&&(ap||tU))o+=`<div class="panel tinted" style="margin-bottom:16px"><h3>Pioneros por cobrar</h3><p class="note">Aprobados por la tesorería. El tesorero de la unidad los cobra y lo marca aquí.</p>${cob.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(a=>{const V=asV(),uc=asUC(a);return `<details class="q"><summary><span><b>${h(a.unidad)}</b> · ${h(fD(a.fecha,{day:'numeric',month:'short'}))}</span><span class="tag p">+${asTotDoc(a)}</span></summary><div class="ans"><ul class="ppl">${Object.entries(a.regs||{}).filter(([,r])=>r&&r.ll).map(([id,r])=>`<li><span>${h(short((mById(id)||{}).nombre||id))}</span><b class="num">+${n0(r.pts)+(uc?V.uc:0)}</b></li>`).join('')}</ul>${tU===a.unidad||ap?`<div class="acts" style="margin-top:8px"><button class="sm pri" data-act="ascob" data-id="${h(a.id)}">Ya los cobré</button></div>`:''}</div></details>`}).join('')}</div>`;
+ $('#asPend').innerHTML=o}
+/* directiva: llegada con QR, formación y multas */
+function renderAsDir(f,d){const club=asSecClub(),l=myLider(),ld=ldUnicos(),fu=formU(f),fr=S.asform.find(x=>x.id===f),of=progGet(f).of;
+ const rows=ld.map(x=>{const e=dirEst(f,x.id),r=dirRec(f,x.id),pm=S.aspermiso.find(p=>p.tipo==='l'&&p.ref===x.id&&p.f===f&&p.estado==='aprob');
+  return `<li><span class="who2">${av(x,'s')}<span>${h(short(x.nombre))}<br><span class="note">${h(x.unidad?'Consejería '+x.unidad:(x.cargo||'').split(',')[0])}${pm&&pm.reemp?' · lo reemplaza '+h(short((S.lideres.find(y=>y.id===pm.reemp)||{}).nombre||'')):''}</span></span></span><span class="acts"><span class="tag ${DEST[e][1]}">${DEST[e][0]}${r?' '+m2hm(dirMin(r)??0):''}${r&&r.via==='man'?' (manual)':''}</span>${club&&d?(r?`<button class="sm" data-act="asdirdel" data-id="${h(x.id)}" aria-label="Quitar llegada">×</button>`:`<input type="time" data-asdirh="${h(x.id)}" value="${m2hm(asIni(d)-30)}" aria-label="Hora de llegada" style="width:110px"><button class="sm" data-act="asdirman" data-id="${h(x.id)}">Marcar</button>`):''}</span></li>`}).join('');
+ const mul=asMultas(P),mine=l?mul.filter(m=>m.lid===l.id&&!m.pag):[],ver=asAprob()?mul:mine;
+ $('#asDir').innerHTML=`<h3>Asistencia de la directiva</h3><p class="note">Cada líder escanea el QR del día al llegar.${club?' Si alguien no puede escanear, márcalo a mano con su hora de llegada.':''}</p><ul class="ppl">${rows}</ul>
+  <h4 style="margin-top:16px">Formación</h4><p class="note">${fu?`Le toca a <b>${h(fu)}</b> (izamiento e ideales). Califica el oficial del día${of?' ('+h(of)+')':''}: excelente +${asV().fe}, regular +${asV().fr}, mal ${asV().fm} a cada uno de la unidad.`:'Sin unidad asignada.'}</p>
+  ${fr?`<p><span class="tag ${FNOTA[fr.nota][1]}">${h(fr.u)}: ${FNOTA[fr.nota][0]}</span>${fr.porN?' <span class="note">calificó '+h(fr.porN)+'</span>':''}</p>`:''}${fu&&d&&(l||admin)?`<div class="acts">${Object.entries(FNOTA).map(([k,[t]])=>`<button class="sm${fr&&fr.nota===k?' pri':''}" data-act="asform" data-v="${k}" data-id="${h(fu)}">${t}</button>`).join('')}</div>`:''}
+  ${ver.length?`<h4 style="margin-top:16px">Multas por llegar tarde</h4><ul class="ppl">${ver.map(m=>`<li><span>${h(short((S.lideres.find(x=>x.id===m.lid)||{}).nombre||''))} <span class="note">${h(fD(m.f,{day:'numeric',month:'short'}))}, ${DEST[m.e][0].toLowerCase()}</span></span><span class="acts"><b>S/ ${m.monto}</b>${m.pag?'<span class="tag ok">Pagada</span>':asAprob()?`<button class="sm pri" data-act="asmulta" data-id="${h(m.id)}">Pagó</button>`:'<span class="tag p">Pendiente</span>'}</span></li>`).join('')}</ul>`:''}
+  ${owner||can('director')?`<label style="margin-top:12px">Multa por tardanza (soles)<input type="number" min="0" step="0.5" id="asMulta" value="${h(String((S.config||{}).multaTarde??1))}" style="width:100px"></label>`:''}`}
+/* permisos: conquistadores (los pide la secretaría) y directiva (con 2 días de anticipación) */
+function renderAsPerm(f){const club=asSecClub(),sU=mySecU(),l=myLider(),ok=asDirOK();
+ const ms=(club?S.miembros.filter(m=>pv(m,'unidad')):sU?asMs(sU,P):[]).sort(byName);
+ const pend=S.aspermiso.filter(p=>p.estado==='pend').sort((a,b)=>a.f.localeCompare(b.f));
+ const lst=S.aspermiso.filter(p=>p.f===f).sort((a,b)=>n0(a.t)-n0(b.t));
+ const nom=p=>p.tipo==='m'?(mById(p.ref)||{}).nombre||p.n:(S.lideres.find(x=>x.id===p.ref)||{}).nombre||p.n;
+ const card=(p,btn)=>`<li><span><b>${h(short(nom(p)||''))}</b> <span class="note">${h(fD(p.f,{day:'numeric',month:'short'}))}${p.tipo==='l'?' · directiva':p.u?' · '+h(p.u):''}${p.motivo?': '+h(p.motivo):''}${p.porN?' · pidió '+h(p.porN):''}${p.aprN?' · '+(p.estado==='rech'?'rechazó ':'aprobó ')+h(p.aprN):''}</span></span><span class="acts">${btn&&ok?`<button class="sm pri" data-act="aspermok" data-id="${h(p.id)}">Aprobar</button><button class="sm" data-act="aspermno" data-id="${h(p.id)}">Rechazar</button>`:`<span class="tag ${p.estado==='aprob'?'ok':p.estado==='rech'?'no':'p'}">${p.estado==='aprob'?'Aprobado':p.estado==='rech'?'Rechazado':'Pendiente'}</span>`}</span></li>`;
+ const otros=ldUnicos().filter(x=>!l||x.id!==l.id);
+ $('#asPerm').innerHTML=`<h3>Permisos</h3><p class="note">Los conquistadores con permiso aprobado no rompen la unidad completa. Lo aprueba el director asociado (varones) o la directora asociada (damas). Se puede presentar hasta el domingo siguiente.</p>
+  ${ms.length?`<details class="mt"><summary><b>Pedir permiso para un conquistador</b></summary><div class="cols"><label>Conquistador<select id="apM">${ms.map(m=>`<option value="${h(m.id)}">${h(m.nombre)}</option>`).join('')}</select></label><label>Domingo<input type="date" id="apF" value="${h(f)}"></label></div><label>Motivo<input id="apMot" placeholder="Ej.: viaje familiar, salud"></label><div class="acts"><button type="button" class="pri" data-act="aspermm">Enviar para aprobación</button></div></details>`:''}
+  ${l?`<details class="mt"><summary><b>Pedir permiso para mí</b> (2 días antes como mínimo)</summary><div class="cols"><label>Domingo<input type="date" id="apLF" value="${h(isoD(new Date(Date.now()+7*864e5-new Date().getDay()*864e5)))}"></label><label>Me reemplaza<select id="apR"><option value="">Nadie todavía</option>${otros.map(x=>`<option value="${h(x.id)}">${h(short(x.nombre))}</option>`).join('')}</select></label></div><label>Motivo<input id="apLMot"></label><div class="acts"><button type="button" class="pri" data-act="aspermL">Enviar para aprobación</button></div></details>`:''}
+  ${ok&&pend.length?`<h4 style="margin-top:12px">Por aprobar</h4><ul class="ppl">${pend.map(p=>card(p,true)).join('')}</ul>`:''}
+  <h4 style="margin-top:12px">Permisos de este domingo</h4>${lst.length?`<ul class="ppl">${lst.map(p=>card(p,false)).join('')}</ul>`:'<p class="note">Ninguno.</p>'}`}
+/* tarea: la marca el instructor de cada clase */
+function renderAsTar(f){const l=myLider(),ok=admin||isInst()||can('secretaria');$('#asTar').hidden=!ok;if(!ok)return;
+ const cls=admin||can('secretaria')||!l||!l.clase?CLASES:[l.clase];if(!st.asTarC||!cls.includes(st.asTarC))st.asTarC=cls[0];const c=st.asTarC;
+ const ms=S.miembros.filter(m=>pv(m,'unidad')&&pv(m,'clase')===c).sort(byName),t=S.astarea.find(x=>x.id===slugU(c)+'_'+f),rg=(t&&t.regs)||{};
+ $('#asTar').innerHTML=`<h3>Tarea de la clase</h3><p class="note">Solo el instructor la marca, según lo trabajado en la clase. Cada tarea hecha suma ${asV().tar} pioneros.</p><div class="pills">${cls.map(x=>`<button class="${x===c?'on':''}" data-act="astarc" data-v="${h(x)}">${h(x)}</button>`).join('')}</div>
+  ${ms.length?`<ul class="ppl">${ms.map(m=>`<li><label class="ck" style="margin:0"><input type="checkbox" data-astar="${h(m.id)}"${rg[m.id]?' checked':''}>${h(m.nombre)}</label></li>`).join('')}</ul><div class="acts"><button type="button" class="pri" data-act="astarsave">Guardar tarea del ${h(fD(f,{day:'numeric',month:'short'}))}</button></div>`:empty('No hay conquistadores en '+c+'.')}`}
 
-/* ---------- clase bíblica (sábados) ---------- */
+/* acciones */
+async function asAction(a,b,id){const f=$('#asF').value,A=st.as,me=myKey(),meN=keyN(me);
+ if(a==='asopen'){const tk=Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36).padStart(2,'0')).join('').slice(0,14),tp=($('#asTemp')||{}).value||tempDef(f);
+  if(await act(()=>db.doc('asqr/'+f).set({tk,t:Date.now()})))if(await act(()=>db.doc('asdia/'+f).set({abierto:true,cerrado:false,temp:tp,ini:tp==='i'?'09:15':'09:00',per:P,por:me,porN:meN,t:Date.now()}))){toast('Asistencia abierta. Los secretarios de unidad ya pueden registrar.');avisar(unidades().map(u=>{const m=asMs(u,P).find(x=>cargoU(x)==='Secretario');return m?'m:'+m.id:''}),'Asistencia abierta','Ya puedes registrar la asistencia de tu unidad de hoy.','#asistencia')}}
+ else if(a==='asclose'){if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Cerrar? Los consejeros sin registro quedarán como falta';return}await act(()=>db.doc('asdia/'+f).update({cerrado:true,cerT:Date.now()}))&&toast('Día cerrado.')}
+ else if(a==='asreopen')await act(()=>db.doc('asdia/'+f).update({cerrado:false}));
+ else if(a==='asqr')asShowQR(f);else if(a==='asqrprint')asPrintQR();else if(a==='asscan')asScan();
+ else if(a==='asllega'){const m=mById(id),c=asClasif(f,m);if(!c){toast('Ya pasó la hora límite. Solo la secretaría del club puede registrarlo.');return}const r=A.regs[id]=A.regs[id]||{};r.ll=c;r.h=m2hm(nowMin());A.dirty=1;render()}
+ else if(a==='asquita'){const r=A.regs[id];if(r){r.ll='';r.h='';A.dirty=1}render()}
+ else if(a==='asaprob'){const x=S.asistencia.find(y=>y.id===id);if(!x)return;if(await act(()=>db.doc('asistencia/'+id).update({estado:'aprob',apr:me,aprN:meN,aprT:Date.now()}))){toast('Aprobado. Los pioneros ya están en la banca.');const ms=asMs(x.unidad,perOf(x)),t=ms.find(m=>cargoU(m)==='Tesorero'),s=ms.find(m=>cargoU(m)==='Secretario');avisar([t&&'m:'+t.id,s&&'m:'+s.id].filter(Boolean),'Pioneros por cobrar',`${x.unidad}, ${fD(x.fecha,{day:'numeric',month:'short'})}: se aprobaron ${asTotDoc(x)} pioneros. El tesorero de la unidad ya puede cobrarlos.`,'#asistencia')}}
+ else if(a==='ascob'){await act(()=>db.doc('asistencia/'+id).update({cob:true,cobT:Date.now(),cobPor:meN}))&&toast('Marcado como cobrado.')}
+ else if(a==='asdirman'){const v=($(`[data-asdirh="${id}"]`)||{}).value;if(!v){toast('Escribe la hora de llegada.');return}const l=S.lideres.find(x=>x.id===id);await act(()=>db.doc('asdir/'+f+'_'+id).set({f,lid:id,n:l?l.nombre:'',via:'man',h:v,por:me,porN:meN,t:Date.now(),per:P}))}
+ else if(a==='asdirdel'){if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Quitar?';return}await act(()=>db.doc('asdir/'+f+'_'+id).delete())}
+ else if(a==='asform'){const u=id;await act(()=>db.doc('asform/'+f).set({u,nota:b.dataset.v,por:me,porN:meN,per:P,t:Date.now()}))&&(toast('Formación calificada.'),avisar([...dirKeys(),...consAsU(u).map(l=>'l:'+l.id)],'Formación',`La unidad ${u} hizo la formación: ${FNOTA[b.dataset.v][0].toLowerCase()}.`,'#asistencia'))}
+ else if(a==='asmulta'){const m=asMultas(P).find(x=>x.id===id);if(!m)return;await act(()=>db.doc('multas/'+id).set({f:m.f,lid:m.lid,monto:m.monto,pag:true,por:meN,t:Date.now(),per:P}))&&toast('Multa registrada como pagada.')}
+ else if(a==='aspermm'){const mid=$('#apM').value,pf=$('#apF').value,m=mById(mid);if(!m||!pf){toast('Elige al conquistador y el domingo.');return}
+  if(pd(pf)<pd(hoy())-7*864e5){toast('Ese permiso ya venció: se puede presentar hasta el domingo siguiente.');return}
+  if(S.aspermiso.some(p=>p.tipo==='m'&&p.ref===mid&&p.f===pf&&p.estado!=='rech')){toast('Ya hay un permiso para ese día.');return}
+  const u=pv(m,'unidad'),g=UGEN(u);if(await act(()=>db.collection('aspermiso').add({tipo:'m',ref:mid,n:m.nombre,u,f:pf,per:P,motivo:$('#apMot').value.trim(),estado:'pend',por:me,porN:meN,t:Date.now()}))){toast('Permiso enviado. Lo aprueba '+(g==='F'?'la directora asociada':'el director asociado')+'.');avisar(aprobKeys(g),'Permiso por aprobar',`${short(m.nombre)} (${u}) pide permiso para el ${fD(pf,{day:'numeric',month:'short'})}.`,'#asistencia')}}
+ else if(a==='aspermL'){const l=myLider(),pf=$('#apLF').value;if(!l||!pf)return;if(pd(pf)-pd(hoy())<2*864e5){toast('El permiso se pide con 2 días de anticipación como mínimo.');return}
+  if(await act(()=>db.collection('aspermiso').add({tipo:'l',ref:l.id,n:l.nombre,u:l.unidad||'',f:pf,per:P,motivo:$('#apLMot').value.trim(),reemp:$('#apR').value,estado:'pend',por:me,porN:meN,t:Date.now()}))){toast('Permiso enviado a la dirección.');avisar([...dirKeys(),...($('#apR').value?['l:'+$('#apR').value]:[])],'Permiso de la directiva',`${short(l.nombre)} pide permiso para el ${fD(pf,{day:'numeric',month:'short'})}.`,'#asistencia')}}
+ else if(a==='aspermok'||a==='aspermno'){const p=S.aspermiso.find(x=>x.id===id);if(!p)return;const okk=a==='aspermok';if(await act(()=>db.doc('aspermiso/'+id).update({estado:okk?'aprob':'rech',apr:me,aprN:meN,aprT:Date.now()}))){toast(okk?'Permiso aprobado.':'Permiso rechazado.');avisar([p.por,p.tipo==='l'?'l:'+p.ref:'',okk&&p.reemp?'l:'+p.reemp:''].filter(Boolean),okk?'Permiso aprobado':'Permiso rechazado',`${short(p.n||'')}, ${fD(p.f,{day:'numeric',month:'short'})}${okk&&p.reemp?'. Reemplazo: '+short((S.lideres.find(x=>x.id===p.reemp)||{}).nombre||''):''}.`,'#asistencia')}}
+ else if(a==='astarc'){st.asTarC=b.dataset.v;render()}
+ else if(a==='astarsave'){const c=st.asTarC,regs={};document.querySelectorAll('[data-astar]').forEach(x=>{if(x.checked)regs[x.dataset.astar]=true});await act(()=>db.doc('astarea/'+slugU(c)+'_'+f).set({clase:c,f,per:P,regs,por:me,porN:meN,t:Date.now()}))&&toast('Tarea guardada: '+Object.keys(regs).length+' conquistadores.')}
+ else if(a==='astar'){st.asTarC=b.dataset.v;$('#asF').value=id;location.hash='#asistencia';render();setTimeout(()=>$('#asTar').scrollIntoView({behavior:'smooth'}),200)}
+ else return false;return true}
+async function asSave(){const A=st.as;if(!A)return;const d=asDia(A.f),club=asSecClub(),sU=mySecU();if(!asEditable(A,d)){toast('No puedes registrar esta asistencia.');return}
+ const ms=asMs(A.u,P),regs={},done=new Set(asAmigos(P).filter(x=>x.f<A.f).map(x=>x.k));
+ for(const x of ms){const r=A.regs[x.id];if(!r||!(r.ll||r.b||r.po||r.cu||r.am))continue;const o={ll:r.ll||'',h:r.h||'',b:!!r.b,po:!!r.po,cu:!!r.cu,am:!!r.am&&!!r.ll,amN:r.am?String(r.amN||'').trim():''};
+  if(o.am&&o.amN.split(/\s+/).length<2){toast('Escribe el nombre y el apellido del amigo de '+short(x.nombre)+'.');return}
+  if(o.am&&done.has(norm(o.amN))){toast(o.amN+' ya dio su premio de 3 domingos: ya no se puede registrar como invitado.');return}
+  o.pts=asPts(o,false);regs[x.id]=o}
+ const ap=asAprob()&&club,est=ap?'aprob':'pend',me=myKey();
+ const doc={unidad:A.u,fecha:A.f,regs,per:P,v:2,estado:est,por:me,porN:keyN(me),t:Date.now()};if(ap){doc.apr=me;doc.aprN=keyN(me);doc.aprT=Date.now()}
+ if(await act(()=>db.doc('asistencia/'+A.key).set(doc))){A.saved=true;A.dirty=0;A.estado=est;
+  if(ap)toast('Asistencia guardada y aprobada. Los pioneros ya están en la banca.');
+  else{toast('Asistencia guardada. Falta la aprobación de tesorería.');const tot=Object.values(regs).reduce((s,r)=>s+r.pts,0);avisar([...tesKeys(),...dirKeys()],'Asistencia por aprobar',`${A.u}, ${fD(A.f,{day:'numeric',month:'short'})}: ${Object.values(regs).filter(r=>r.ll).length} presentes, ${tot} pioneros. Registró ${keyN(me)}.`,'#asistencia')}}}
+
 function renderCB(){const can=canCB();
  if(!st.cb)st.cb={id:'',fecha:sabado(),tema:'',pa:10,antes:'',hecho:'',mat:[],fotos:[],regs:{}};
  const C=st.cb;
@@ -831,7 +1011,7 @@ function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
 /* ---------- routing ---------- */
 const GV=['inicio','club','libro','ranking','asistencia','requisitos','plan','especialidades','planesp','tesoreria'];
 const VIEWS=['perfil','inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
-function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
+function route(){if(location.hash.startsWith('#asqr=')){asQrPend(location.hash.slice(6));history.replaceState(null,'','#asistencia')}let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
  const on=document.querySelector('#tabs a.on'),tt=$('#tabs');if(on&&tt.scrollWidth>tt.clientWidth)tt.scrollLeft=on.offsetLeft-tt.offsetLeft-tt.clientWidth/2+on.offsetWidth/2;tbArrows()}
@@ -850,11 +1030,7 @@ $('#loginBtn').onclick=()=>ses?logout():openLogin();
 $('#bgBtn').onclick=()=>openTema();
 $('#rqSesNew').onclick=()=>openSes('');
 $('#asF').onchange=()=>render();$('#asU').onchange=()=>render();
-$('#asUC').onchange=e=>{if(st.as){st.as.uc=e.target.checked;render()}};
-$('#asMark').onclick=()=>{if(!st.as)return;S.miembros.filter(x=>pv(x,'unidad')===st.as.u).forEach(x=>{const r=st.as.regs[x.id]=st.as.regs[x.id]||{};if(!r.ll)r.ll='te'});render()};
-$('#asGo').onclick=async()=>{const A=st.as;if(!A)return;const ms=S.miembros.filter(x=>pv(x,'unidad')===A.u);const regs={};
- ms.forEach(x=>{const r=A.regs[x.id];if(r&&(r.ll||r.b||r.po||r.cu||r.am)){const o={ll:r.ll||'',b:!!r.b,po:!!r.po,cu:!!r.cu,am:!!r.am};o.pts=asPts(o,A.uc);regs[x.id]=o}});
- if(await act(()=>db.doc('asistencia/'+A.key).set({unidad:A.u,fecha:A.f,uc:A.uc,regs,per:P,t:Date.now()}))){A.saved=true;toast('Asistencia guardada. Los pioneros ya están en la banca.')}};
+$('#asGo').onclick=()=>asSave();
 $('#asDel').onclick=async()=>{const b=$('#asDel');if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Borrar este día? Toca otra vez';return}b.dataset.s='';b.textContent='Borrar este día';if(await act(()=>db.doc('asistencia/'+st.as.key).delete())){st.as=null;toast('Asistencia borrada.')}};
 ['cbF','cbT','cbP','cbA','cbH'].forEach(k=>$('#'+k).oninput=e=>{const C=st.cb;if(!C)return;const m={cbF:'fecha',cbT:'tema',cbP:'pa',cbA:'antes',cbH:'hecho'}[k];C[m]=k==='cbP'?n0(e.target.value):e.target.value});
 $('#cbNew').onclick=()=>{st.cb=null;render()};
@@ -892,6 +1068,7 @@ document.addEventListener('click',async e=>{
  else if(a==='login')openLogin();
  else if(a==='logout')logout();
  else if(a==='ash'){st.asH=b.dataset.v;render()}
+ else if(/^as[a-zA-Z]+$/.test(a)&&a!=='asload'&&await asAction(a,b,id)){}
  else if(a==='asload'){$('#asF').value=id;fillSelect($('#asU'),unidades().map(u=>`<option>${h(u)}</option>`).join(''));$('#asU').value=b.dataset.v;st.as=null;render();$('#asEd').scrollIntoView({behavior:'smooth'})}
  else if(a==='part')openPart(id);
  else if(a==='rqdet')openDet(id);
@@ -973,7 +1150,9 @@ document.addEventListener('change',async e=>{
  const c=e.target;
  if(c.dataset.rq){const mid=$('#rqM').value;if(!mid)return;const s=hechos(mid);c.checked?s.add(c.dataset.rq):s.delete(c.dataset.rq);
   if(!await act(()=>db.doc('avance/'+mid+'_'+P).set({mid,per:P,clase:st.rqClase,hechos:[...s],t:Date.now()})))c.checked=!c.checked}
- else if(c.dataset.as){const A=st.as;if(!A)return;const r=A.regs[c.dataset.as]=A.regs[c.dataset.as]||{};r[c.dataset.k]=c.type==='checkbox'?c.checked:c.value;if(c.type==='checkbox'&&c.checked&&!r.ll)r.ll='te';render()}
+ else if(c.dataset.as){const A=st.as;if(!A)return;const r=A.regs[c.dataset.as]=A.regs[c.dataset.as]||{};r[c.dataset.k]=c.type==='checkbox'?c.checked:c.value;A.dirty=1;if(c.dataset.k==='amN')return;if(c.type==='checkbox'&&c.checked&&!r.ll&&asSecClub())r.ll='te';render()}
+ else if(c.dataset.asmin){const v=Math.min(20,Math.max(0,n0(c.value)));await act(()=>db.doc('miembros/'+c.dataset.asmin).update({asMin:v}))&&toast('Minutos extra guardados.')}
+ else if(c.id==='asMulta'){await act(()=>db.doc('club/config').update({multaTarde:Math.max(0,n0(c.value))}))&&toast('Multa actualizada.')}
  else if(c.dataset.cb){const C=st.cb;if(!C)return;const r=C.regs[c.dataset.cb]=C.regs[c.dataset.cb]||{};if(c.dataset.k==='a')r.a=c.checked;else{r.x=n0(c.value);if(r.x&&!r.a){}}}
  else if(c.dataset.mu||c.dataset.mc){const id=c.dataset.mu||c.dataset.mc,k=c.dataset.mu?'unidad':'clase',m=mById(id);if(await act(()=>updM(id,{[k]:c.value})))toast(`${m?m.nombre:''}: ${k} ${c.value||'quitada'} en ${P}.`)}
  else if(c.dataset.mp||c.dataset.mi||c.dataset.mpl){const id=c.dataset.mp||c.dataset.mi||c.dataset.mpl,k=c.dataset.mp?'seguro':c.dataset.mi?'inscripcion':'plan';if(await act(()=>db.doc('privados/'+id).update({p:{[P]:{[k]:c.value}}})))toast('Guardado.')}
@@ -1052,7 +1231,7 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
    NUEVO (dic 2026): planes de trabajo, libro del año y libros de clase con examen,
    especialidades evaluadas con ranking, carpetas, avisos y mensajes, comprobantes de Yape
    ====================================================================== */
-['avisos','enviados','miscomp','comprobantes','contactosm'].forEach(c=>{if(!S[c])S[c]=[]});S.yape=S.yape||{};
+['avisos','enviados','miscomp','comprobantes','contactosm','asqr'].forEach(c=>{if(!S[c])S[c]=[]});S.yape=S.yape||{};
 /* catálogo oficial de especialidades (especialidades.js: [código, nombre, área]; logos en esp/<código>.png).
    Si se escribe una que no está, se guarda sola en "espcat" con su área para la próxima vez. */
 const OFI=window.ESP_OFI||[];

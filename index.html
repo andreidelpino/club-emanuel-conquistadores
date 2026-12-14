@@ -436,6 +436,7 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 .cesg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cese{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--bg,#fff);font-size:13px;border:1px solid var(--line)}
 .cese b{font-weight:600}.cese.ok{border-color:#1f8a4c;background:#e7f6ec;color:#14532d}.cese.area{padding-left:8px}.cesk{font-style:normal;font-weight:800;color:#1f8a4c}
 .cvreq ol,.cvsteps{margin:6px 0 0;padding-left:22px;line-height:1.45}.cvreq li{margin:4px 0}.cvfi input[type=file]{margin-top:4px}
+.asqr{display:flex;justify-content:center;margin:12px 0}.asqr svg{width:min(320px,80vw);height:auto;background:#fff;border-radius:12px}.ascons{margin:10px 0 4px;line-height:2}.ascons .tag{margin-right:6px}#asDir .ppl li,#asPerm .ppl li{gap:8px;flex-wrap:wrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.tHead&&t.tHead.rows[0].cells[i])?t.tHead.rows[0].cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -612,13 +613,19 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
   </section>
 
   <section class="view" id="v-asistencia">
-    <div class="head"><div><h2>Asistencia de los domingos</h2><p>Por unidad. Los pioneros se suman solos a la banca de cada conquistador.</p></div></div>
+    <div class="head"><div><h2>Asistencia de los domingos</h2><p>La secretaría abre el día, cada consejero marca su llegada con el QR y el secretario de cada unidad registra a los suyos. La tesorería aprueba los pioneros y el tesorero de la unidad los cobra.</p></div></div>
+    <div class="panel" id="asDay" style="margin-bottom:20px"></div>
+    <div id="asPend"></div>
     <div class="panel sec" id="asEd" style="margin-bottom:24px">
-      <div class="cols"><label for="asF">Fecha<input type="date" id="asF"></label><label for="asU">Unidad<select id="asU"></select></label><button type="button" id="asMark">Marcar a todos como temprano</button></div>
+      <div class="cols"><label for="asF">Fecha<input type="date" id="asF"></label><label for="asU">Unidad<select id="asU"></select></label></div>
+      <div id="asCons"></div>
       <p class="note" id="asVals" style="margin:10px 0"></p>
-      <div class="scroll"><table class="stack astb"><thead><tr><th>Conquistador</th><th>Llegó</th><th>Biblia</th><th>Polo</th><th>Cuadernillo</th><th>Invitó amigo</th><th class="r">Pioneros</th></tr></thead><tbody id="asTb"></tbody></table></div>
-      <div class="acts" style="margin-top:12px;justify-content:space-between"><label class="ck"><input type="checkbox" id="asUC">Unidad completa <span class="note" id="asAll"></span></label><span class="acts"><span class="note" id="asTot"></span><button type="button" class="dan sm" id="asDel" hidden>Borrar este día</button><button type="button" class="pri" id="asGo">Guardar asistencia</button></span></div>
+      <div class="scroll"><table class="stack astb"><thead><tr><th>Conquistador</th><th>Llegó</th><th>Biblia</th><th>Polo</th><th>Cuadernillo</th><th>Tarea</th><th>Invitó a un amigo</th><th class="r">Pioneros</th></tr></thead><tbody id="asTb"></tbody></table></div>
+      <div class="acts" style="margin-top:12px;justify-content:space-between"><span id="asUCt" class="note"></span><span class="acts"><span class="note" id="asTot"></span><button type="button" class="dan sm" id="asDel" hidden>Borrar este día</button><button type="button" class="pri" id="asGo">Guardar asistencia</button></span></div>
+      <details class="mt" id="asExt" hidden></details>
     </div>
+    <div class="grid2" style="align-items:start;margin-bottom:24px"><div class="panel" id="asDir"></div><div class="panel" id="asPerm"></div></div>
+    <div class="panel" id="asTar" style="margin-bottom:24px" hidden></div>
     <div class="grid2" style="align-items:start">
       <div><div class="head"><h3>Historial</h3></div><div class="pills" id="asHP"></div><div class="list" id="asHist"></div></div>
       <div class="panel tinted"><h3>Los más puntuales</h3><p class="note">Domingos asistidos en el periodo.</p><ol class="ppl" id="asTop" style="margin-top:10px"></ol></div>
@@ -785,6 +792,6 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261214f"></script><script src="backend.js?v=20261214f"></script><script src="preguntas.js?v=20261214f"></script><script src="especialidades.js?v=20261214f"></script><script src="app.js?v=20261214f"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=20261215a"></script><script src="backend.js?v=20261215a"></script><script src="preguntas.js?v=20261215a"></script><script src="especialidades.js?v=20261215a"></script><script src="app.js?v=20261215a"></script>
 </body>
 </html>
