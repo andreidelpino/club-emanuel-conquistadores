@@ -1,0 +1,29 @@
+name: Avisos push del club
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: push
+  cancel-in-progress: false
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/223531966561/locations/global/workloadIdentityPools/github/providers/club-repo
+          service_account: club-push@club-emanuel.iam.gserviceaccount.com
+          token_format: access_token
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/push.mjs
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
