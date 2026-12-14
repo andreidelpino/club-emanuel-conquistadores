@@ -16,7 +16,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -420,7 +420,19 @@ const isLect=i=>/^Lectura b[ií]blica/i.test(i.t||'');
 let bkSrc=null,bkMemo=[];const bkItems=()=>{if(bkSrc!==S.tarjetas){bkSrc=S.tarjetas;bkMemo=[];CLASES.forEach(c=>tarjeta(c).forEach(i=>{const t=BKREQ(i);if(t)bkMemo.push([i.id,t,c])}))}return bkMemo};
 const libEst=(mid,lid)=>S.libest.find(x=>x.id===mid+'_'+lid)||{};
 function libDone(m,tipo,c){const id=libId(tipo,c),e=libEst(m.id,id);if(e.fin)return true;const caps=capsOf(id);return caps.length>0&&caps.every(cap=>capDone(cap,m))}
-const hechos=mid=>{const s=hechosRaw(mid),m=mById(mid);if(m){bkItems().forEach(([id,t,c])=>{if(!s.has(id)&&libDone(m,t,c))s.add(id)});const c=pv(m,'clase');if(c&&LECT[c]&&lecN(m.id,c)>=LECT[c].length)tarjeta(c).forEach(i=>{if(isLect(i))s.add(i.id)})}return s};
+/* aprobación de requisitos: el instructor marca (avance.mk[rid]=fecha) y la directiva aprueba (reqapr/{mid}_{per}.a[rid]) */
+const RQPTS=()=>{const v=S.config&&S.config.rqPts;return v===undefined||v===null||v===''?20:n0(v)};
+const rqCut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t};
+const avOf=mid=>S.avance.find(x=>x.id===mid+'_'+P)||{};
+const mkOf=(mid,rid)=>(avOf(mid).mk||{})[rid]||'';
+const aprOf=(mid,rid)=>((((S.reqapr||[]).find(x=>x.id===mid+'_'+P))||{}).a||{})[rid]||null;
+const rqPend=(mid,rid)=>!!mkOf(mid,rid)&&!aprOf(mid,rid)&&hechosRaw(mid).has(rid);
+/* fecha del plan de clase: clase del domingo (suma pioneros si se cumple ese día) o tarea (se entrega el domingo siguiente, sin pioneros); luego una semana extra */
+function rqVent(c,rid){const dom=planOf(c).dom||{},fs=Object.keys(dom).sort();let f=fs.find(k=>(dom[k].items||[]).includes(rid)),ti='cl';if(!f){f=fs.find(k=>(dom[k].tarea||[]).includes(rid));ti='ta'}if(!f)return null;const lim=ti==='cl'?f:addD(f,7);return {f,ti,lim,gr:addD(lim,7)}}
+const rqPts=(c,rid,mk)=>{const v=rqVent(c,rid);return v&&v.ti==='cl'&&mk&&mk<=v.f?RQPTS():0};
+/* quién aprueba: el director (ambos), la directora asociada (damas) y el director asociado (varones) */
+function canAprM(m){if(!m)return false;if(owner)return true;const l=myLider();if(!l||!can('director'))return false;const cg=String(l.cargo||'').trim();if(!/asociad/i.test(cg))return /^director\b/i.test(cg);const g=UGEN(pv(m,'unidad'));return /directora/i.test(cg)?g!=='M':g!=='F'}
+const hechos=mid=>{const s=hechosRaw(mid),m=mById(mid);Object.keys(avOf(mid).mk||{}).forEach(r=>{if(!aprOf(mid,r))s.delete(r)});if(m){bkItems().forEach(([id,t,c])=>{if(!s.has(id)&&libDone(m,t,c))s.add(id)});const c=pv(m,'clase');if(c&&LECT[c]&&lecN(m.id,c)>=LECT[c].length)tarjeta(c).forEach(i=>{if(isLect(i))s.add(i.id)})}return s};
 const lectOf=mid=>{const d=S.lectura.find(x=>x.id===mid+'_'+P);return (d&&d.r)||{}};
 const canGuia=()=>admin||isInst()||can('secretaria')||can('director')||(()=>{const l=myLider();return !!l&&(l.rol==='directiva'||l.rol==='instructor')})();
 function libFisH(tipo,c,id){const ed=canBook(tipo,c),aso=asDirOK();if(!ed&&!aso)return '';const ms=S.miembros.filter(x=>tipo==='anio'||pv(x,'clase')===c).sort(byName);if(!ms.length)return '';
@@ -460,7 +472,7 @@ function renderReq(){
  const rqBl=$('#rqBloq');if(rqBl)rqBl.innerHTML=canMark(st.rqClase)&&!pli.ok&&!(owner||admin)?`<div class="aviso">&#128274; Para marcar requisitos primero completa el plan de <b>los domingos que quedan del ${h(pli.tri)}</b> en Planes de trabajo. Faltan: ${pli.faltan.map(f=>h(fD(f,{day:'numeric',month:'short'}))).join(', ')} <a href="#plan" data-act="plv" data-v="clase">Ir al plan</a></div>`:'';
  const gb=$('#rqGuiaBtns');if(gb)gb.innerHTML=canGuia()?`<button type="button" class="sm" data-act="tarjview" data-v="${h(st.rqClase)}">&#128450; Tarjeta de ${h(st.rqClase)}</button><button type="button" class="sm" data-act="guiaall" data-v="${h(st.rqClase)}">&#128216; Guía completa de ${h(st.rqClase)}</button>`:'';
  const sel=(admin||isInst()||consU())?mById($('#rqM').value):m;
- const it=tarjeta(st.rqClase),done=sel?hechos(sel.id):new Set();
+ const it=tarjeta(st.rqClase),done=sel?hechos(sel.id):new Set(),raw=sel?hechosRaw(sel.id):new Set(),canA=sel&&canAprM(sel),dirX=owner||admin||asDirOK(),hy=hoy();
  const pr=sel?progreso(sel,st.rqClase):{reg:0,regD:0,adv:0,advD:0};
  $('#rqRing').innerHTML=ring(pr.reg?pr.regD/pr.reg:0);
  $('#rqWho').textContent=sel?sel.nombre:'Tarjeta de '+st.rqClase;
@@ -468,9 +480,9 @@ function renderReq(){
  const secs=[];it.forEach(i=>{let g=secs.find(s=>s.s===i.s);if(!g){g={s:i.s,a:[]};secs.push(g)}g.a.push(i)});
  st.rqOpen=st.rqOpen||{};
  $('#rqList').innerHTML=(secs.length>1?`<div class="rqtg"><span class="note">Toca una sección para ver sus requisitos.</span><span class="acts"><button type="button" class="sm" data-act="rqall" data-v="1">Abrir todas</button><button type="button" class="sm" data-act="rqall" data-v="0">Cerrar todas</button></span></div>`:'')+secs.map(g=>{const k=st.rqClase+'|'+g.s,dn=g.a.filter(i=>done.has(i.id)).length,n=g.a.length;
-  return `<details class="rqs${sel&&dn===n?' full':''}" data-rqs="${h(k)}"${st.rqOpen[k]?' open':''}><summary><span class="rqsn">${h(g.s)}</span><span class="rqsc">${sel?`<i class="rqsb"><i style="width:${n?dn/n*100:0}%"></i></i><b class="num">${dn}/${n}</b>`:`<span class="note">${n} ${n===1?'requisito':'requisitos'}</span>`}</span></summary><ul class="req">${g.a.map(i=>{const bk=BKREQ(i);return `<li class="${done.has(i.id)?'done':''}"><input type="checkbox" id="rq_${h(i.id)}" data-rq="${h(i.id)}" ${done.has(i.id)?'checked':''} ${mark&&sel&&!bk?'':'disabled'}><label for="rq_${h(i.id)}">${h(i.t)}</label>${bk?`<span class="tag" title="Se marca solo al aprobar el libro">Automático: ${bk==='anio'?'Libro del año':'libro de la clase'}</span>`:''}${mark&&!bk?`<button class="sm" data-act="rqedit" data-id="${h(i.id)}">Editar</button>`:''}${canGuia()?`<button class="sm" data-act="rqguia" data-id="${h(i.id)}">&#128216; Guía</button>`:''}${isLect(i)?lectHtml(st.rqClase,sel):''}${espHint(st.rqClase,i)}${rqDet(i,mark)}</li>`}).join('')}</ul></details>`}).join('')||empty('Esta tarjeta aún no tiene requisitos.');
+  return `<details class="rqs${sel&&dn===n?' full':''}" data-rqs="${h(k)}"${st.rqOpen[k]?' open':''}><summary><span class="rqsn">${h(g.s)}</span><span class="rqsc">${sel?`<i class="rqsb"><i style="width:${n?dn/n*100:0}%"></i></i><b class="num">${dn}/${n}</b>`:`<span class="note">${n} ${n===1?'requisito':'requisitos'}</span>`}</span></summary><ul class="req">${g.a.map(i=>{const bk=BKREQ(i),ap=sel&&!bk?aprOf(sel.id,i.id):null,pe=sel&&!bk&&!ap&&rqPend(sel.id,i.id),v=bk?null:rqVent(st.rqClase,i.id),venc=v&&hy>v.gr,lockI=!dirX&&!raw.has(i.id)&&(!v||venc),mkd=pe?mkOf(sel.id,i.id):'',ptsP=pe?rqPts(st.rqClase,i.id,mkd):0;return `<li class="${done.has(i.id)?'done':pe?'pend':''}"><input type="checkbox" id="rq_${h(i.id)}" data-rq="${h(i.id)}" ${done.has(i.id)||raw.has(i.id)?'checked':''} ${mark&&sel&&!bk&&!ap&&!lockI?'':'disabled'}><label for="rq_${h(i.id)}">${h(i.t)}</label>${ap?`<span class="tag ok" title="Aprobó ${h(ap.porN||'')} el ${h(fD(isoD(new Date(n0(ap.t)))))}">&#10004; Requis. Aprobado${ap.pts?' · +'+ap.pts+' pioneros':''}</span>${canA?`<button class="sm" data-act="rqan" data-id="${h(sel.id)}" data-v="${h(i.id)}">Anular</button>`:''}`:''}${pe?`<span class="tag p">Por aprobar · ${ptsP?'a tiempo (+'+ptsP+')':'sin pioneros'}</span>${canA?`<button class="sm pri" data-act="rqap" data-id="${h(sel.id)}" data-v="${h(i.id)}">Aprobar</button><button class="sm" data-act="rqdev" data-id="${h(sel.id)}" data-v="${h(i.id)}">Devolver</button>`:''}`:''}${!bk&&!ap&&(mark||canA)?(v?`<span class="note rqpl">Plan: ${v.ti==='ta'?'tarea del ':''}${h(fD(v.f,{day:'numeric',month:'short'}))}${venc&&!raw.has(i.id)?' · plazo vencido':hy>v.lim&&!raw.has(i.id)?' · semana extra, sin pioneros':''}</span>`:`<span class="note rqpl">No está en el plan de clase</span>`):''}${bk?`<span class="tag" title="Se marca solo al aprobar el libro">Automático: ${bk==='anio'?'Libro del año':'libro de la clase'}</span>`:''}${mark&&!bk?`<button class="sm" data-act="rqedit" data-id="${h(i.id)}">Editar</button>`:''}${canGuia()?`<button class="sm" data-act="rqguia" data-id="${h(i.id)}">&#128216; Guía</button>`:''}${isLect(i)?lectHtml(st.rqClase,sel):''}${espHint(st.rqClase,i)}${rqDet(i,mark)}</li>`}).join('')}</ul></details>`}).join('')||empty('Esta tarjeta aún no tiene requisitos.');
  $('#rqAdd').hidden=!mark;
- renderSes(mark);
+ renderSes(mark);renderRqApr();
  const advN=(it.find(i=>/^Avanzada/.test(i.s))||{}).s;const advT=advN?advN.replace(/^Avanzada:?\s*/,''):'';
  const prs=enClase.map(x=>({x,p:progreso(x,st.rqClase)}));
  const bars=(k,kd)=>prs.map(o=>[o.x,o.p[k]?o.p[kd]/o.p[k]:0]).sort((a,b)=>b[1]-a[1]||byName(a[0],b[0])).map(([x,v])=>`<div class="row"><span title="${h(x.nombre)}" class="who2">${av(x,'s')}${h(short(x.nombre))}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`).join('');
@@ -1151,6 +1163,10 @@ document.addEventListener('click',async e=>{
  else if(a==='arcat'){st.arCat=b.dataset.v;render()}
  else if(a==='qtema'){st.qTema=b.dataset.v;render()}
  else if(a==='rqc'){st.rqClase=b.dataset.v;st.rqM='';render()}
+ else if(a==='rqap')await rqAprobar(id,[b.dataset.v]);
+ else if(a==='rqapall')await rqAprobar(id,Object.keys(avOf(id).mk||{}));
+ else if(a==='rqan')await rqAnular(id,b.dataset.v);
+ else if(a==='rqdev')await rqDevolver(id,b.dataset.v);
  else if(a==='unsel'){st.unSel=b.dataset.v;render()}
  else if(a==='esu'){st.esU=b.dataset.v;render()}
  else if(a==='esk'){st.esK=b.dataset.v;render()}
@@ -1259,8 +1275,8 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 document.addEventListener('change',async e=>{
  const c=e.target;
  if(c.id==='sndUp'&&admin){const fl=c.files[0];if(!fl)return;if(fl.size>400000){toast('El audio debe pesar menos de 400 KB (unos segundos).');return}const url=await new Promise(r=>{const rd=new FileReader();rd.onload=()=>r(rd.result);rd.readAsDataURL(fl)});if(await act(()=>db.doc('club/config').update({sonido:url}))){toast('Sonido guardado.');setTimeout(playSnd,500)}return}
- if(c.dataset.rq){const mid=$('#rqM').value;if(!mid)return;const s=hechosRaw(mid);c.checked?s.add(c.dataset.rq):s.delete(c.dataset.rq);
-  if(!await act(()=>db.doc('avance/'+mid+'_'+P).set({mid,per:P,clase:st.rqClase,hechos:[...s],t:Date.now()})))c.checked=!c.checked}
+ if(c.dataset.rq){const mid=$('#rqM').value;if(!mid)return;const rid=c.dataset.rq;if(aprOf(mid,rid)){c.checked=true;toast('Ya lo aprobó la directiva.');return}const s=hechosRaw(mid),mk={...(avOf(mid).mk||{})};if(c.checked){s.add(rid);mk[rid]=hoy()}else{s.delete(rid);delete mk[rid]}
+  if(!await act(()=>db.doc('avance/'+mid+'_'+P).set({mid,per:P,clase:st.rqClase,hechos:[...s],mk,t:Date.now()})))c.checked=!c.checked;else if(c.checked)rqAvisarLuego(mid,rid)}
  else if(c.dataset.as){const A=st.as;if(!A)return;const r=A.regs[c.dataset.as]=A.regs[c.dataset.as]||{};r[c.dataset.k]=c.type==='checkbox'?c.checked:c.value;A.dirty=1;if(c.dataset.k==='amN')return;if(c.type==='checkbox'&&c.checked&&!r.ll&&asSecClub())r.ll='te';render()}
  else if(c.dataset.asmin){const v=Math.min(20,Math.max(0,n0(c.value)));await act(()=>db.doc('miembros/'+c.dataset.asmin).update({asMin:v}))&&toast('Minutos extra guardados.')}
  else if(c.id==='asMulta'){await act(()=>db.doc('club/config').update({multaTarde:Math.max(0,n0(c.value))}))&&toast('Multa actualizada.')}
@@ -1452,6 +1468,35 @@ function renderMsgs(){const box=$('#msRec');if(!box)return;const k=myKey();$('#m
  $('#msEnv').innerHTML=S.enviados.slice().sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,40).map(a=>msgCard(a,false,false)).join('')||empty('Aún no enviaste mensajes.');
  if($('#v-mensajes').classList.contains('on')){const mx=Math.max(s,...S.avisos.map(a=>n0(a.t)));if(mx>s&&mx!==msSeenT){msSeenT=mx;setTimeout(()=>{ls('club-avs-'+k,String(mx));renderAvisos()},2500)}}}
 
+/* ---------- aprobación de requisitos ---------- */
+let rqQ={},rqQT=0;
+function rqAvisarLuego(mid,rid){(rqQ[mid]=rqQ[mid]||new Set()).add(rid);clearTimeout(rqQT);rqQT=setTimeout(rqAvisarYa,8000)}
+function rqAvisarYa(){const q=rqQ;rqQ={};const byG={};Object.entries(q).forEach(([mid,set])=>{const m=mById(mid);if(!m)return;const n=[...set].filter(r=>rqPend(mid,r)).length;if(!n)return;const g=UGEN(pv(m,'unidad'));(byG[g]=byG[g]||[]).push([m,n])});
+ Object.entries(byG).forEach(([g,arr])=>{const n=arr.reduce((t,[,k])=>t+k,0);avisar(aprobKeys(g),'Requisitos por aprobar',`${(myLider()||{}).nombre||'El instructor'} marcó ${n} ${n===1?'requisito':'requisitos'} de ${arr.map(([m])=>short(m.nombre)).join(', ')}. Revísalos y apruébalos.`,'#requisitos')})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(rqQ).length){clearTimeout(rqQT);rqAvisarYa()}});
+const meLN=()=>{const l=myLider();return {por:l?'l:'+l.id:'owner',porN:l?l.nombre:'Director'}};
+async function rqAprobar(mid,rids){const m=mAny(mid);if(!m||!canAprM(m))return;const av=avOf(mid),c=av.clase||pv(m,'clase'),it=tarjeta(c),{por,porN}=meLN();
+ const doc=(S.reqapr||[]).find(x=>x.id===mid+'_'+P)||{},a={...(doc.a||{})};let tot=0;const nom=[];
+ for(const rid of rids){if(a[rid]||!rqPend(mid,rid))continue;const mk=mkOf(mid,rid),pts=rqPts(c,rid,mk),v=rqVent(c,rid);a[rid]={t:Date.now(),por,porN,pts,mk,f:v?v.f:''};tot+=pts;nom.push((it.find(i=>i.id===rid)||{}).t||rid)}
+ if(!nom.length)return;
+ if(await act(async()=>{await db.doc('reqapr/'+mid+'_'+P).set({mid,per:P,clase:c,a});if(tot)await ajustar(mid,tot,nom.length===1?'Requisito aprobado a tiempo: '+rqCut(nom[0],70):'Requisitos de '+c+' aprobados a tiempo')})){
+  toast(nom.length===1?'Requisito aprobado.'+(tot?' +'+tot+' pioneros.':''):nom.length+' requisitos aprobados.'+(tot?' +'+tot+' pioneros.':''));
+  avisar(['m:'+mid],'Requis. Aprobado',`${porN} aprobó ${nom.length===1?'tu requisito «'+rqCut(nom[0],90)+'»':nom.length+' requisitos tuyos'} de ${c}.${tot?' Ganaste '+tot+' pioneros.':''}`,'#requisitos')}}
+async function rqAnular(mid,rid){const m=mAny(mid);if(!m||!canAprM(m))return;const doc=(S.reqapr||[]).find(x=>x.id===mid+'_'+P);if(!doc||!doc.a||!doc.a[rid])return;
+ const k='rqan_'+mid+'_'+rid;if(st.conf!==k){st.conf=k;toast('Toca otra vez «Anular» para quitar la aprobación'+(doc.a[rid].pts?' y descontar '+doc.a[rid].pts+' pioneros':'')+'.');setTimeout(()=>{if(st.conf===k)st.conf=''},5000);return}st.conf='';
+ const a={...doc.a},xr=a[rid];delete a[rid];
+ if(await act(async()=>{await db.doc('reqapr/'+mid+'_'+P).set({mid,per:P,clase:doc.clase||'',a});if(xr.pts)await ajustar(mid,-xr.pts,'Se anuló la aprobación de un requisito')}))toast('Aprobación anulada. Vuelve a quedar por aprobar.')}
+async function rqDevolver(mid,rid){const m=mAny(mid);if(!m||!canAprM(m))return;const av=avOf(mid),c=av.clase||pv(m,'clase'),s=new Set(av.hechos||[]),mk={...(av.mk||{})};s.delete(rid);delete mk[rid];
+ const t=(tarjeta(c).find(i=>i.id===rid)||{}).t||rid,{porN}=meLN();
+ if(await act(()=>db.doc('avance/'+mid+'_'+P).set({mid,per:P,clase:c,hechos:[...s],mk,t:Date.now()}))){toast('Devuelto al instructor.');avisar(instKeys(c),'Requisito devuelto',`${porN} devolvió el requisito «${rqCut(t,90)}» de ${short(m.nombre)}: aún no está completo. Revísalo y vuelve a marcarlo.`,'#requisitos')}}
+function renderRqApr(){const el=$('#rqApr');if(!el)return;if(!(owner||can('director'))){el.innerHTML='';return}
+ const G={};S.avance.forEach(av=>{if(String(av.id)!==av.mid+'_'+P)return;const m=mById(av.mid);if(!m||!canAprM(m))return;const c=av.clase||pv(m,'clase'),it=tarjeta(c);
+  Object.keys(av.mk||{}).forEach(rid=>{if(!rqPend(m.id,rid))return;const mk=av.mk[rid];(G[m.id]=G[m.id]||{m,c,r:[]}).r.push({rid,t:(it.find(i=>i.id===rid)||{}).t||rid,mk,pts:rqPts(c,rid,mk)})})});
+ const gs=Object.values(G).sort((a,b)=>byName(a.m,b.m)),n=gs.reduce((t,g)=>t+g.r.length,0);
+ if(!n){el.innerHTML='';return}
+ const l=myLider(),cg=String((l&&l.cargo)||''),quien=owner||!/asociad/i.test(cg)?'de damas y varones':/directora/i.test(cg)?'de las unidades de damas':'de las unidades de varones';
+ el.innerHTML=`<div class="panel rqapr"><div class="head"><div><h2>Requisitos por aprobar <span class="tag p">${n}</span></h2><p>Los marcó el instructor; tú apruebas los ${quien}. Si se cumplió el domingo que dice el plan de clase, al aprobarlo suma ${RQPTS()} pioneros. Si se completó en la semana extra (o era tarea), se aprueba sin pioneros.</p></div></div>
+ ${gs.map(g=>`<details class="rqapm" open><summary><b>${h(g.m.nombre)}</b> <span class="note">${h(g.c)} · ${h(pv(g.m,'unidad')||'')}</span> <span class="tag p">${g.r.length}</span></summary><ul class="rqapl">${g.r.map(r=>`<li><span>${h(r.t)} <span class="note">marcado el ${h(fD(r.mk,{day:'numeric',month:'short'}))}</span></span><span class="acts"><span class="tag ${r.pts?'ok':'no'}">${r.pts?'+'+r.pts+' pioneros':'Sin pioneros'}</span><button class="sm pri" data-act="rqap" data-id="${h(g.m.id)}" data-v="${h(r.rid)}">Aprobar</button><button class="sm" data-act="rqdev" data-id="${h(g.m.id)}" data-v="${h(r.rid)}">Devolver</button></span></li>`).join('')}</ul>${g.r.length>1?`<div class="acts"><button class="sm pri" data-act="rqapall" data-id="${h(g.m.id)}">Aprobar los ${g.r.length}</button></div>`:''}</details>`).join('')}</div>`}
 /* ---------- plan de trabajo de clase ---------- */
 const TRI=[['t1','I trimestre','enero, febrero y marzo'],['t2','II trimestre','abril, mayo y junio'],['t3','III trimestre','julio, agosto y setiembre'],['t4','IV trimestre','octubre, noviembre y diciembre']];
 const canPlan=c=>admin||can('secretaria')||canMark(c);

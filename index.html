@@ -135,6 +135,9 @@ td.r,th.r{text-align:right}
 .req li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--tint)}
 .req input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--pine2);margin-top:2px}
 .req li.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+li.pend{background:color-mix(in srgb,#e0a100 12%,var(--bg))}
+.rqpl{display:block;font-size:.78rem;margin-top:2px}
+.rqapr .rqapm{border-top:1px solid var(--line,#ddd);padding:8px 0}.rqapr summary{cursor:pointer}.rqapl{list-style:none;padding:0;margin:6px 0}.rqapl li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line,#ddd)}
 .req label{font-weight:600;font-size:15px;display:block;flex:1}
 .ring{width:120px;height:120px;flex:none}
 .q{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
@@ -653,6 +656,7 @@ ol.inst{padding-left:22px;line-height:1.55}ol.inst li{margin:6px 0}#instBtn{back
   <section class="view" id="v-requisitos">
     <div class="head"><div><h2>Clases</h2><p>Requisitos y cuadernillos de cada clase (tarjetas oficiales de la División Sudamericana), el avance de cada conquistador y los graduados. Los instructores marcan el avance.</p></div><button class="ins pri" id="rqAdd">Nuevo requisito</button></div>
     <div class="pills" id="rqClases"></div>
+    <div id="rqApr" style="margin-bottom:24px"></div>
     <div id="rqGrad" style="margin-bottom:24px"></div>
     <div id="rqEsp" style="margin-bottom:24px"></div>
     <div class="panel sesp" style="margin-bottom:24px"><div class="head"><div><h2 id="rqSesT">Lo trabajado</h2><p>Lo que se trabajó cada domingo, la actividad y la tarea para la casa. Se ve siempre el último; los anteriores quedan en el historial.</p></div><button class="pri" id="rqSesNew" hidden>Publicar lo trabajado</button></div><div id="rqSes"></div></div>
@@ -810,6 +814,6 @@ ol.inst{padding-left:22px;line-height:1.55}ol.inst li{margin:6px 0}#instBtn{back
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261215g"></script><script src="backend.js?v=20261215g"></script><script src="preguntas.js?v=20261215g"></script><script src="especialidades.js?v=20261215g"></script><script src="app.js?v=20261215g"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261215h"></script><script src="backend.js?v=20261215h"></script><script src="preguntas.js?v=20261215h"></script><script src="especialidades.js?v=20261215h"></script><script src="app.js?v=20261215h"></script>
 </body>
 </html>
