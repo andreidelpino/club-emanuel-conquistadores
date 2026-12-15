@@ -142,12 +142,17 @@ li.pend{background:color-mix(in srgb,#e0a100 12%,var(--bg))}
 .cmop{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cmop>div{background:var(--tint);border-radius:12px;padding:12px}.cmop h4{margin:0 0 4px}@media(max-width:560px){.cmop{grid-template-columns:1fr}}
 .cmcaps{display:grid;gap:8px;margin:8px 0}.cmcap{display:flex;gap:10px;align-items:flex-start;background:var(--tint);border-radius:12px;padding:10px 12px}.cmcap.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}.cmcap.lock{opacity:.55}.cmcap .acts{margin-top:6px;gap:6px}
 .cmstaff{margin-top:10px}.cmstaff summary{cursor:pointer;font-weight:700;color:var(--pine2)}
+.cmarch{border-top:1px solid var(--line,#ddd);padding-top:12px}
+.cmdb{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);min-height:0;padding:4px 10px;font-size:13px;white-space:nowrap}
+.cmbook.dbl{aspect-ratio:1000/800}.cmsp{position:absolute;inset:0}.cmsp.under{z-index:0}.cmsp:not(.under){z-index:1}.cmsp.top{z-index:2}
+.cmbook.dbl .cmpg.l{inset:0 50% 0 0;border-radius:10px 2px 2px 10px;transform-origin:right center}.cmbook.dbl .cmpg.r{inset:0 0 0 50%;border-radius:2px 10px 10px 2px}.cmbook.dbl .cmpg.r::before{content:"";position:absolute;inset:0 auto 0 0;width:18px;background:linear-gradient(90deg,rgba(0,0,0,.18),transparent);z-index:3;pointer-events:none}.cmpg.cmblank{background:#e9e4d8}
+.cmbook.dbl .cmpg.r.flipout{transform:rotateY(-170deg);opacity:.15}.cmbook.dbl .cmpg.l.flipin{transform:rotateY(170deg);opacity:.15;transition:none}.cmpg{backface-visibility:hidden}
 dialog.cmd{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:0;border:0;background:#101a14;color:#fff;display:none;flex-direction:column;user-select:none;-webkit-user-select:none}dialog.cmd[open]{display:flex}
 .cmtop{display:flex;gap:10px;align-items:center;padding:8px 12px}.cmtop b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmtop .note{color:#cfd8d2}.cmx{background:transparent;color:#fff;border:0;font-size:22px;min-height:0;padding:4px 8px}
 .cmstage{flex:1;display:flex;align-items:center;justify-content:center;perspective:1600px;overflow:hidden;padding:4px}
 .cmbook{position:relative;height:100%;aspect-ratio:500/800;max-width:100%;max-height:100%}
 .cmpg{position:absolute;inset:0;background:#fff;border-radius:4px 10px 10px 4px;overflow:hidden;transform-origin:left center;transition:transform .55s ease,opacity .55s ease;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
-.cmpg img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-touch-callout:none}.cmpg.under{z-index:0}.cmpg:not(.under){z-index:1}
+.cmpg img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-touch-callout:none}
 .cmpg.flipout{transform:rotateY(-105deg);opacity:.2}.cmpg.flipin{transform:rotateY(-105deg);opacity:.2;transition:none}.cmld{color:#555}
 .cmend img{position:absolute;inset:0}.cmend img.cmblur{filter:blur(9px) brightness(.7)}.cmov{position:relative;z-index:2;background:rgba(255,255,255,.93);color:#16261d;border-radius:14px;padding:18px;margin:18px;text-align:center;max-width:320px}.cmov h3{margin:0 0 6px}
 .cmnav{display:flex;justify-content:space-between;gap:10px;padding:8px 12px 12px}.cmnav button{min-width:120px}
@@ -687,7 +692,7 @@ ol.inst{padding-left:22px;line-height:1.55}ol.inst li{margin:6px 0}#instBtn{back
       </div>
       <div class="panel tinted"><h3>Avance de la clase</h3><div id="rqProg" style="margin-top:10px"></div></div>
     </div>
-    <div class="panel mt libp"><div class="head" style="margin-bottom:10px"><div><h2>Libro de clase</h2><p>El libro de la clase elegida: capítulo por capítulo, con su actividad y su examen.</p></div></div><div id="rqComic"></div><div id="rqLib"></div></div>
+    <div class="panel mt libp"><div class="head" style="margin-bottom:10px"><div><h2>Libro de clase</h2><p>El libro de la clase en historieta: se lee por capítulos y se aprueba con examen. Al aprobarlo, el requisito se marca solo.</p></div></div><div id="rqComic"></div><div id="rqLib"></div></div>
   </section>
 
   <section class="view" id="v-clasebiblica">
@@ -833,6 +838,6 @@ ol.inst{padding-left:22px;line-height:1.55}ol.inst li{margin:6px 0}#instBtn{back
 <div id="toast" role="status"></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261215j"></script><script src="backend.js?v=20261215j"></script><script src="preguntas.js?v=20261215j"></script><script src="especialidades.js?v=20261215j"></script><script src="app.js?v=20261215j"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261215k"></script><script src="backend.js?v=20261215k"></script><script src="preguntas.js?v=20261215k"></script><script src="especialidades.js?v=20261215k"></script><script src="app.js?v=20261215k"></script>
 </body>
 </html>

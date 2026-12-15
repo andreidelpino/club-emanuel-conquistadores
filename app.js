@@ -1181,6 +1181,7 @@ document.addEventListener('click',async e=>{
  else if(a==='cmbuy')await cBuy(b.dataset.c,b.dataset.v);
  else if(a==='cmprint')cPrint(b.dataset.c,+b.dataset.v);
  else if(a==='cmreset')await cReset(id,b.dataset.c);
+ else if(a==='libarch')openLibArch(b.dataset.c);
  else if(a==='unsel'){st.unSel=b.dataset.v;render()}
  else if(a==='esu'){st.esU=b.dataset.v;render()}
  else if(a==='esk'){st.esK=b.dataset.v;render()}
@@ -1854,8 +1855,8 @@ function renderComic(){const el=$('#rqComic');if(!el)return;const c=st.rqClase||
   const bt=!op?'':`<button class="sm" data-act="cmleer" data-c="${h(c)}" data-v="${n}">${ld?'Volver a leer':'Leer'}</button>${!ok&&ld&&!rp?`<button class="sm pri" data-act="cmex" data-c="${h(c)}" data-v="${n}">Rendir examen</button>`:''}${rp?`<button class="sm pri" data-act="cmbuy" data-c="${h(c)}" data-v="${n}">Comprar otro intento · ${CPRECIO} pioneros</button>`:''}`;
   return `<div class="cmcap${op?'':' lock'}${ok?' done':''}"><span class="capn">${n}</span><div><b>${h(x[0])}</b><div class="acts">${est}${bt}</div></div></div>`}).join('')}</div>${comicDone(m,c)?'<p class="tag ok">&#127881; ¡Terminaste el libro de la clase!</p>':''}`}
  else if(m&&modo==='fisico'){const s='f',ok=cOk(pr,s,m),it=cxOf(pr,s).length,mx=cMax(m.id,B.k,s),rp=cRepro(pr,m,B.k,s),bs=cBest(pr,s);
-  body=`<p class="note">Modo <b>físico</b>. Lee el libro aquí o imprímelo. Luego completa la ficha de cada capítulo y al final da el examen de ${CNQ} preguntas de todo el libro (nota mínima ${minDe(m)} de 20, ${CINT} intentos).</p>
-  <div class="cmcaps">${B.caps.map((x,i)=>`<div class="cmcap"><span class="capn">${i+1}</span><div><b>${h(x[0])}</b><div class="acts"><button class="sm" data-act="cmleer" data-c="${h(c)}" data-v="${i+1}">Leer</button><button class="sm" data-act="cmprint" data-c="${h(c)}" data-v="${i+1}">Imprimir o guardar PDF</button><span class="note">Ficha del capítulo: pronto</span></div></div></div>`).join('')}</div>
+  const lp=okFiles(cLib(c).pdf);body=`${lp.length?`<div class="acts" style="margin:6px 0">${lp.map(a=>fileA({...a,n:'Descargar el libro'})).join('')}</div>`:''}<p class="note">Modo <b>físico</b>. Lee el libro aquí o imprímelo. Luego completa la ficha de cada capítulo y al final da el examen de ${CNQ} preguntas de todo el libro (nota mínima ${minDe(m)} de 20, ${CINT} intentos).</p>
+  <div class="cmcaps">${B.caps.map((x,i)=>`<div class="cmcap"><span class="capn">${i+1}</span><div><b>${h(x[0])}</b><div class="acts"><button class="sm" data-act="cmleer" data-c="${h(c)}" data-v="${i+1}">Leer</button><button class="sm" data-act="cmprint" data-c="${h(c)}" data-v="${i+1}">Imprimir o guardar PDF</button>${(()=>{const fl=okFiles((cLib(c).fichas||{})[i+1]);return fl.length?fl.map(a=>fileA({...a,n:'Ficha del capítulo '+(i+1)})).join(''):'<span class="note">Ficha del capítulo: aún no se publicó</span>'})()}</div></div></div>`).join('')}</div>
   <div class="capb"><b>Examen final del libro</b><div class="acts">${ok?`<span class="tag ok">Aprobado · ${bs}/20</span>`:rp?`<span class="tag no">Reprobado</span><button class="sm pri" data-act="cmbuy" data-c="${h(c)}" data-v="f">Comprar otro intento · ${CPRECIO} pioneros</button>`:`${it?`<span class="tag p">${it} de ${mx} intentos · mejor ${bs<0?'—':bs}</span>`:''}<button class="sm pri" data-act="cmex" data-c="${h(c)}" data-v="f">Rendir examen final</button>`}</div></div>`}
  else if(sesM()){body=`<p class="note">Este es el libro de la clase ${h(c)}. Solo lo trabajan los conquistadores de esa clase.</p>`}
  else if(!stf){body='<p class="note">Inicia sesión con tu usuario de conquistador para leer la historieta y dar los exámenes.</p>'}
@@ -1865,31 +1866,51 @@ function renderComic(){const el=$('#rqComic');if(!el)return;const c=st.rqClase||
  el.innerHTML=`<div class="cmw"><div class="cmcv">${cov}</div><div><span class="tag p">Libro de la clase ${h(c)}</span><h2 class="libt">${h(B.t)}</h2><p class="note" style="margin:4px 0">${h(B.a)} · historieta en ${nc} capítulos</p>
  ${stf&&!m?`<div class="acts" style="margin:8px 0"><button class="sm pri" data-act="cmleer" data-c="${h(c)}" data-v="1" data-free="1">Leer la historieta</button></div>`:''}${body}${tab}</div></div>`;
  el.querySelectorAll('img[data-cpcov]').forEach(im=>cPage(im.dataset.cpcov,1,1).then(u=>{if(u)im.src=u}))}
-/* lector tipo librito */
+/* libro de clase: el instructor sube el libro (PDF) y las fichas de actividad por capítulo */
+const cLib=c=>libOf(libId('clase',c));
+function renderLibArch(el,c){const B=cK(c),L=cLib(c),ed=canBook('clase',c),pdf=okFiles(L.pdf),fi=L.fichas||{};
+ if(!ed){el.innerHTML=pdf.length||Object.values(fi).some(v=>okFiles(v).length)?'<p class="note">El libro y las fichas de actividad se descargan desde la historieta de arriba, en el modo físico.</p>':'';return}
+ el.innerHTML=`<div class="cmarch"><p class="note" style="margin:0 0 8px">Aquí subes el libro completo y la ficha de actividad de cada capítulo de «${h(B.t)}». Los conquistadores del modo físico los descargan desde la historieta.</p>
+ <div class="cmcap"><span class="capn">&#128214;</span><div><b>Libro completo</b><div class="acts">${pdf.length?pdf.map(fileA).join(''):'<span class="note">Aún no se subió.</span>'}</div></div></div>
+ ${B.caps.map((z,j)=>{const f=okFiles(fi[j+1]);return `<div class="cmcap"><span class="capn">${j+1}</span><div><b>Ficha de actividad · ${h(z[0])}</b><div class="acts">${f.length?f.map(fileA).join(''):'<span class="note">Aún no se subió.</span>'}</div></div></div>`}).join('')}
+ <div class="acts" style="margin-top:10px"><button class="sm pri" data-act="libarch" data-c="${h(c)}">Subir libro y fichas</button><button class="sm" data-act="libedit" data-v="clase" data-c="${h(c)}">Cambiar portada</button></div></div>`}
+function openLibArch(c){const B=cK(c),L=cLib(c),id=libId('clase',c),fi=L.fichas||{},f=$('#edf');if(!canBook('clase',c))return;
+ f.innerHTML=`<h3>Libro y fichas: ${h(B.t)}</h3><p class="note">Clase ${h(c)} · ${h(P)}. Sube el PDF del libro y la ficha de actividad de cada capítulo (PDF o imagen).</p>${filesUI('pdf',L.pdf,'Libro completo (PDF)')}${B.caps.map((z,j)=>filesUI('f'+(j+1),fi[j+1],'Ficha de actividad · capítulo '+(j+1)+': '+z[0])).join('')}
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;sb.textContent='Subiendo…';
+  const pdf=await filesGet(f,'pdf',L.pdf),nf={};for(let j=1;j<=B.caps.length;j++)nf[j]=await filesGet(f,'f'+j,fi[j]);
+  sb.disabled=false;sb.textContent='Guardar';if(await act(()=>db.doc('libros/'+id).set({tipo:'clase',clase:c,per:P,titulo:L.titulo||B.t,autor:L.autor||B.a,pdf,fichas:nf},{merge:true}))){$('#ed').close();toast('Libro y fichas guardados.')}};
+ dlgClean(f);$('#ed').showModal()}
+/* lector tipo librito: una cara o doble cara (se elige arriba) */
 function openComic(c,n,free){const B=cK(c);if(!B)return;const m=cYo(c),stf=cStaff(c),pr=m?cpOf(m.id,B.k):{};const fis=pr.modo==='fisico';free=free||fis||(!m&&stf);
  if(!m&&!stf){toast('Inicia sesión con tu usuario para leer.');return}
  if(m&&!pr.modo){toast('Primero elige si harás el libro en modo virtual o físico.');return}
  if(m&&!free&&!cCapOpen(pr,m,n)){toast('Para leer este capítulo primero aprueba el examen del anterior.');return}
- let d=$('#cmd');if(!d){d=document.createElement('dialog');d.id='cmd';d.className='cmd';d.innerHTML='<div class="cmtop"><b id="cmT"></b><span id="cmN" class="note"></span><button type="button" class="cmx" aria-label="Cerrar">&#10005;</button></div><div class="cmstage"><div class="cmbook" id="cmB"></div></div><div class="cmnav"><button type="button" id="cmP">&#8249; Anterior</button><button type="button" class="pri" id="cmF">Siguiente &#8250;</button></div>';document.body.appendChild(d);
+ let d=$('#cmd');if(!d){d=document.createElement('dialog');d.id='cmd';d.className='cmd';d.innerHTML='<div class="cmtop"><b id="cmT"></b><span id="cmN" class="note"></span><button type="button" class="cmdb" id="cmD"></button><button type="button" class="cmx" aria-label="Cerrar">&#10005;</button></div><div class="cmstage"><div class="cmbook" id="cmB"></div></div><div class="cmnav"><button type="button" id="cmP">&#8249; Anterior</button><button type="button" class="pri" id="cmF">Siguiente &#8250;</button></div>';document.body.appendChild(d);
   d.addEventListener('contextmenu',e=>e.preventDefault());d.querySelector('.cmx').onclick=()=>d.close()}
- let cap=n,np=B.caps[cap-1][1],i=1,busy=false;
- const total=()=>np+1;
- const pageEl=async ix=>{const w=document.createElement('div');w.className='cmpg';if(ix<=np){w.innerHTML='<span class="note cmld">Cargando…</span><img alt="" draggable="false">';const im=w.querySelector('img');cPage(B.k,cap,ix).then(u=>{if(u){im.src=u;w.querySelector('.cmld').remove()}else w.querySelector('.cmld').textContent='No se pudo cargar la página.'});for(const j of [ix+1,ix+2])if(j<=np)cPage(B.k,cap,j);return w}
+ let cap=n,np=B.caps[cap-1][1],i=1,busy=false,dbl=ls('club-cmdbl')?ls('club-cmdbl')==='1':window.innerWidth>=760;
+ const N=()=>np+1,st0=x=>dbl?(x%2?x:x-1):x;
+ const pageEl=async ix=>{const w=document.createElement('div');w.className='cmpg';if(ix<=np){w.innerHTML='<span class="note cmld">Cargando…</span><img alt="" draggable="false">';const im=w.querySelector('img');cPage(B.k,cap,ix).then(u=>{if(u){im.src=u;const l=w.querySelector('.cmld');if(l)l.remove()}else w.querySelector('.cmld').textContent='No se pudo cargar la página.'});for(const j of [ix+1,ix+2,ix+3])if(j<=np)cPage(B.k,cap,j);return w}
   const last=cap>=B.caps.length,nx=last?null:B.caps[cap],okC=m?cOk(cpOf(m.id,B.k),String(cap),m):true;w.classList.add('cmend');
   if(m&&!fis){const s=String(cap),p2=cpOf(m.id,B.k);if(!(p2.leido||{})[s])await act(()=>db.doc('cprog/'+m.id+'_'+B.k+'_'+P).set({mid:m.id,k:B.k,per:P,clase:c,leido:{[s]:Date.now()}},{merge:true}))}
   const blur=nx&&m&&!fis&&!okC;
   w.innerHTML=`${nx?`<img alt="" draggable="false" class="${blur?'cmblur':''}">`:''}<div class="cmov"><h3>Fin del capítulo ${cap}</h3>${m&&!fis?(okC?(nx?`<p>¡Capítulo aprobado! Sigue con el capítulo ${cap+1}: «${h(nx[0])}».</p><button type="button" class="pri" data-cmgo="${cap+1}">Seguir leyendo</button>`:'<p>¡Terminaste toda la historieta!</p>'):`<p>${nx?`Necesitas rendir el examen para seguir leyendo el capítulo ${cap+1}: «${h(nx[0])}».`:'Rinde el examen del último capítulo para terminar el libro.'}</p><button type="button" class="pri" data-act="cmex" data-c="${h(c)}" data-v="${cap}">Rendir el examen</button>`):(nx?`<p>Sigue con el capítulo ${cap+1}: «${h(nx[0])}».</p><button type="button" class="pri" data-cmgo="${cap+1}">Capítulo ${cap+1}</button>`:'<p>Fin de la historieta.</p>')}</div>`;
   if(nx)cPage(B.k,cap+1,1).then(u=>{const im=w.querySelector('img');if(u&&im)im.src=u});return w};
- const hdr=()=>{$('#cmT').textContent=`${B.t} · Cap. ${cap}: ${B.caps[cap-1][0]}`;$('#cmN').textContent=i<=np?`Página ${i} de ${np}`:'Fin del capítulo';$('#cmP').disabled=i<=1;$('#cmF').disabled=i>=total()};
- const go=async(to,dir)=>{if(busy||to<1||to>total())return;busy=true;const bk=$('#cmB'),old=bk.querySelector('.cmpg'),nw=await pageEl(to);i=to;hdr();
+ const spread=async ix=>{const sp=document.createElement('div');sp.className='cmsp';const a=await pageEl(ix);a.classList.add(dbl?'l':'s');sp.appendChild(a);
+  if(dbl){if(ix+1<=N()){const b=await pageEl(ix+1);b.classList.add('r');sp.appendChild(b)}else{const b=document.createElement('div');b.className='cmpg r cmblank';sp.appendChild(b)}}return sp};
+ const hdr=()=>{$('#cmT').textContent=`${B.t} · Cap. ${cap}: ${B.caps[cap-1][0]}`;const j=Math.min(i+(dbl?1:0),np);$('#cmN').textContent=i>np?'Fin del capítulo':dbl&&j>i?`Páginas ${i}-${j} de ${np}`:`Página ${i} de ${np}`;
+  $('#cmP').disabled=i<=1;$('#cmF').disabled=i+(dbl?2:1)>N();const D=$('#cmD');D.innerHTML=dbl?'&#128196; Una cara':'&#128214; Doble cara';D.title=dbl?'Ver una página a la vez':'Ver dos páginas, como un libro abierto';$('#cmB').classList.toggle('dbl',dbl)};
+ const go=async(to,dir)=>{to=st0(to);if(busy||to<1||to>N())return;busy=true;const bk=$('#cmB'),old=bk.querySelector('.cmsp'),nw=await spread(to);i=to;hdr();
   if(!old||!dir){bk.innerHTML='';bk.appendChild(nw);busy=false;return}
-  if(dir>0){nw.classList.add('under');bk.insertBefore(nw,old);old.classList.add('flipout');setTimeout(()=>{old.remove();nw.classList.remove('under');busy=false},560)}
-  else{nw.classList.add('flipin');bk.appendChild(nw);requestAnimationFrame(()=>requestAnimationFrame(()=>nw.classList.remove('flipin')));setTimeout(()=>{old.remove();busy=false},560)}};
+  if(dir>0){nw.classList.add('under');bk.insertBefore(nw,old);const t=old.querySelector(dbl?'.cmpg.r':'.cmpg.s');if(t)t.classList.add('flipout');setTimeout(()=>{old.remove();nw.classList.remove('under');busy=false},560)}
+  else{const t=nw.querySelector(dbl?'.cmpg.l':'.cmpg.s');if(t)t.classList.add('flipin');nw.classList.add('top');bk.appendChild(nw);requestAnimationFrame(()=>requestAnimationFrame(()=>t&&t.classList.remove('flipin')));setTimeout(()=>{old.remove();nw.classList.remove('top');busy=false},560)}};
  const loadCap=k2=>{cap=k2;np=B.caps[cap-1][1];i=1;go(1,0)};
- $('#cmP').onclick=()=>go(i-1,-1);$('#cmF').onclick=()=>go(i+1,1);
- const bk=$('#cmB');let x0=null;bk.onpointerdown=e=>{x0=e.clientX};bk.onpointerup=e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)dx<0?go(i+1,1):go(i-1,-1)};
+ $('#cmP').onclick=()=>go(i-(dbl?2:1),-1);$('#cmF').onclick=()=>go(i+(dbl?2:1),1);
+ $('#cmD').onclick=()=>{dbl=!dbl;ls('club-cmdbl',dbl?'1':'0');const t=st0(i);i=0;go(t,0)};
+ const bk=$('#cmB');let x0=null;bk.onpointerdown=e=>{x0=e.clientX};bk.onpointerup=e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)dx<0?$('#cmF').click():$('#cmP').click()};
  bk.onclick=e=>{const g=e.target.closest('[data-cmgo]');if(!g)return;const k2=+g.dataset.cmgo;const p3=m?cpOf(m.id,B.k):{};if(m&&!free&&!cCapOpen(p3,m,k2)){toast('Primero aprueba el examen.');return}loadCap(k2)};
- d.onkeydown=e=>{if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft')go(i-1,-1)};
+ d.onkeydown=e=>{if(e.key==='ArrowRight')$('#cmF').click();else if(e.key==='ArrowLeft')$('#cmP').click()};
  d.addEventListener('close',()=>{render()},{once:true});
  if(!d.open)d.showModal();loadCap(n)}
 async function cPrint(c,n){const B=cK(c);if(!B)return;const m=cYo(c);if(!cStaff(c)&&!(m&&cpOf(m.id,B.k).modo==='fisico'))return;toast('Preparando las páginas…');const np=B.caps[n-1][1],ims=[];for(let j=1;j<=np;j++)ims.push(await cPage(B.k,n,j));
@@ -1962,7 +1983,7 @@ const actOk=(cap,pr)=>!actHas(cap)||!!(pr.act&&pr.act.modo);
 const capDone=(cap,m)=>{const pr=progOf(m.id,cap.id);return exOk(cap,pr,m)&&(actOk(cap,pr)||!!libEst(m.id,cap.lib).eval)};
 function exState(cap,pr,m){const e=pr.ex||{},fi=pr.fis||{};const ok=exOk(cap,pr,m);
  return `${e.intentos?`<p>Tu mejor nota: <b class="${e.ok?'plus':'minus'}">${h(e.mejor??e.nota)}</b> de 20 (${e.intentos} ${e.intentos===1?'intento':'intentos'})</p>`:''}${fi.nota!=null&&fi.nota!==''?`<p>Examen en físico: <b>${h(fi.nota)}</b></p>`:''}${ok?'<span class="tag ok" style="justify-self:start">Examen aprobado</span>':`<button class="pri" data-act="capex" data-id="${h(cap.id)}" style="justify-self:start">${e.intentos?'Volver a dar el examen':'Comenzar examen del capítulo '+h(cap.n)}</button>`}`}
-function renderBook(el,tipo,c){if(!el)return;const id=libId(tipo,c),L=libOf(id),caps=capsOf(id),ed=canBook(tipo,c),t=hoy();
+function renderBook(el,tipo,c){if(!el)return;if(tipo==='clase'&&cK(c)){renderLibArch(el,c);return}const id=libId(tipo,c),L=libOf(id),caps=capsOf(id),ed=canBook(tipo,c),t=hoy();
  const m=actor(),lid=!!myLider()||admin,vis=caps.filter(x=>ed||!x.fecha||x.fecha<=t),nom=tipo==='anio'?'Libro del año '+P:'Libro de la clase '+c;let prev=true,nd=0;const evm=m?libEst(m.id,id):{};
  const cards=vis.map(cap=>{const pr=m?progOf(m.id,cap.id):{};const fut=cap.fecha&&cap.fecha>t;const open=ed||(lid&&!m)||(!!m&&(prev||!!evm.eval));const done=m?capDone(cap,m):false;if(m){if(done)nd++;prev=prev&&done}
   const media=okFiles(cap.media),imgs=media.filter(a=>a.url.startsWith('data:image/')),fls=media.filter(a=>!a.url.startsWith('data:image/'));
