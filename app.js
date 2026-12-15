@@ -16,7 +16,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -44,6 +44,7 @@ const sal=m=>base(m)+(BON[m.id]||0);
 /* pioneros earned by attendance, Bible class, activities and daily questions */
 function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto=n0(monto);if(mid&&monto){const d=pd(fecha);out.push({mid,monto,motivo,fecha,src,t:d?d.getTime()+43200000:0})}};
  asExtras(per,add);
+ (S.copo||[]).filter(o=>perOf(o)===per).forEach(o=>add(o.mid,-Math.abs(n0(o.monto)),'Intento extra de examen'+(o.txt?': '+o.txt:''),o.fecha,'co'));
  (S.reqopo||[]).filter(o=>perOf(o)===per).forEach(o=>add(o.mid,-Math.abs(n0(o.monto)),'Oportunidad para un requisito vencido'+(o.txt?': '+o.txt:''),o.fecha,'ro'));
  S.clasebiblica.filter(c=>perOf(c)===per).forEach(c=>Object.entries(c.regs||{}).forEach(([mid,r])=>add(mid,(r&&r.a?n0(c.pa):0)+n0(r&&r.x),'Clase bíblica'+(c.tema?': '+c.tema:''),c.fecha,'cb')));
  S.participa.filter(p=>perOf(p)===per).forEach(p=>Object.entries(p.part||{}).forEach(([mid,v])=>add(mid,v,'Actividad: '+(p.titulo||''),p.fecha,'ev')));
@@ -420,7 +421,7 @@ const BKREQ=i=>/^Leer (el|un) libro del (curso|club) de lectura/i.test(i.t||'')?
 const isLect=i=>/^Lectura b[ií]blica/i.test(i.t||'');
 let bkSrc=null,bkMemo=[];const bkItems=()=>{if(bkSrc!==S.tarjetas){bkSrc=S.tarjetas;bkMemo=[];CLASES.forEach(c=>tarjeta(c).forEach(i=>{const t=BKREQ(i);if(t)bkMemo.push([i.id,t,c])}))}return bkMemo};
 const libEst=(mid,lid)=>S.libest.find(x=>x.id===mid+'_'+lid)||{};
-function libDone(m,tipo,c){const id=libId(tipo,c),e=libEst(m.id,id);if(e.fin)return true;const caps=capsOf(id);return caps.length>0&&caps.every(cap=>capDone(cap,m))}
+function libDone(m,tipo,c){const id=libId(tipo,c),e=libEst(m.id,id);if(e.fin)return true;if(tipo==='clase'&&typeof comicDone==='function'&&comicDone(m,c))return true;const caps=capsOf(id);return caps.length>0&&caps.every(cap=>capDone(cap,m))}
 /* aprobación de requisitos: el instructor marca (avance.mk[rid]=fecha) y la directiva aprueba (reqapr/{mid}_{per}.a[rid]) */
 const RQPTS=()=>{const v=S.config&&S.config.rqPts;return v===undefined||v===null||v===''?20:n0(v)};
 const rqCut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t};
@@ -1174,6 +1175,12 @@ document.addEventListener('click',async e=>{
  else if(a==='rqan')await rqAnular(id,b.dataset.v);
  else if(a==='rqdev')await rqDevolver(id,b.dataset.v);
  else if(a==='rqopo')await rqComprar(id,b.dataset.v);
+ else if(a==='cmmodo')await cModo(b.dataset.c,b.dataset.v);
+ else if(a==='cmleer')openComic(b.dataset.c,+b.dataset.v,!!b.dataset.free);
+ else if(a==='cmex')openCExam(b.dataset.c,b.dataset.v);
+ else if(a==='cmbuy')await cBuy(b.dataset.c,b.dataset.v);
+ else if(a==='cmprint')cPrint(b.dataset.c,+b.dataset.v);
+ else if(a==='cmreset')await cReset(id,b.dataset.c);
  else if(a==='unsel'){st.unSel=b.dataset.v;render()}
  else if(a==='esu'){st.esU=b.dataset.v;render()}
  else if(a==='esk'){st.esK=b.dataset.v;render()}
@@ -1814,6 +1821,134 @@ function renderRkEv(){const el=$('#rkEv');if(!el)return;const acc={};S.espeval.f
  const tp=Object.entries(acc).map(([k,[s,n,p]])=>[mById(k),r1(s/n),n,p]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]||b[3]-a[3]).slice(0,10);
  el.innerHTML=tp.map(([m,p,n],i)=>`<div class="row"><span class="who2" title="${h(m.nombre)}"><b class="pos">${i+1}°</b>${av(m,'s')}${h(short(m.nombre))}</span><div class="track"><i style="width:${p/20*100}%"></i></div><span class="num" title="${n} ${n===1?'especialidad':'especialidades'}">${p}</span></div>`).join('')||empty('Aún no hay especialidades evaluadas en '+P+'.')}
 
+/* ---------- historieta del libro de clase (lectura virtual o física, examen por capítulo) ---------- */
+const COMIC={"Amigo":{"k":"gracia","t":"Por la gracia de Dios","a":"D. A. Delafield","caps":[["Por la gracia de Dios",22],["Seré puro",22],["Seré bondadoso",22],["Seré leal",22],["Guardar la Ley del Conquistador y servir a Dios y a la humanidad",22]]},"Compañero":{"k":"camino","t":"El camino a Cristo","a":"Elena G. de White","caps":[["El amor de Dios por el hombre",14],["La necesidad del pecador",14],["El arrepentimiento",14],["La confesión",14],["La consagración",14],["Fe y aceptación",14],["La prueba del discipulado",14],["Creciendo en Cristo",14],["La obra y la vida",14],["Un conocimiento de Dios",14],["El privilegio de la oración",14],["Qué hacer con la duda",14],["Cómo regocijarse en el Señor",14]]},"Explorador":{"k":"mattie","t":"¿De qué lado estás?","a":"Alan Gibbons","caps":[["El clima del acoso en la escuela y la huida de Mattie",22],["El viaje en el tiempo: las raíces históricas de la opresión",22],["Al borde de la rebelión: la imposibilidad de ser neutral",22],["El regreso a Liverpool y el valor de plantar cara",22],["Compromiso cotidiano, igualdad y defensa de la dignidad",22]]},"Pionero":{"k":"cambios","t":"Algo está sucediendo","a":"Rayda Morales","caps":[["Cambios que comienzan a notarse",22],["Cuerpo, identidad y autoestima",22],["Emociones, impulsos y límites sanos",22],["Relaciones, amistad y respeto mutuo",22],["Tomar decisiones sabias y pedir ayuda",22]]},"Excursionista":{"k":"clic","t":"1 clic: claves para internautas","a":"Pablo Ale","caps":[["El mundo digital y el clic cotidiano",12],["Conexión, cercanía y amistad en redes",12],["Privacidad, tiempo y equilibrio emocional",12],["Respeto, empatía y prevención del daño en línea",12],["Claves para navegar con sabiduría y propósito",12]]},"Guía":{"k":"misioneros","t":"Misioneros en Sudamérica","a":"Daniel Oscar Plenc","caps":[["Los primeros pasos y Jorge H. Riffel",22],["Reinhardt Hetze y el testimonio firme en medio de pruebas",22],["Educación, publicaciones y expansión misionera",22],["Dedicación, sacrificio y legado de los pioneros",22]]}};
+const CSALT='ce-lib-2026',CINT=2,CPRECIO=100,CNQ=20,CSEG=30;
+const cK=c=>COMIC[c]||null;
+const cpOf=(mid,k)=>(S.cprog||[]).find(x=>x.id===mid+'_'+k+'_'+P)||{};
+const copoN=(mid,k,cap)=>(S.copo||[]).filter(o=>o.mid===mid&&o.k===k&&String(o.cap)===String(cap)&&String(o.per)===String(P)).length;
+const cxOf=(pr,cap)=>(((pr.ex||{})[cap])||[]);
+const cMax=(mid,k,cap)=>CINT+copoN(mid,k,cap);
+const cOk=(pr,cap,m)=>cxOf(pr,cap).some(a=>a.nota!=null&&n0(a.nota)>=minDe(m));
+const cBest=(pr,cap)=>cxOf(pr,cap).reduce((b,a)=>a.nota!=null&&n0(a.nota)>b?n0(a.nota):b,-1);
+const cRepro=(pr,m,k,cap)=>!cOk(pr,cap,m)&&cxOf(pr,cap).length>=cMax(m.id,k,cap);
+function comicDone(m,c){const B=cK(c);if(!B||!m)return false;const pr=cpOf(m.id,B.k);if(pr.modo==='fisico')return cOk(pr,'f',m);if(pr.modo==='virtual')return B.caps.every((x,i)=>cOk(pr,String(i+1),m));return false}
+/* el conquistador puede leer el capítulo n (modo virtual): el 1, o si aprobó el examen del anterior */
+const cCapOpen=(pr,m,n)=>n===1||cOk(pr,String(n-1),m);
+const cStaff=c=>owner||canGuia()||canMark(c)||asDirOK();
+const cYo=c=>{const m=sesM();return m&&pv(m,'clase')===c?m:null};
+/* lectura de páginas (solo con sesión) */
+const cpImg={};
+function dget(p){const r=db.doc(p);if(r.get)return r.get();return new Promise(res=>{let u=null;u=r.onSnapshot(s=>{setTimeout(()=>u&&u(),0);res(s)})})}
+function cPage(k,cap,i){const key=k+'_'+cap+'_'+i;if(!cpImg[key])cpImg[key]=dget('cpag/'+key).then(x=>{const d=x&&x.exists?(typeof x.data==='function'?x.data():x.data):null;const im=d&&d.img;return im&&/^data:image\/jpeg;base64,/.test(im)?im:''}).catch(()=>'');return cpImg[key]}
+async function cHash(id,l){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(CSALT+'|'+id+'|'+l));return [...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function renderComic(){const el=$('#rqComic');if(!el)return;const c=st.rqClase||CLASES[0],B=cK(c);if(!B){el.innerHTML='';return}
+ const L=libOf(libId('clase',c)),m=cYo(c),stf=cStaff(c),pr=m?cpOf(m.id,B.k):{},modo=pr.modo||'',nc=B.caps.length;
+ const cov=okUrl(L.img)?`<img src="${h(L.img)}" alt="Portada de ${h(B.t)}">`:`<img data-cpcov="${h(B.k)}" alt="Portada de ${h(B.t)}">`;
+ let body='';
+ if(m&&!modo){body=`<div class="cmodo"><p><b>${h(short(m.nombre))}, elige cómo harás este libro.</b> <span class="minus">Una vez elegido, ya no se puede cambiar.</span></p>
+  <div class="cmop"><div><h4>&#128241; Virtual</h4><p class="note">Lees la historieta aquí, capítulo por capítulo, como un librito. Al terminar cada capítulo das un examen de ${CNQ} preguntas (${CSEG} segundos cada una). Si lo apruebas, se abre el siguiente capítulo.</p><button class="pri" data-act="cmmodo" data-v="virtual" data-c="${h(c)}">Elegir virtual</button></div>
+  <div><h4>&#128214; Físico</h4><p class="note">Lees el libro aquí, o lo descargas e imprimes. Completas la ficha de cada capítulo y al final das un examen de ${CNQ} preguntas de todo el libro.</p><button data-act="cmmodo" data-v="fisico" data-c="${h(c)}">Elegir físico</button></div></div></div>`}
+ else if(m&&modo==='virtual'){let prev=true;body=`<p class="note">Modo <b>virtual</b>. Nota mínima: ${minDe(m)} de 20. Tienes ${CINT} intentos por examen; si no apruebas, puedes comprar otro intento por ${CPRECIO} pioneros.</p><div class="cmcaps">${B.caps.map((x,i)=>{const n=i+1,s=String(n),ok=cOk(pr,s,m),op=prev,ld=!!(pr.leido||{})[s],it=cxOf(pr,s).length,mx=cMax(m.id,B.k,s),rp=cRepro(pr,m,B.k,s),bs=cBest(pr,s);prev=prev&&ok;
+  const est=ok?`<span class="tag ok">Aprobado · ${bs}/20</span>`:!op?'<span class="tag">Bloqueado</span>':rp?'<span class="tag no">Reprobado</span>':it?`<span class="tag p">${it} de ${mx} intentos · mejor ${bs<0?'—':bs}</span>`:ld?'<span class="tag p">Examen pendiente</span>':'<span class="tag p">Por leer</span>';
+  const bt=!op?'':`<button class="sm" data-act="cmleer" data-c="${h(c)}" data-v="${n}">${ld?'Volver a leer':'Leer'}</button>${!ok&&ld&&!rp?`<button class="sm pri" data-act="cmex" data-c="${h(c)}" data-v="${n}">Rendir examen</button>`:''}${rp?`<button class="sm pri" data-act="cmbuy" data-c="${h(c)}" data-v="${n}">Comprar otro intento · ${CPRECIO} pioneros</button>`:''}`;
+  return `<div class="cmcap${op?'':' lock'}${ok?' done':''}"><span class="capn">${n}</span><div><b>${h(x[0])}</b><div class="acts">${est}${bt}</div></div></div>`}).join('')}</div>${comicDone(m,c)?'<p class="tag ok">&#127881; ¡Terminaste el libro de la clase!</p>':''}`}
+ else if(m&&modo==='fisico'){const s='f',ok=cOk(pr,s,m),it=cxOf(pr,s).length,mx=cMax(m.id,B.k,s),rp=cRepro(pr,m,B.k,s),bs=cBest(pr,s);
+  body=`<p class="note">Modo <b>físico</b>. Lee el libro aquí o imprímelo. Luego completa la ficha de cada capítulo y al final da el examen de ${CNQ} preguntas de todo el libro (nota mínima ${minDe(m)} de 20, ${CINT} intentos).</p>
+  <div class="cmcaps">${B.caps.map((x,i)=>`<div class="cmcap"><span class="capn">${i+1}</span><div><b>${h(x[0])}</b><div class="acts"><button class="sm" data-act="cmleer" data-c="${h(c)}" data-v="${i+1}">Leer</button><button class="sm" data-act="cmprint" data-c="${h(c)}" data-v="${i+1}">Imprimir o guardar PDF</button><span class="note">Ficha del capítulo: pronto</span></div></div></div>`).join('')}</div>
+  <div class="capb"><b>Examen final del libro</b><div class="acts">${ok?`<span class="tag ok">Aprobado · ${bs}/20</span>`:rp?`<span class="tag no">Reprobado</span><button class="sm pri" data-act="cmbuy" data-c="${h(c)}" data-v="f">Comprar otro intento · ${CPRECIO} pioneros</button>`:`${it?`<span class="tag p">${it} de ${mx} intentos · mejor ${bs<0?'—':bs}</span>`:''}<button class="sm pri" data-act="cmex" data-c="${h(c)}" data-v="f">Rendir examen final</button>`}</div></div>`}
+ else if(sesM()){body=`<p class="note">Este es el libro de la clase ${h(c)}. Solo lo trabajan los conquistadores de esa clase.</p>`}
+ else if(!stf){body='<p class="note">Inicia sesión con tu usuario de conquistador para leer la historieta y dar los exámenes.</p>'}
+ let tab='';if(stf){const ms=S.miembros.filter(x=>pv(x,'clase')===c).sort(byName);
+  tab=`<details class="cmstaff"><summary>Avance de la clase ${h(c)} (${ms.length})</summary><div class="scroll"><table class="avt"><thead><tr><th>Conquistador</th><th>Modo</th><th>Avance</th><th>Estado</th></tr></thead><tbody>${ms.map(x=>{const p=cpOf(x.id,B.k),md=p.modo||'';const okN=md==='virtual'?B.caps.filter((_,i)=>cOk(p,String(i+1),x)).length:0;const rps=md==='virtual'?B.caps.map((_,i)=>String(i+1)).filter(s=>cRepro(p,x,B.k,s)).map(s=>'cap. '+s):md==='fisico'&&cRepro(p,x,B.k,'f')?['examen final']:[];
+   return `<tr><td>${h(short(x.nombre))}</td><td>${md==='virtual'?'Virtual':md==='fisico'?'Físico':'—'}${owner&&md?` <button class="sm" data-act="cmreset" data-id="${h(x.id)}" data-c="${h(c)}" title="Solo el dueño de la app">Cambiar</button>`:''}</td><td>${md==='virtual'?okN+' de '+nc+' capítulos':md==='fisico'?(cOk(p,'f',x)?'Examen final aprobado ('+cBest(p,'f')+')':cxOf(p,'f').length+' intentos'):'—'}</td><td>${comicDone(x,c)?'<span class="tag ok">Terminado</span>':rps.length?'<span class="tag no">Reprobado: '+h(rps.join(', '))+'</span>':md?'<span class="tag p">En curso</span>':'<span class="note">No eligió</span>'}</td></tr>`}).join('')||'<tr><td colspan="4" class="note">No hay conquistadores en esta clase.</td></tr>'}</tbody></table></div></details>`}
+ el.innerHTML=`<div class="cmw"><div class="cmcv">${cov}</div><div><span class="tag p">Libro de la clase ${h(c)}</span><h2 class="libt">${h(B.t)}</h2><p class="note" style="margin:4px 0">${h(B.a)} · historieta en ${nc} capítulos</p>
+ ${stf&&!m?`<div class="acts" style="margin:8px 0"><button class="sm pri" data-act="cmleer" data-c="${h(c)}" data-v="1" data-free="1">Leer la historieta</button></div>`:''}${body}${tab}</div></div>`;
+ el.querySelectorAll('img[data-cpcov]').forEach(im=>cPage(im.dataset.cpcov,1,1).then(u=>{if(u)im.src=u}))}
+/* lector tipo librito */
+function openComic(c,n,free){const B=cK(c);if(!B)return;const m=cYo(c),stf=cStaff(c),pr=m?cpOf(m.id,B.k):{};const fis=pr.modo==='fisico';free=free||fis||(!m&&stf);
+ if(!m&&!stf){toast('Inicia sesión con tu usuario para leer.');return}
+ if(m&&!pr.modo){toast('Primero elige si harás el libro en modo virtual o físico.');return}
+ if(m&&!free&&!cCapOpen(pr,m,n)){toast('Para leer este capítulo primero aprueba el examen del anterior.');return}
+ let d=$('#cmd');if(!d){d=document.createElement('dialog');d.id='cmd';d.className='cmd';d.innerHTML='<div class="cmtop"><b id="cmT"></b><span id="cmN" class="note"></span><button type="button" class="cmx" aria-label="Cerrar">&#10005;</button></div><div class="cmstage"><div class="cmbook" id="cmB"></div></div><div class="cmnav"><button type="button" id="cmP">&#8249; Anterior</button><button type="button" class="pri" id="cmF">Siguiente &#8250;</button></div>';document.body.appendChild(d);
+  d.addEventListener('contextmenu',e=>e.preventDefault());d.querySelector('.cmx').onclick=()=>d.close()}
+ let cap=n,np=B.caps[cap-1][1],i=1,busy=false;
+ const total=()=>np+1;
+ const pageEl=async ix=>{const w=document.createElement('div');w.className='cmpg';if(ix<=np){w.innerHTML='<span class="note cmld">Cargando…</span><img alt="" draggable="false">';const im=w.querySelector('img');cPage(B.k,cap,ix).then(u=>{if(u){im.src=u;w.querySelector('.cmld').remove()}else w.querySelector('.cmld').textContent='No se pudo cargar la página.'});for(const j of [ix+1,ix+2])if(j<=np)cPage(B.k,cap,j);return w}
+  const last=cap>=B.caps.length,nx=last?null:B.caps[cap],okC=m?cOk(cpOf(m.id,B.k),String(cap),m):true;w.classList.add('cmend');
+  if(m&&!fis){const s=String(cap),p2=cpOf(m.id,B.k);if(!(p2.leido||{})[s])await act(()=>db.doc('cprog/'+m.id+'_'+B.k+'_'+P).set({mid:m.id,k:B.k,per:P,clase:c,leido:{[s]:Date.now()}},{merge:true}))}
+  const blur=nx&&m&&!fis&&!okC;
+  w.innerHTML=`${nx?`<img alt="" draggable="false" class="${blur?'cmblur':''}">`:''}<div class="cmov"><h3>Fin del capítulo ${cap}</h3>${m&&!fis?(okC?(nx?`<p>¡Capítulo aprobado! Sigue con el capítulo ${cap+1}: «${h(nx[0])}».</p><button type="button" class="pri" data-cmgo="${cap+1}">Seguir leyendo</button>`:'<p>¡Terminaste toda la historieta!</p>'):`<p>${nx?`Necesitas rendir el examen para seguir leyendo el capítulo ${cap+1}: «${h(nx[0])}».`:'Rinde el examen del último capítulo para terminar el libro.'}</p><button type="button" class="pri" data-act="cmex" data-c="${h(c)}" data-v="${cap}">Rendir el examen</button>`):(nx?`<p>Sigue con el capítulo ${cap+1}: «${h(nx[0])}».</p><button type="button" class="pri" data-cmgo="${cap+1}">Capítulo ${cap+1}</button>`:'<p>Fin de la historieta.</p>')}</div>`;
+  if(nx)cPage(B.k,cap+1,1).then(u=>{const im=w.querySelector('img');if(u&&im)im.src=u});return w};
+ const hdr=()=>{$('#cmT').textContent=`${B.t} · Cap. ${cap}: ${B.caps[cap-1][0]}`;$('#cmN').textContent=i<=np?`Página ${i} de ${np}`:'Fin del capítulo';$('#cmP').disabled=i<=1;$('#cmF').disabled=i>=total()};
+ const go=async(to,dir)=>{if(busy||to<1||to>total())return;busy=true;const bk=$('#cmB'),old=bk.querySelector('.cmpg'),nw=await pageEl(to);i=to;hdr();
+  if(!old||!dir){bk.innerHTML='';bk.appendChild(nw);busy=false;return}
+  if(dir>0){nw.classList.add('under');bk.insertBefore(nw,old);old.classList.add('flipout');setTimeout(()=>{old.remove();nw.classList.remove('under');busy=false},560)}
+  else{nw.classList.add('flipin');bk.appendChild(nw);requestAnimationFrame(()=>requestAnimationFrame(()=>nw.classList.remove('flipin')));setTimeout(()=>{old.remove();busy=false},560)}};
+ const loadCap=k2=>{cap=k2;np=B.caps[cap-1][1];i=1;go(1,0)};
+ $('#cmP').onclick=()=>go(i-1,-1);$('#cmF').onclick=()=>go(i+1,1);
+ const bk=$('#cmB');let x0=null;bk.onpointerdown=e=>{x0=e.clientX};bk.onpointerup=e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)dx<0?go(i+1,1):go(i-1,-1)};
+ bk.onclick=e=>{const g=e.target.closest('[data-cmgo]');if(!g)return;const k2=+g.dataset.cmgo;const p3=m?cpOf(m.id,B.k):{};if(m&&!free&&!cCapOpen(p3,m,k2)){toast('Primero aprueba el examen.');return}loadCap(k2)};
+ d.onkeydown=e=>{if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft')go(i-1,-1)};
+ d.addEventListener('close',()=>{render()},{once:true});
+ if(!d.open)d.showModal();loadCap(n)}
+async function cPrint(c,n){const B=cK(c);if(!B)return;const m=cYo(c);if(!cStaff(c)&&!(m&&cpOf(m.id,B.k).modo==='fisico'))return;toast('Preparando las páginas…');const np=B.caps[n-1][1],ims=[];for(let j=1;j<=np;j++)ims.push(await cPage(B.k,n,j));
+ const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir.');return}
+ w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${h(B.t)} - Capítulo ${n}</title><style>@page{size:auto;margin:8mm}body{margin:0;text-align:center}img{max-width:100%;max-height:96vh;page-break-after:always;display:block;margin:0 auto 8px}</style></head><body>${ims.filter(Boolean).map(u=>`<img src="${u}">`).join('')}<script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
+async function cModo(c,modo){const B=cK(c),m=cYo(c);if(!B||!m)return;const pr=cpOf(m.id,B.k);if(pr.modo){toast('Ya elegiste el modo. Solo el administrador puede cambiarlo.');return}
+ const k='cm_'+modo;if(st.conf!==k){st.conf=k;toast(`Toca otra vez para elegir el modo ${modo==='virtual'?'virtual':'físico'}. Después ya no se puede cambiar.`);setTimeout(()=>{if(st.conf===k)st.conf=''},6000);return}st.conf='';
+ if(await act(()=>db.doc('cprog/'+m.id+'_'+B.k+'_'+P).set({mid:m.id,k:B.k,per:P,clase:c,modo,modoT:Date.now()},{merge:true})))toast(modo==='virtual'?'Modo virtual elegido. ¡Empieza a leer el capítulo 1!':'Modo físico elegido. Ya puedes leer o imprimir el libro.')}
+async function cReset(mid,c){const B=cK(c);if(!owner||!B)return;const k='cmr_'+mid;if(st.conf!==k){st.conf=k;toast('Toca otra vez para borrar el modo elegido (podrá elegir de nuevo).');setTimeout(()=>{if(st.conf===k)st.conf=''},6000);return}st.conf='';
+ if(await act(()=>db.doc('cprog/'+mid+'_'+B.k+'_'+P).set({modo:''},{merge:true})))toast('Listo: ya puede elegir el modo otra vez.')}
+async function cBuy(c,cap){const B=cK(c),m=cYo(c);if(!B||!m){toast('Solo el mismo conquistador puede comprar el intento, desde su usuario.');return}const pr=cpOf(m.id,B.k);if(!cRepro(pr,m,B.k,cap))return;
+ if(sal(m)<CPRECIO){toast(`No alcanzan tus pioneros: el intento cuesta ${CPRECIO} y tienes ${Math.round(sal(m))}.`);return}
+ const k='cmb_'+cap;if(st.conf!==k){st.conf=k;toast(`Toca otra vez para comprar un intento más: se descuentan ${CPRECIO} pioneros.`);setTimeout(()=>{if(st.conf===k)st.conf=''},6000);return}st.conf='';
+ const lb=cap==='f'?'examen final':'capítulo '+cap;
+ if(await act(()=>db.collection('copo').add({mid:m.id,k:B.k,cap:String(cap),per:P,monto:CPRECIO,txt:B.t+', '+lb,fecha:hoy(),t:Date.now()}))){toast(`Intento comprado: −${CPRECIO} pioneros. Ya puedes rendir el examen.`);avisar(instKeys(c),'Intento extra comprado',`${short(m.nombre)} compró otro intento (${CPRECIO} pioneros) para el ${lb} de «${B.t}».`,'#requisitos')}}
+/* examen: 20 preguntas al azar, 30 s cada una, sin texto seleccionable */
+function cCanvas(t,w,fs,bold,col){const r=window.devicePixelRatio||1,cv=document.createElement('canvas'),x=cv.getContext('2d'),f=`${bold?'700 ':''}${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;x.font=f;const words=String(t).split(/\s+/),ls=[];let cur='';words.forEach(wd=>{const tr=cur?cur+' '+wd:wd;if(x.measureText(tr).width>w-4&&cur){ls.push(cur);cur=wd}else cur=tr});if(cur)ls.push(cur);const lh=Math.round(fs*1.32),hh=ls.length*lh+6;
+ cv.width=w*r;cv.height=hh*r;cv.style.width=w+'px';cv.style.height=hh+'px';x.scale(r,r);x.font=f;x.fillStyle=col||'#16261d';x.textBaseline='top';ls.forEach((l,j)=>x.fillText(l,2,3+j*lh));cv.setAttribute('aria-hidden','true');return cv}
+async function openCExam(c,cap){const B=cK(c),m=cYo(c);if(!B)return;if(!m){toast('El examen lo da el conquistador desde su propio usuario.');return}cap=String(cap);const pr=cpOf(m.id,B.k);
+ if(!pr.modo){toast('Primero elige el modo.');return}
+ if(cap==='f'?pr.modo!=='fisico':pr.modo!=='virtual')return;
+ if(cap!=='f'&&!(pr.leido||{})[cap]){toast('Primero lee el capítulo completo, hasta la última página.');return}
+ if(cOk(pr,cap,m)){toast('Ya aprobaste este examen.');return}
+ const used=cxOf(pr,cap).length,mx=cMax(m.id,B.k,cap);if(used>=mx){toast(`Ya usaste tus ${mx} intentos. Puedes comprar otro por ${CPRECIO} pioneros.`);return}
+ const cd=$('#cmd');if(cd&&cd.open)cd.close();
+ const d=$('#exd'),b=$('#exb');b.innerHTML='<p class="note">Preparando el examen…</p>';d.showModal();
+ let bank=[];try{const caps=cap==='f'?B.caps.map((_,j)=>j+1):[+cap];for(const n of caps){const x=await dget('cqz/'+B.k+'_'+n);const dd=x&&x.exists?(typeof x.data==='function'?x.data():x.data):null;(dd&&dd.q||[]).forEach(q=>bank.push(q))}}catch(e){}
+ if(bank.length<4){b.innerHTML='<p>No se pudieron cargar las preguntas. Revisa tu conexión e inténtalo otra vez.</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>';$('#exC').onclick=()=>d.close();return}
+ const shuf=a=>{for(let j=a.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[a[j],a[r]]=[a[r],a[j]]}return a};
+ const Q=shuf(bank.slice()).slice(0,CNQ).map(q=>({...q,ord:shuf(['A','B','C','D'].filter((l,j)=>q.o[j]))}));
+ const cov=await cPage(B.k,cap==='f'?1:+cap,1),lb=cap==='f'?'Examen final':'Examen del capítulo '+cap,min=minDe(m);
+ let i=0,sc=0,fin=false,tm=null,end=0,started=false;const resp=[];
+ const shell=inner=>`<div class="cxw">${cov?`<img class="cxcov" src="${cov}" alt="" draggable="false">`:''}<div class="cxm">${inner}</div></div>`;
+ b.innerHTML=shell(`<h3>${h(lb)}</h3><p class="note" style="margin:0">${h(B.t)}</p><p>${Q.length} preguntas al azar · ${CSEG} segundos cada una · nota sobre 20. Necesitas <b>${min}</b> para aprobar.</p><p class="note">Intento ${used+1} de ${mx}. Si sales de la app durante el examen, la pregunta en pantalla cuenta como incorrecta. Al comenzar, el intento ya cuenta.</p><div class="acts" style="justify-content:flex-end"><button type="button" id="exC">Ahora no</button><button type="button" class="pri" id="exGo">Comenzar</button></div>`);
+ $('#exC').onclick=()=>d.close();
+ const ref=db.doc('cprog/'+m.id+'_'+B.k+'_'+P);
+ const tick=()=>{const r=Math.max(0,(end-Date.now())/1000),e=$('#cxT'),bar=$('#cxBar');if(e)e.textContent=Math.ceil(r)+' s';if(bar)bar.style.width=(r/CSEG*100)+'%';if(e)e.classList.toggle('poco',r<=8);if(r<=0)answer('')};
+ const show=()=>{const q=Q[i],W=Math.min(520,(b.querySelector('.cxm')||b).clientWidth||320)-8;
+  b.innerHTML=shell(`<div class="exh"><b>${h(lb)}</b><span class="extm" id="cxT"></span></div><div class="track cxtr"><i id="cxBar" style="width:100%"></i></div><p class="note" style="margin:0">Pregunta ${i+1} de ${Q.length}</p><div class="cxq" id="cxQ"></div><div class="vote cxo" id="cxO"></div>`);
+  const W2=Math.min(520,b.querySelector('.cxm').clientWidth||W)-8;const qc=getComputedStyle($('#cxQ')).color;$('#cxQ').appendChild(cCanvas(q.p,W2,18,true,qc));
+  q.ord.forEach((l,j)=>{const bt=document.createElement('button');bt.type='button';bt.dataset.l=l;const lab=String.fromCharCode(65+j)+') '+q.o['ABCD'.indexOf(l)];bt.onclick=()=>answer(l);$('#cxO').appendChild(bt);bt.appendChild(cCanvas(lab,W2-40,15,false,getComputedStyle(bt).color))});
+  end=Date.now()+CSEG*1000;tick()};
+ let lock=false;
+ async function answer(l){if(lock||fin)return;lock=true;clearInterval(tm);const q=Q[i];resp[i]=l;if(l&&await cHash(q.id,l)===q.x)sc++;i++;lock=false;if(i<Q.length){show();tm=setInterval(tick,250)}else finish()}
+ async function finish(){if(fin)return;fin=true;clearInterval(tm);document.removeEventListener('visibilitychange',vis);const nota=Math.round(sc/Q.length*20*10)/10,ok=nota>=min;
+  const p2=cpOf(m.id,B.k),arr=cxOf(p2,cap).slice();const k2=arr.findIndex(a=>a.id===aid);const rec={id:aid,t:Date.now(),nota,ok};if(k2>=0)arr[k2]=rec;else arr.push(rec);
+  const left=mx-arr.length;
+  b.innerHTML=shell(`<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${ok?(cap==='f'?'¡Terminaste el libro de la clase!':'Ya puedes seguir leyendo la historieta.'):left>0?`Necesitas ${min}. Te ${left===1?'queda 1 intento':'quedan '+left+' intentos'}: vuelve a leer el capítulo antes de intentarlo.`:`<b class="minus">Reprobado.</b> Ya no te quedan intentos. Puedes comprar otro intento por ${CPRECIO} pioneros.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`);
+  $('#exC').onclick=()=>d.close();
+  const okS=await act(()=>ref.set({mid:m.id,k:B.k,per:P,clase:c,ex:{[cap]:arr}},{merge:true}));const s=$('#exS');if(s)s.textContent=okS?'Tu nota quedó guardada.':'No se pudo guardar la nota. Avísale a tu instructor.';
+  if(okS){const p3={...p2,ex:{...(p2.ex||{}),[cap]:arr}};if(comicDone(m,c)||(ok&&cap==='f'))avisar([...instKeys(c),'m:'+m.id],'Libro de clase terminado',`${short(m.nombre)} terminó «${B.t}».`,'#requisitos');else if(!ok&&left<=0)avisar(instKeys(c),'Examen reprobado',`${short(m.nombre)} reprobó el ${cap==='f'?'examen final':'examen del capítulo '+cap} de «${B.t}» (${nota}).`,'#requisitos')}}
+ const vis=()=>{if(document.hidden&&started&&!fin){toast('Saliste de la app: esa pregunta cuenta como incorrecta.');answer('')}};
+ let aid='';
+ $('#exGo').onclick=async()=>{const g=$('#exGo');g.disabled=true;aid=String(Date.now());const arr=cxOf(cpOf(m.id,B.k),cap).concat([{id:aid,t:Date.now(),nota:0,ok:false}]);
+  if(!await act(()=>ref.set({mid:m.id,k:B.k,per:P,clase:c,ex:{[cap]:arr}},{merge:true}))){g.disabled=false;return}
+  started=true;document.addEventListener('visibilitychange',vis);show();tm=setInterval(tick,250)};
+ d.oncancel=e=>{e.preventDefault();if(!started||fin){d.close();return}if(confirm('¿Terminar el examen ahora? Las preguntas sin responder cuentan como incorrectas.')){while(i<Q.length){resp[i]='';i++}finish()}};
+ d.addEventListener('close',()=>{clearInterval(tm);document.removeEventListener('visibilitychange',vis);d.oncancel=null;render()},{once:true})}
+
 /* ---------- libro del año y libros de clase ---------- */
 const libId=(tipo,c)=>(tipo==='anio'?'anio':SLUG[c])+'_'+P;
 const libOf=id=>S.libros.find(x=>x.id===id)||{};
@@ -1943,7 +2078,7 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  dlgClean(f);$('#ed').showModal()}
 
 /* ---------- render de lo nuevo ---------- */
-function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
