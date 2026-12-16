@@ -4,7 +4,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
     function admin() { return signed() && request.auth.token.email == 'CORREO_DEL_DIRECTOR'; }
-    function hasRole() { return signed() && exists(/databases/$(database)/documents/roles/$(request.auth.uid)); }
+    function conRol() { return signed() && exists(/databases/$(database)/documents/roles/$(request.auth.uid)); }
+    // hasRole: conquistador o líder. El apoderado (tipo 'a') va aparte: solo mira lo suyo.
+    function hasRole() { return conRol() && role().tipo in ['m', 'l']; }
+    function apo() { return conRol() && role().tipo == 'a'; }
+    function hijos() { return get(/databases/$(database)/documents/apoderados/$(role().ref)).data.get('hijos', []); }
     function role() { return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data; }
     function lider() { return hasRole() && role().tipo == 'l'; }
     function perm(p) { return lider() && p in get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('permisos', []); }
@@ -20,13 +24,15 @@ service cloud.firestore {
     function diaAbierto(f) { return get(/databases/$(database)/documents/asdia/$(f)).data.get('abierto', false) == true && get(/databases/$(database)/documents/asdia/$(f)).data.get('cerrado', false) == false; }
     function cons(u) { return perm('consejero') && get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('unidad', '') == u; }
 
-    // Lo que cualquiera puede ver (portada del club)
+    // Lo único público: la portada (nombre del club, precios, Yape y foto de fondo)
+    match /club/{id} { allow read: if true; }
+    // Lo que ven todos los que tienen usuario, también los apoderados
     match /{c}/{id} {
-      allow read: if c in ['club','info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos','reqopo','copo'];
+      allow read: if (miembro() || apo()) && c in ['info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos','reqopo','copo','movimientos','planclub','programa','reqapr'];
     }
-    // Todo lo demás: solo con sesión iniciada. Escribir: solo el director, salvo lo indicado abajo.
+    // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if signed() && !(c in ['registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz']);
       allow write: if admin();
     }
 
@@ -42,7 +48,10 @@ service cloud.firestore {
     match /cuotas/{id}      { allow write: if tes(); }
     match /pagos/{id}       { allow read, create, update: if tes(); allow delete: if dir(); }
     match /miembros/{id}    { allow update: if tes() || sec() || (perm('consejero') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre','img','p'])); }
-    match /miembros/{id}    { allow create: if sec(); }
+    match /miembros/{id}    { allow create: if sec() || tes(); }
+    // Apoderados: los crea la tesorería al aprobar el pago; cada uno lee solo su ficha
+    match /apoderados/{id}  { allow read: if tes() || (apo() && id == role().ref); allow create, update: if tes(); }
+    match /privados/{id}    { allow get: if apo() && id in hijos(); }
     // Datos privados de cada miembro (seguro, inscripción, contacto, salud): solo la directiva
     match /privados/{id}    { allow read, write: if tes() || sec(); }
     match /tienda/{id}      { allow update: if tes(); }
@@ -106,8 +115,13 @@ service cloud.firestore {
     match /blobs/{id}          { allow create: if miembro(); }
     match /votos/{uid}         { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /solicitudes/{uid}   { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
-    match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid; }
-    match /cuentas/{u}         { allow read: if signed(); }
+    match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid;
+                                 allow create: if tes() && request.resource.data.tipo == 'a';
+                                 allow update: if tes() && resource.data.tipo == 'a' && request.resource.data.tipo == 'a';
+                                 allow delete: if tes() && resource.data.tipo == 'a'; }
+    match /cuentas/{u}         { allow get: if signed(); allow list: if tes();
+                                 allow create: if tes() && request.resource.data.tipo == 'a';
+                                 allow update: if tes() && resource.data.tipo == 'a' && request.resource.data.tipo == 'a'; }
     // Planes de trabajo, carpetas, especialidades evaluadas y libros
     match /planes/{id}    { allow write: if sec() || inst(); }
     match /planesp/{id}   { allow write: if sec(); }
@@ -140,22 +154,24 @@ service cloud.firestore {
     match /reqguia/{id}  { allow read: if admin() || lider(); allow write: if admin(); }
     match /lectura/{id}  { allow write: if inst() || sec() || lider(); }
     match /libest/{id}   { allow write: if inst() || sec(); }
-    match /libprog/{id}   { allow read: if signed(); allow write: if sec() || inst() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
+    match /libprog/{id}   { allow read: if miembro(); allow write: if sec() || inst() || (hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*')); }
     // Avisos y mensajes: cada quien ve los suyos
     match /pushtok/{id} {
-      allow create, update: if admin() || (hasRole() && request.resource.data.k == role().tipo + ':' + role().ref);
-      allow delete: if admin() || (hasRole() && resource.data.k == role().tipo + ':' + role().ref);
+      allow create, update: if admin() || (conRol() && request.resource.data.k == role().tipo + ':' + role().ref);
+      allow delete: if admin() || (conRol() && resource.data.k == role().tipo + ':' + role().ref);
     }
     match /push/{id} { allow read, write: if false; }
     match /avisos/{id} {
       allow create: if admin() || (hasRole() && request.resource.data.de == role().tipo + ':' + role().ref);
-      allow read: if admin() || (hasRole() && ((role().tipo + ':' + role().ref) in resource.data.para || resource.data.de == role().tipo + ':' + role().ref));
+      // el apoderado escribe a la directiva, nunca a un conquistador
+      allow create: if apo() && request.resource.data.de == 'a:' + role().ref && !request.resource.data.para.join(',').matches('.*m:.*');
+      allow read: if admin() || (conRol() && ((role().tipo + ':' + role().ref) in resource.data.para || resource.data.de == role().tipo + ':' + role().ref));
       allow delete: if admin();
     }
     // Comprobantes de Yape: el conquistador envía y ve los suyos; tesorería los revisa
     match /comprobantes/{id} {
-      allow create: if tes() || (hasRole() && request.resource.data.mid == role().ref);
-      allow read: if tes() || (hasRole() && resource.data.mid == role().ref);
+      allow create: if tes() || (hasRole() && request.resource.data.mid == role().ref) || (apo() && request.resource.data.apo == role().ref && request.resource.data.mid in hijos() && request.resource.data.estado == 'enviado');
+      allow read: if tes() || (hasRole() && resource.data.mid == role().ref) || (apo() && resource.data.apo == role().ref);
       allow update, delete: if tes();
     }
     match /club/yape { allow write: if tes(); }
@@ -179,7 +195,7 @@ service cloud.firestore {
     match /cumples/{id} { allow write: if sec(); }
     match /contactosm/{id} { allow read: if tes() || sec() || cons(resource.data.u); allow write: if tes() || sec(); }
     // Firma del tesorero para los comprobantes: solo la leen los miembros registrados.
-    match /firmas/{id} { allow read: if miembro(); allow write: if tes(); }
+    match /firmas/{id} { allow read: if miembro() || apo(); allow write: if tes(); }
     // Uniforme virtual: lo ven los registrados; cada conquistador edita el suyo (sin tocar la insignia de excelencia, que da la dirección).
     match /uniformes/{id} {
       allow read: if miembro();
@@ -188,7 +204,17 @@ service cloud.firestore {
     }
 
     // Ficha de inscripción: cualquiera la puede enviar; solo la directiva y tesorería la ven y marcan el pago.
-    match /registro/{id} { allow create: if request.resource.data.keys().hasAll(['nombre','apoderado','telefono']) && request.resource.data.size() < 20 && request.resource.data.get('yapeImg', '').size() < 300000; allow read, update: if tes(); }
-    match /credenciales/{id} { allow read: if admin(); }
+    match /registro/{id} {
+      allow create: if tes() || (request.resource.data.keys().hasAll(['nombre','apoderado','telefono','estado','inscripcion']) && request.resource.data.size() <= 22
+        && !request.resource.data.keys().hasAny(['mid','apo','por','nota']) && request.resource.data.estado == 'Nueva' && request.resource.data.inscripcion == 'Pendiente'
+        && request.resource.data.nombre.size() < 140 && request.resource.data.apoderado.size() < 160 && request.resource.data.telefono.size() < 30
+        && request.resource.data.get('correo', '').size() < 120 && request.resource.data.get('salud', '').size() < 1500 && request.resource.data.get('yapeImg', '').size() < 300000);
+      allow read, update: if tes();
+    }
+    match /credenciales/{id} {
+      allow read: if admin() || (tes() && resource.data.tipo == 'a');
+      allow create: if tes() && request.resource.data.tipo == 'a';
+      allow update: if tes() && resource.data.tipo == 'a' && request.resource.data.tipo == 'a';
+    }
   }
 }

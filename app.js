@@ -17,7 +17,7 @@ const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
 const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo'];
-const ADMCOLS=['registro','credenciales','privados','comprobantes'];
+const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
@@ -125,7 +125,7 @@ const SCH={
  buzon:{t:'Respuesta',f:[['respuesta','Respuesta del director','area']]},
  pagos:{t:'Pago',per:1,f:[['mid','Conquistador','mem'],['concepto','Concepto','cuota'],['monto','Monto en soles','num'],['fecha','Fecha','date'],['metodo','Medio','sel',['Yape','Efectivo','Transferencia','Padrino']],['estado','Estado','sel',['Pagado','Pendiente','Exonerado']],['nota','Nota']]},
  cuotas:{t:'Concepto de pago',per:1,f:[['concepto','Concepto (ej. Cuota de marzo)'],['monto','Monto en soles','num'],['vence','Fecha límite','date'],['desc','Detalle','area']]},
- registro:{t:'Ficha de inscripción',f:[['nombre','Nombre del conquistador'],['nac','Fecha de nacimiento','date'],['apoderado','Padre, madre o apoderado'],['telefono','Teléfono del apoderado'],['unidad','Unidad','list'],['clase','Clase','sel',['',...CLASES]],['salud','Alergias o condición de salud','area'],['seguro','Seguro','sel',['Pendiente','Inscrito']],['inscripcion','Inscripción','sel',['Pendiente','Pagada','Exonerada']],['plan','Tipo de inscripción','sel',['Regular','Plus']],['estado','Estado de la ficha','sel',['Nueva','Revisada','Archivada']],['nota','Notas de la directiva','area']]},
+ registro:{t:'Ficha de inscripción',f:[['nombre','Nombre del conquistador'],['nac','Fecha de nacimiento','date'],['apoderado','Padre, madre o apoderado'],['telefono','Teléfono del apoderado'],['unidad','Unidad','list'],['clase','Clase','sel',['',...CLASES]],['salud','Alergias o condición de salud','area'],['seguro','Seguro','sel',['Pendiente','Inscrito']],['inscripcion','Inscripción','sel',['Pendiente','Pagada','Exonerada']],['plan','Tipo de inscripción','sel',['Regular','Plus']],['correo','Correo del apoderado'],['estado','Estado de la ficha','sel',['Nueva','Aprobada','Rechazada','Revisada','Archivada']],['nota','Notas de la directiva','area']]},
  lideres:{t:'Líder',f:[['nombre','Nombre completo'],['cargo','Cargo (ej. Director asociado, instructor)'],['rol','Permisos','sel',['consejero','instructor','directiva']],['unidad','Unidad que acompaña','list'],['clase','Clase que enseña','sel',['',...CLASES]],['bio','Breve resumen (se ve en la pestaña Clases)','area'],['orden','Orden','num']]},
  info:{t:'Sección',f:[['titulo','Título'],['contenido','Contenido','area'],['orden','Orden','num']]},
  unidades:{t:'Unidad',f:[['nombre','Nombre'],['lema','Lema'],['versiculo','Versículo'],['cancion','Canción'],['cancionUrl','Enlace de la canción en YouTube (opcional)'],['letra','Letra de la canción (opcional)','area'],['versiculoT','Texto del versículo (opcional)','area'],['edad','Edades (ej. 10 a 11 años)'],['genero','Género','sel',['','Femenino','Masculino','Mixto']],['capitan','Capitán(a)'],['clases','Clases'],['grito','Grito o canto','area'],['desc','Descripción','area']]},
@@ -202,7 +202,7 @@ $('#bkQ').oninput=()=>render();$('#bkU').onchange=()=>render();
 let authReady=false,tmOpen=false;
 const isGuest=()=>authReady&&!admin&&!ses&&!myLider()&&!(myId&&S.miembros.find(m=>m.uid===myId));
 const INS_REG=['Cuadernillo de clase','Pin de clase','Cuadernillo de especialidades','Cuadernillo del libro del año','Cuadernillo de lectura bíblica','Cuadernillo de clase bíblica','Materiales','Seguro'];
-function renderPlanes(c){const r=n0(c.insReg)||25,p=n0(c.insPlus)||50;
+function renderInsc(c){const r=n0(c.insReg)||25,p=n0(c.insPlus)||50;
  $('#tsPlanes').innerHTML=`<h3>Inscripción</h3><p class="note">Elige tu tipo de inscripción y paga con Yape al tesorero.</p><div class="planes">
  <div class="plan"><b>Inscripción regular</b><div class="precio">S/ ${r}</div><ul>${INS_REG.map(x=>`<li>${h(x)}</li>`).join('')}</ul></div>
  <div class="plan pplus"><b>Inscripción plus</b><span class="tag ok">Con polo</span><div class="precio">S/ ${p}</div><ul><li>Todo lo de la inscripción regular</li><li><b>Polo del club</b></li></ul></div></div>`}
@@ -252,26 +252,27 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
 
 /* ---------- render ---------- */
 let onCol=null;const admSub={};
-function subAdm(){if(!db||!onCol)return;const want={registro:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria'),asqr:admin||can('secretaria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
+function subAdm(){if(!db||!onCol)return;if((admin||can('tesoreria'))&&!owner&&!admSub.credA){admSub.credA=1;onCol('credenciales',db.collection('credenciales').where('tipo','==','a'))}
+ const want={registro:admin||can('tesoreria'),apoderados:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria'),asqr:admin||can('secretaria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
  const cu=admin||can('tesoreria')||can('secretaria')?'*':consU();if(cu&&admSub.contactosm!==cu){admSub.contactosm=cu;onCol('contactosm',cu==='*'?db.collection('contactosm'):db.collection('contactosm').where('u','==',cu))}}
 function renderHead(){
  admin=owner||perms().includes('director');document.body.classList.toggle('admin',admin);document.body.classList.toggle('owner',owner);subAdm();
  if(Array.isArray(S.config.unidadesList)&&S.config.unidadesList.length)UNIDADES=S.config.unidadesList.slice();
  const c=S.config;$('#clubName').textContent=c.nombre||'Club Emanuel';$('#clubSub').textContent=c.sub||'Club de Conquistadores';
  fillSelect($('#per'),periodos().map(p=>`<option>${h(p)}</option>`).join(''));$('#per').value=P;
- const linked=(myId&&S.miembros.find(m=>m.uid===myId))||sesM();if(linked&&yo!==linked.id){yo=linked.id}
+ const linked=(myId&&S.miembros.find(m=>m.uid===myId))||sesM();if(linked&&yo!==linked.id){yo=linked.id}if(esApo()){const ks=apoKids();if(!ks.some(k=>k.id===yo))yo=ks.length?ks[0].id:''}document.body.classList.toggle('apo',esApo());
  document.querySelectorAll('#tabs a').forEach(a=>{const v=a.getAttribute('href').slice(1);if(GV.includes(v))a.classList.add('gst')});
  const guest=isGuest();document.body.classList.toggle('guest',guest);if(guest&&yo){yo=''}
- if(guest){fillSelect($('#yo'),'<option value="">Invitado</option>');$('#yo').value='';$('#yo').disabled=true;if(!GV.includes(location.hash.slice(1)||'inicio'))route()}
- else{fillSelect($('#yo'),memberOpts('<option value="">Invitado</option>'));$('#yo').value=yo;$('#yo').disabled=!!linked}
+ if(guest){fillSelect($('#yo'),'<option value="">Elegir…</option>');$('#yo').value='';$('#yo').disabled=true;if(!GV.includes(location.hash.slice(1)||'inicio'))route()}
+ else{fillSelect($('#yo'),memberOpts('<option value="">Elegir…</option>'));$('#yo').value=yo;$('#yo').disabled=!!linked}
  if(!tmOpen)applyTema(c.tema);
  const a=$('#aviso');a.hidden=!c.aviso;a.textContent=c.aviso||'';
- const l=myLider(),r=$('#roleTag');const role=owner?'Director':l?(l.cargo||l.rol||'Líder'):linked?'Conquistador':'';r.hidden=!role;r.textContent=role;
+ const l=myLider(),r=$('#roleTag');const role=owner?'Director':l?(l.cargo||l.rol||'Líder'):linked?'Conquistador':esApo()?'Apoderado':'';r.hidden=!role;r.textContent=role;
  $('#loginBtn').textContent=ses?'Salir ('+short(ses.n||'')+')':'Iniciar sesión';
  document.body.classList.toggle('inst',isInst());
  document.body.classList.toggle('p-tes',can('tesoreria'));
  document.body.classList.toggle('p-sec',can('secretaria'));
- document.body.classList.toggle('p-cb',canCB());
+ document.body.classList.toggle('p-cb',canCB());renderPort();
 }
 function renderInicio(){
  const m=me();const w=$('#wallet');
@@ -679,9 +680,11 @@ function renderTes(){
   return `<h4>${h(u)}</h4><ul class="ppl">${ms.map(x=>{const p=pg.find(y=>y.mid===x.id&&(y.cid===sc.id||y.concepto===sc.concepto));
    return `<li><span class="who2">${av(x,'s')}${h(x.nombre)}</span><span class="acts">${p?`<span class="tag ${p.estado==='Pendiente'?'p':'ok'}">${h(p.estado)}${p.metodo?', '+h(p.metodo):''}</span>`:`<button class="sm pri" data-act="pago" data-id="${h(x.id)}" data-v="Yape">Yape</button><button class="sm" data-act="pago" data-id="${h(x.id)}" data-v="Efectivo">Efectivo</button><button class="sm" data-act="pago" data-id="${h(x.id)}" data-v="Exonerado">Exonerar</button>`}</span></li>`}).join('')}</ul>`}).join(''):empty('Elige un concepto para ver quién ya pagó.');
  $('#tsTb').innerHTML=pg.slice(0,150).map(p=>{const x=mById(p.mid);return `<tr><td>${h(fD(p.fecha,{day:'numeric',month:'short'}))}</td><td>${h(x?x.nombre:p.nombreM)}</td><td>${h(p.concepto)}</td><td>${h(p.metodo)}</td><td><span class="tag ${p.estado==='Pendiente'?'p':p.estado==='Pagado'?'ok':''}">${h(p.estado)}</span></td><td class="r num">${soles(p.monto)}</td><td class="r"><button class="sm" data-act="edit" data-col="pagos" data-id="${h(p.id)}">Editar</button>${admin||can('director')?` <button class="sm" data-act="pagodel" data-id="${h(p.id)}">Eliminar</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="7">${empty('Aún no hay pagos registrados en '+P+'.')}</td></tr>`;
- $('#tsReg').innerHTML=S.registro.slice().sort((a,b)=>(a.estado==='Archivada')-(b.estado==='Archivada')||n0(b.t)-n0(a.t)).map(r=>{const ya=S.miembros.find(x=>String(fullN(x)).toLowerCase()===String(r.nombre).toLowerCase());const pag=r.inscripcion==='Pagada'||r.inscripcion==='Exonerada';
-  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong><small>${h([r.nac&&'Nació '+fD(r.nac),r.unidad&&'Unidad '+r.unidad,r.clase,r.apoderado&&'Apoderado: '+r.apoderado,r.telefono].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}${okUrl(r.yapeImg)?`<img class="cpimg" src="${h(r.yapeImg)}" alt="Yape de la inscripción" data-act="cpz" title="Toca para ampliar" style="margin-top:6px">`:''}<div class="acts" style="margin-top:6px"><span class="tag ${r.inscripcion==='Pendiente'||!r.inscripcion?'p':'ok'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span><span class="tag ${r.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((r.seguro||'pendiente').toLowerCase())}</span><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.estado||'Nueva')}</span>${ya?'<span class="tag ok">ya es miembro</span>':''}</div></div>
-  <div class="acts"><button class="sm ${pag?'':'pri'}" data-act="regpag" data-id="${h(r.id)}" data-v="${pag?'Pendiente':'Pagada'}">${pag?'Marcar inscripción pendiente':'Pago de inscripción: marcar pagada'}</button>${ya||!admin?'':`<button class="sm" data-act="regmiembro" data-id="${h(r.id)}">Crear miembro</button>`}<button class="sm" data-act="edit" data-col="registro" data-id="${h(r.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay fichas. Los padres pueden llenar la ficha de inscripción de esta página.');
+ const eR=r=>r.estado||'Nueva',ord={Nueva:0,Revisada:1,Aprobada:2,Rechazada:3,Archivada:4};
+ $('#tsReg').innerHTML=S.registro.slice().sort((a,b)=>n0(ord[eR(a)])-n0(ord[eR(b)])||n0(b.t)-n0(a.t)).map(r=>{const e=eR(r),ab=e==='Nueva'||e==='Revisada',pag=r.inscripcion==='Pagada'||r.inscripcion==='Exonerada';
+  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong> <span class="tag ${e==='Aprobada'?'ok':e==='Nueva'?'p':e==='Rechazada'?'no':''}">${h(e)}</span><small>${h([r.nuevo===false?'Ya está en el club':r.nuevo?'Conquistador nuevo':'',r.nac&&'nació '+fD(r.nac),r.unidad&&'unidad '+r.unidad,r.clase&&'clase '+r.clase].filter(Boolean).join(', '))}</small><small>${h([(r.parentesco||'Apoderado')+': '+(r.apoderado||''),r.telefono,r.correo].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}${r.nota?`<p class="note" style="margin:4px 0 0"><b>Nota:</b> ${h(r.nota)}</p>`:''}${okUrl(r.yapeImg)?`<img class="cpimg" src="${h(r.yapeImg)}" alt="Yape de la inscripción" data-act="cpz" title="Toca para ampliar" style="margin-top:6px">`:''}<div class="acts" style="margin-top:6px"><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.metodo||'Yape')}</span><span class="tag ${pag?'ok':'p'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span></div></div>
+  <div class="acts">${ab?`<button class="sm pri" data-act="apr" data-id="${h(r.id)}">Revisar y aprobar</button><button class="sm" data-act="aprno" data-id="${h(r.id)}">No es válido</button>`:r.apo&&apoCr(r.apo)?`<button class="sm" data-act="apoenv" data-id="${h(r.apo)}">Enviar usuario</button>`:''}<button class="sm" data-act="edit" data-col="registro" data-id="${h(r.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay registros. Los padres los envían desde «Inscripción y pago» en la página de ingreso.');
+ renderApo();
 }
 /* ---------- miembros (solo directiva) ---------- */
 const isDir=()=>admin||can('tesoreria')||can('secretaria');
@@ -752,18 +755,9 @@ function showCred(n,c){const f=$('#edf');f.innerHTML=`<h3>Usuario creado</h3><p>
 function openLogin(){const f=$('#edf');
  f.innerHTML=`<h3>Iniciar sesión</h3><p class="note">Usa el usuario y la contraseña que te dio la directiva del club.</p><label for="lgU">Usuario<input id="lgU" autocomplete="username" autocapitalize="none" required></label><label for="lgP">Contraseña<input id="lgP" type="password" autocomplete="current-password" required></label><p class="minus" id="lgE" role="alert"></p><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Entrar</button></div>`;
  $('#edX').onclick=()=>$('#ed').close();
- if(FB){f.querySelector('.note').textContent='Usa el usuario y la contraseña que te dio la directiva del club.';
-  const g=document.createElement('div');g.className='acts';g.style.marginTop='10px';g.innerHTML='<button type="button" id="lgG" class="sm">Director: entrar con Google</button>';f.querySelector('#lgE').after(g);
-  $('#lgG').onclick=async()=>{try{await BK.loginGoogle();ls('club-ses','');location.reload()}catch(x){$('#lgE').textContent='No se pudo entrar con Google.'}}}
- f.onsubmit=async e=>{e.preventDefault();const u=$('#lgU').value.trim().toLowerCase(),p=$('#lgP').value.trim();
-  if(FB){const sb=f.querySelector('[type=submit]');sb.disabled=true;$('#lgE').textContent='';
-   try{await BK.login(u,p);if(!u.includes('@')){const d=await db.doc('cuentas/'+u).get();const c=d.exists?d.data():{};ses={u,tipo:c.tipo,id:c.ref,n:c.n||u};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m')ls('club-yo',c.ref)}else{ls('club-ses','')}location.reload()}
-   catch(x){sb.disabled=false;$('#lgE').textContent=/network/i.test(x&&x.code||'')?'Sin conexión. Intenta de nuevo.':'Usuario o contraseña incorrectos.'}return}
-  const c=S.cuentas.find(x=>x.id===u);
-  if(!c||(await sha(c.s+p))!==c.h){$('#lgE').textContent=S.cuentas.length?'Usuario o contraseña incorrectos.':'Aún no se cargan las cuentas. Espera unos segundos e intenta de nuevo.';return}
-  ses={u,tipo:c.tipo,id:c.ref,n:c.n};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m'){yo=c.ref;ls('club-yo',yo)}st.rqClase='';st.unSel='';$('#ed').close();toast('¡Hola, '+short(c.n)+'!');render()};
+ f.onsubmit=e=>{e.preventDefault();entrar($('#lgU').value,$('#lgP').value,$('#lgE'),f.querySelector('[type=submit]'),()=>$('#ed').close())};
  $('#ed').showModal();setTimeout(()=>$('#lgU').focus(),50)}
-function logout(){if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
+function logout(){ls('club-own','');if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
 /* pioneros que ya están comprometidos: pedidos por aprobar y pujas que va ganando en subastas abiertas */
 const comprom=(m,sin)=>(S.pedidos||[]).filter(p=>p.mid===m.id&&p.estado==='pendiente'&&inP(p)).reduce((t,p)=>t+n0(p.precio),0)+S.subasta.filter(x=>x.id!==sin&&x.estado!=='cerrada'&&inP(x)).reduce((t,x)=>{const tp=S.pujas.filter(p=>p.sid===x.id).sort((a,b)=>n0(b.monto)-n0(a.monto))[0];return t+(tp&&tp.mid===m.id?n0(tp.monto):0)},0);
 const dispo=(m,sin)=>Math.max(0,sal(m)-comprom(m,sin));
@@ -906,7 +900,7 @@ function asPrintQR(){const s=$('#edf .asqr');if(!s)return;const w=window.open(''
 /* lectura del QR: desde la cámara del celular (abre la página con #asqr=...) o desde el lector de la página */
 function asQrPend(v){if(v===undefined)return sessionStorage.getItem('club-asqr')||'';try{v?sessionStorage.setItem('club-asqr',v):sessionStorage.removeItem('club-asqr')}catch(e){}}
 async function asQrTry(){const v=asQrPend();if(!v||!db||asQrTry.on)return;const l=myLider();
- if(!l){if(!asQrTry.dijo){asQrTry.dijo=1;toast('Inicia sesión con tu usuario de líder para marcar tu llegada.');if(!ses)setTimeout(()=>typeof openLogin==='function'&&openLogin(),600)}return}
+ if(!l){if(!asQrTry.dijo){asQrTry.dijo=1;toast('Inicia sesión con tu usuario de líder para marcar tu llegada.');}return}
  asQrTry.on=1;try{const [f,tk]=v.split('.');asQrPend('');if(f!==hoyL()){toast('Este QR es de otro domingo.');return}if(!dirAbierto(f)){toast('Ya pasó la hora de inicio: ya no se puede marcar la llegada.');return}
   if(dirRec(f,l.id)){toast('Tu llegada ya estaba registrada.');return}
   if(await act(()=>db.doc('asdir/'+f+'_'+l.id).set({f,lid:l.id,n:l.nombre||'',via:'qr',tk,ts:ST(),t:Date.now(),per:P}))){const e=asEstNow(f);toast('¡Llegada registrada a las '+m2hm(nowMin())+'! '+(e==='p'?'Puntual.':e==='t'?'Llegaste tarde.':'Fuera de hora.'));$('#asF').value=f;location.hash='#asistencia'}}
@@ -1118,8 +1112,9 @@ function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
 
 /* ---------- routing ---------- */
 const GV=['inicio','club','libro','ranking','asistencia','requisitos','plan','especialidades','planesp','tesoreria'];
-const VIEWS=['perfil','inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
+const VIEWS=['familia','perfil','inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
 function route(){if(location.hash.startsWith('#asqr=')){asQrPend(location.hash.slice(6));history.replaceState(null,'','#asistencia')}let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
+ if(esApo()&&(v==='planesp'||!GV.includes(v))&&!['familia','actividades','mensajes'].includes(v)){v='familia';history.replaceState(null,'','#familia')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(v==='planesp'?'plan':v)));
  const on=document.querySelector('#tabs a.on'),tt=$('#tabs');if(on&&tt.scrollWidth>tt.clientWidth)tt.scrollLeft=on.offsetLeft-tt.offsetLeft-tt.clientWidth/2+on.offsetWidth/2;tbArrows()}
@@ -1333,12 +1328,6 @@ async function restore(j){if(!admin||!FB)return;
  for(const [c,arr] of Object.entries(j.cols)){if(c==='cuentas')continue;for(const d of arr){const {id,...rest}=d;if(id)await put(c+'/'+id,rest)}}
  for(const d of (j.cols.cuentas||[])){const {id,uid,s,h,...rest}=d;if(id)await put('cuentas/'+id,rest)}
  msg.textContent=`Listo: ${n} registros copiados${bad?`, ${bad} con error`:''}. Ahora pulsa «Activar cuentas en la app».`};
-$('#rgUl').innerHTML=UNIDADES.map(u=>`<option>${h(u)}</option>`).join('');$('#rgK').innerHTML=opts(['',...CLASES]);
-$('#rgF').onsubmit=async e=>{e.preventDefault();const g=k=>$('#rg'+k).value.trim();const d={nombre:g('N'),nac:g('Nac'),apoderado:g('A'),telefono:g('T'),unidad:g('U'),clase:$('#rgK').value,salud:g('S'),plan:$('#rgP').value||'Regular',seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
- if(!d.nombre||!d.apoderado||!d.telefono){toast('Completa nombre, apoderado y teléfono.');return}
- const yf=$('#rgY')&&$('#rgY').files[0];if(yf){try{d.yapeImg=await imgData(yf,1000)}catch(x){toast('No se pudo leer la foto del Yape.');return}}
- if(!myId&&!FB){toast('Entra con tu cuenta de claude.ai para enviar la ficha.');return}
- if(await act(()=>myId?db.doc('registro/'+myId).set(d):db.collection('registro').add(d))){e.target.reset();toast('Ficha enviada. La directiva se comunicará contigo.')}};
 $('#evFile').onchange=async e=>{const f=e.target.files[0],id=e.target.dataset.id;if(!f||!id)return;const ev=S.eventos.find(x=>x.id===id);toast('Subiendo foto…');const url=await up(await shrink(f,1400));
  if(url&&await act(()=>db.doc('eventos/'+id).update({fotos:[...(ev&&ev.fotos||[]),url]})))toast('Foto añadida.')};
 $('#arGo').onclick=async()=>{const f=$('#arF').files[0],t=$('#arT').value.trim();if(!f){toast('Elige un archivo.');return}
@@ -1412,7 +1401,7 @@ async function imgData(file,max){const bm=await createImageBitmap(file);let k=Ma
 
 /* ---------- avisos y mensajes ---------- */
 const myKey=()=>owner?'owner':ses&&ses.tipo&&ses.id?ses.tipo+':'+ses.id:'';
-const keyN=k=>k==='owner'?'Dirección del club':String(k).startsWith('m:')?((mById(k.slice(2))||{}).nombre||'Conquistador'):String(k).startsWith('l:')?((S.lideres.find(l=>l.id===k.slice(2))||{}).nombre||'Líder'):'Club';
+const keyN=k=>k==='owner'?'Dirección del club':String(k).startsWith('m:')?((mById(k.slice(2))||{}).nombre||'Conquistador'):String(k).startsWith('a:')?(S.apoderados.filter(x=>x.id===k.slice(2)).map(apoN)[0]||(esApo()&&ses.id===k.slice(2)?ses.n:'Apoderado')):String(k).startsWith('l:')?((S.lideres.find(l=>l.id===k.slice(2))||{}).nombre||'Líder'):'Club';
 const lp=l=>Array.isArray(l.permisos)?l.permisos:[];
 const ldK=f=>S.lideres.filter(f).map(l=>'l:'+l.id);
 const dirKeys=()=>['owner',...ldK(l=>lp(l).includes('director')||/director/i.test(l.cargo||''))];
@@ -1425,7 +1414,8 @@ let subK='';
 function subMine(){const k=myKey();if(!db||!onCol||!k||subK===k)return;subK=k;
  onCol('avisos',db.collection('avisos').where('para','array-contains',k));
  onCol('enviados',db.collection('avisos').where('de','==',k));
- if(ses&&ses.tipo==='m')onCol('miscomp',db.collection('comprobantes').where('mid','==',ses.id))}
+ if(ses&&ses.tipo==='m')onCol('miscomp',db.collection('comprobantes').where('mid','==',ses.id));
+ if(esApo()){onCol('miscomp',db.collection('comprobantes').where('apo','==',ses.id));const vis={};S.famPriv={};db.doc('apoderados/'+ses.id).onSnapshot(d=>{S.apoMe=d.exists?d.data():{};((S.apoMe||{}).hijos||[]).forEach(x=>{if(!vis[x]){vis[x]=1;db.doc('privados/'+x).onSnapshot(q=>{S.famPriv[x]=q.exists?q.data():{};render()},()=>{})}});render()},()=>{})}}
 function subYape(){if(!db||subYape.on)return;subYape.on=1;try{db.doc('club/yape').onSnapshot(d=>{S.yape=d.exists?d.data():{};render()},()=>{})}catch(e){}}
 const avSeen=()=>n0(ls('club-avs-'+myKey()));
 function pendientes(){const out=[];if(can('tesoreria')){const nf=S.registro.filter(r=>(r.estado||'Nueva')==='Nueva').length;if(nf)out.push([`${nf} ${nf===1?'ficha de inscripción nueva':'fichas de inscripción nuevas'}`,'#tesoreria']);
@@ -1467,7 +1457,7 @@ const msgCard=(a,nuevo,rec)=>`<div class="q msg${nuevo?' nuevo':''}"><div class=
 function msgTargets(){const k=myKey(),lead=k==='owner'||k.startsWith('l:'),m=k.startsWith('m:')?mById(k.slice(2)):null;const g=[['g:dir','La dirección del club'],['g:tes','Tesorería']];
  if(m){const c=pv(m,'clase'),u=pv(m,'unidad');if(c)g.push(['g:inst:'+c,'Instructor(es) de '+c]);if(u)g.push(['g:cons:'+u,'Consejeros de la unidad '+u])}
  if(lead){g.push(['g:lid','Todos los líderes'],['g:club','Todo el club (conquistadores y líderes)']);CLASES.forEach(c=>g.push(['g:c:'+c,'Clase '+c+' (conquistadores)']));unidades().forEach(u=>g.push(['g:u:'+u,'Unidad '+u+' (conquistadores y consejeros)']))}
- return `<optgroup label="Grupos">${g.map(([v,l])=>`<option value="${h(v)}">${h(l)}</option>`).join('')}</optgroup><optgroup label="Líderes">${k!=='owner'?'<option value="k:owner">Dirección del club (Iván)</option>':''}${S.lideres.slice().sort(byName).filter(l=>'l:'+l.id!==k).map(l=>`<option value="k:l:${h(l.id)}">${h(l.nombre)}${l.cargo?' ('+h(l.cargo)+')':''}</option>`).join('')}</optgroup>${lead?`<optgroup label="Conquistadores">${S.miembros.filter(x=>pv(x,'unidad')).sort(byName).map(x=>`<option value="k:m:${h(x.id)}">${h(x.nombre)}</option>`).join('')}</optgroup>`:''}`}
+ return `<optgroup label="Grupos">${g.map(([v,l])=>`<option value="${h(v)}">${h(l)}</option>`).join('')}</optgroup><optgroup label="Líderes">${k!=='owner'?'<option value="k:owner">Dirección del club (Iván)</option>':''}${S.lideres.slice().sort(byName).filter(l=>'l:'+l.id!==k).map(l=>`<option value="k:l:${h(l.id)}">${h(l.nombre)}${l.cargo?' ('+h(l.cargo)+')':''}</option>`).join('')}</optgroup>${lead?`<optgroup label="Conquistadores">${S.miembros.filter(x=>pv(x,'unidad')).sort(byName).map(x=>`<option value="k:m:${h(x.id)}">${h(x.nombre)}</option>`).join('')}</optgroup>${S.apoderados.length?`<optgroup label="Apoderados">${S.apoderados.filter(x=>!x.inactivo).map(x=>`<option value="k:a:${h(x.id)}">${h(apoN(x))}</option>`).join('')}</optgroup>`:''}`:''}`}
 function resolveTo(v){if(v.startsWith('k:'))return {para:[v.slice(2)],grupo:''};const o=[...$('#msTo').options].find(x=>x.value===v);const lab=o?o.textContent:'';
  const mk=f=>S.miembros.filter(x=>pv(x,'unidad')&&f(x)).map(x=>'m:'+x.id);let p=[];
  if(v==='g:dir')p=dirKeys();else if(v==='g:tes')p=tesKeys();else if(v.startsWith('g:inst:'))p=instKeys(v.slice(7));else if(v.startsWith('g:cons:'))p=ldK(l=>l.unidad===v.slice(7));
@@ -1676,12 +1666,12 @@ function openProg(){if(!canPC())return;const f=st.pgF,p=progGet(f),fm=$('#edf');
 function progPrint(){if(!staffEx())return;const f=st.pgF,p=progGet(f),w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir.');return}
  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Programa ${h(f)} - Club Emanuel</title><style>body{font:13px system-ui,sans-serif;margin:24px}h1{font-size:18px;text-align:center}table{border-collapse:collapse;width:100%}th,td{border:1px solid #333;padding:5px 6px;text-align:center}th{background:#1f3b5b;color:#fff}td:nth-child(4){font-style:italic;font-weight:600}</style></head><body><h1>PROGRAMA DEL CLUB DE CONQUISTADORES ${h(f.split('-').reverse().join('-'))}</h1><table><thead><tr><th>Ítem</th><th>Horario</th><th>Ambiente</th><th>Descripción</th><th>Grupo</th><th>Encargado</th><th>Nombre</th></tr></thead><tbody>${p.filas.map((r,i)=>`<tr><td>${i+1}</td><td>${r.a?h(r.a+' - '+r.b):''}</td><td>${h(r.amb)}</td><td>${h(r.desc)}</td><td>${h(r.gr)}</td><td>${h(r.enc)}</td><td>${h(r.nom)}${progYt(r)?'<br><small>'+h(ytU(progYt(r)))+'</small>':''}</td></tr>`).join('')}</tbody></table>${progProx(f).length?`<h3>Anuncios</h3><ul>${progProx(f).map(a=>`<li><b>${h(fD(a.f,{day:'numeric',month:'short'}))}:</b> ${h(a.t)}</li>`).join('')}</ul>`:''}<script>print()<\/script></body></html>`);w.document.close()}
 const plTabsH=(v,gu)=>[['club','&#128197; Plan del club'],['prog','&#128203; Programa del domingo'],...(gu?[]:[['clase','&#127891; Plan de clase'],['esp','&#127941; Plan de especialidades']])].map(([k,l])=>`<button class="${v===k?'on':''}" data-act="plv" data-v="${k}">${l}</button>`).join('');
-function renderPlanes(){const gu=document.body.classList.contains('guest');if(gu&&(st.plV==='clase'||st.plV==='esp'))st.plV='club';const v=st.plV||(st.plV='club');$('#plTabs').innerHTML=plTabsH(v,gu);
+function renderPlanes(){const gu=document.body.classList.contains('guest')||esApo();if(gu&&(st.plV==='clase'||st.plV==='esp'))st.plV='club';const v=st.plV||(st.plV='club');$('#plTabs').innerHTML=plTabsH(v,gu);
  $('#pcWrap').hidden=v!=='club';$('#pgWrap').hidden=v!=='prog';$('#plWrap').hidden=v!=='clase';if(v==='club')renderPlanClub();else if(v==='prog')renderProg();else renderPlan()}
 
 /* ---------- plan de trabajo de especialidades ---------- */
 const PECAT=['Club (todos)',...CLASES];
-function renderPlanEsp(){const box=$('#peBody');if(!box)return;if($('#plTabs2'))$('#plTabs2').innerHTML=plTabsH('esp',document.body.classList.contains('guest'));const ed=admin||can('secretaria');$('#peNew').hidden=!ed;if(!st.peC)st.peC='Todas';
+function renderPlanEsp(){const box=$('#peBody');if(!box)return;if($('#plTabs2'))$('#plTabs2').innerHTML=plTabsH('esp',document.body.classList.contains('guest')||esApo());const ed=admin||can('secretaria');$('#peNew').hidden=!ed;if(!st.peC)st.peC='Todas';
  $('#pePills').innerHTML=['Todas',...PECAT].map(c=>`<button class="${c===st.peC?'on':''}" data-act="pec" data-v="${h(c)}">${CLASES.includes(c)?pin(c):''}${h(c==='Club (todos)'?'Generales del club':c)}</button>`).join('');
  const ps=S.planesp.filter(inP).sort((a,b)=>(a.desde||'9').localeCompare(b.desde||'9')),t=hoy();
  box.innerHTML=PECAT.filter(c=>st.peC==='Todas'||c===st.peC).map(cat=>{const xs=ps.filter(p=>(p.cat||'Club (todos)')===cat);if(!xs.length)return '';
@@ -2071,7 +2061,7 @@ function openAct(cid){const cap=S.capitulos.find(x=>x.id===cid),m=actor();if(!ca
 
 /* ---------- tesorería: comprobantes de Yape y datos editables ---------- */
 const yp=()=>{const c=S.config||{},y=S.yape||{};return {tesorero:y.tesorero||c.tesorero||'',yape:y.yape||c.yape||'',titular:y.titular||'',qr:okUrl(y.qr)?y.qr:'qr.png',nota:y.nota||''}};
-function renderComp(){const box=$('#cpForm');if(!box)return;const m=actor(),cu=S.cuotas.filter(inP),c=S.config||{};
+function renderComp(){const box=$('#cpForm');if(!box)return;const kd=apoKids();$('#cpKl').hidden=!kd.length;if(kd.length)fillSelect($('#cpK'),kd.map(x=>`<option value="${h(x.id)}">${h(x.nombre)}</option>`).join(''));const m=actor()||apoKid(),cu=S.cuotas.filter(inP),c=S.config||{};
  const qi=$('#tsQrImg');if(qi&&qi.getAttribute('src')!==yp().qr)qi.setAttribute('src',yp().qr);
  fillSelect($('#cpC'),cu.map(x=>`<option value="${h(x.concepto)}" data-m="${n0(x.monto)}">${h(x.concepto)} (${soles(x.monto)})</option>`).join('')+`<option value="Inscripción regular" data-m="${n0(c.insReg)||25}">Inscripción regular (${soles(n0(c.insReg)||25)})</option><option value="Inscripción plus" data-m="${n0(c.insPlus)||50}">Inscripción plus (${soles(n0(c.insPlus)||50)})</option><option value="Otro" data-m="">Otro pago</option>`);
  if(!$('#cpM').value){const o=$('#cpC').selectedOptions[0];if(o&&o.dataset.m)$('#cpM').value=o.dataset.m}
@@ -2099,7 +2089,7 @@ function openYape(){if(!can('tesoreria'))return;const Y={...S.yape},v=yp(),f=$('
  dlgClean(f);$('#ed').showModal()}
 
 /* ---------- render de lo nuevo ---------- */
-function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
@@ -2517,17 +2507,17 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(await act(async()=>{await db.collection('pagos').add({mid:c.mid,nombreM:c.nombreM||'',cid:cu?cu.id:'',concepto:c.concepto||'',monto:n0(c.monto),fecha:hoy(),metodo:'Yape',estado:'Pagado',comp:id,per:c.per||P,t:Date.now()});
    await db.doc('comprobantes/'+id).update({estado:'aprobado',por:keyN(myKey()),tr:Date.now()});
    if(/inscrip/i.test(c.concepto||''))await db.doc('privados/'+c.mid).update({p:{[c.per||P]:{inscripcion:'Pagada',plan:/plus/i.test(c.concepto)?'Plus':'Regular'}}})})){
-   toast('Pago registrado.');avisar(['m:'+c.mid],'Pago confirmado',`Tu pago de ${c.concepto} por ${soles(c.monto)} se registró correctamente. Ya puedes descargar tu comprobante en Tesorería o en Mi perfil. ¡Gracias!`,'#tesoreria')}else b.disabled=false}
+   toast('Pago registrado.');avisar(['m:'+c.mid,...(c.apo?['a:'+c.apo]:[])],'Pago confirmado',`Tu pago de ${c.concepto} por ${soles(c.monto)} se registró correctamente. Ya puedes descargar tu comprobante en Tesorería o en Mi perfil. ¡Gracias!`,'#tesoreria')}else b.disabled=false}
  else if(a==='cpno'){const c=S.comprobantes.find(x=>x.id===id);if(!c)return;const mot=prompt('¿Por qué no es válido? (se le enviará al conquistador)','No encontramos este Yape en la cuenta del club.');if(mot===null)return;
-  if(await act(()=>db.doc('comprobantes/'+id).update({estado:'rechazado',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Comprobante marcado como no válido.');avisar(['m:'+c.mid],'Comprobante no válido',`Tu comprobante de ${c.concepto} (${soles(c.monto)}) no es válido: ${mot} Si ya pagaste, comunícate con la tesorería.`,'#tesoreria')}}
+  if(await act(()=>db.doc('comprobantes/'+id).update({estado:'rechazado',nota:mot,por:keyN(myKey()),tr:Date.now()}))){toast('Comprobante marcado como no válido.');avisar(['m:'+c.mid,...(c.apo?['a:'+c.apo]:[])],'Comprobante no válido',`Tu comprobante de ${c.concepto} (${soles(c.monto)}) no es válido: ${mot} Si ya pagaste, comunícate con la tesorería.`,'#tesoreria')}}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.rqs){st.rqOpen=st.rqOpen||{};st.rqOpen[d.dataset.rqs]=d.open}},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.evsel!==undefined&&t.matches('[data-evsel]')){st.evSel=t.value;render()}});
 $('#avBtn').onclick=()=>{location.hash='#mensajes'};
 $('#cpC').onchange=()=>{const o=$('#cpC').selectedOptions[0];$('#cpM').value=o&&o.dataset.m||''};
-$('#cpGo').onclick=async()=>{const m=actor(),f=$('#cpF').files[0];if(!m){toast('Entra con tu usuario de conquistador.');return}if(!f){toast('Elige la foto o captura de tu Yape.');return}
+$('#cpGo').onclick=async()=>{const m=actor()||apoKid(),f=$('#cpF').files[0];if(!m){toast('Entra con tu usuario de conquistador.');return}if(!f){toast('Elige la foto o captura de tu Yape.');return}
  const b=$('#cpGo');b.disabled=true;toast('Subiendo la captura…');const url=await up(await shrink(f,1400));if(!url){b.disabled=false;return}
- const d={mid:m.id,nombreM:fullN(m),concepto:$('#cpC').value,monto:n0($('#cpM').value),img:url,estado:'enviado',per:P,t:Date.now()};
+ const d={mid:m.id,nombreM:fullN(m),concepto:$('#cpC').value,monto:n0($('#cpM').value),img:url,estado:'enviado',per:P,t:Date.now(),...(esApo()?{apo:ses.id}:{})};
  const ok=await act(()=>db.collection('comprobantes').add(d));b.disabled=false;
  if(ok){$('#cpF').value='';toast('Comprobante enviado. Te llegará un aviso cuando la tesorería lo revise.');avisar(tesKeys(),'Nuevo comprobante de Yape',`${m.nombre} envió su Yape de ${d.concepto} (${soles(d.monto)}).`,'#tesoreria')}};
 $('#esN').addEventListener('change',()=>{const a=areaDe($('#esN').value);if(a)$('#esA').value=a});
@@ -2599,6 +2589,150 @@ $('#chatX').onclick=()=>{$('#chat').hidden=true};
 $('#chatQ').onclick=e=>{const b=e.target.closest('button');if(b)chatAsk(b.textContent)};
 $('#chatF').onsubmit=e=>{e.preventDefault();const q=$('#chatI').value.trim();$('#chatI').value='';chatAsk(q)};
 
+/* ---------- portada: ingreso, inscripción y pago ---------- */
+/* lo que puede leer un apoderado (igual que en las reglas de Firestore) */
+const APOC=['info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','planes','planesp','espcarp','espeval','libros','capitulos','reqopo','copo','movimientos','planclub','programa','reqapr'];
+const WEB='https://club-emanuel.web.app';
+function esApo(){return !!(ses&&ses.tipo==='a')}
+function apoKids(){return esApo()?((S.apoMe&&S.apoMe.hijos)||[]).map(id=>mById(id)).filter(Boolean):[]}
+function apoKid(){const k=apoKids(),s=$('#cpK');return k.find(x=>s&&x.id===s.value)||k[0]||null}
+const digs=s=>String(s||'').replace(/\D/g,'');
+const waL=(t,x)=>{const d=digs(t);return `https://wa.me/${d.length===9?'51'+d:d}${x?'?text='+encodeURIComponent(x):''}`};
+const telK=t=>digs(t).slice(-9);
+let ptIns=false;
+function dentro(){return !!(ses||owner||myLider()||(myId&&S.miembros.find(m=>m.uid===myId)))}
+function portFondo(ft,sh,o){o=o||{};const ok=okUrl(o.img)&&!o.img.startsWith('#'),k=ok?o.img.length+o.img.slice(-40):'';if((ft.dataset.k||'')!==k){ft.dataset.k=k;ft.style.backgroundImage=ok?`url("${o.img.replace(/"/g,'')}")`:'';ft.classList.toggle('on',ok)}
+ ft.style.backgroundPosition=o.pos||'center';sh.style.opacity=o.osc===undefined||o.osc===null?.28:n0(o.osc)/100}
+function renderPort(){const fuera=authReady?!dentro():!ses&&ls('club-own')!=='1';const on=fuera||ptIns;document.body.classList.toggle('port-on',on);if(!on)return;
+ const p=$('#port');p.classList.toggle('ptx',ptIns);$('#ptBk').textContent=fuera?'Volver al ingreso':'Volver a la app';portFondo($('#ptFt'),$('#ptSh'),S.port);$('#ptI').hidden=$('#instBtn').hidden;
+ const c=S.config||{},y=yp(),q=$('#ptQi');if(q.getAttribute('src')!==y.qr)q.setAttribute('src',y.qr);$('#ptYn').textContent=y.yape||'';$('#ptYt').textContent=[y.titular||y.tesorero,y.nota].filter(Boolean).join('. ');$('#ptCp').hidden=!y.yape;
+ const r=n0(c.insReg)||25,pl=n0(c.insPlus)||50,k=r+'|'+pl;if($('#ptPl').dataset.k!==k){$('#ptPl').dataset.k=k;$('#ptPl').innerHTML=`<label><input type="radio" name="ptT" value="Regular" checked><b>Regular</b><strong>S/ ${r}</strong><span>${h(INS_REG.join(', '))}.</span></label><label><input type="radio" name="ptT" value="Plus"><b>Plus, con polo</b><strong>S/ ${pl}</strong><span>Todo lo de la regular y el polo del club.</span></label>`}
+ const tl=String(c.telefonos||'').split(/[,;/]+/).map(x=>x.trim()).filter(Boolean);$('#ptOl').innerHTML='Pídele una nueva al director o al tesorero'+(tl.length?': '+tl.map(t=>`<a href="${h(waL(t,'Hola, olvidé mi contraseña de la página del Club Emanuel.'))}" target="_blank" rel="noopener">${h(t)}</a>`).join(', '):'')+'.'}
+function abrirIns(){$('#ptR').hidden=false;$('#ptOk').hidden=true;const a=S.apoMe;if(esApo()&&a)[['A','nombre'],['P','apellido'],['E','correo'],['T','telefono']].forEach(([k,c])=>{const i=$('#pr'+k);if(!i.value)i.value=a[c]||''});
+ ptIns=true;renderPort();$('#ptP2').scrollTop=0}
+function cerrarIns(){ptIns=false;renderPort();if(!document.body.classList.contains('port-on'))$('#port').classList.remove('ptx')}
+const rad=n=>{const x=document.querySelector(`#ptR input[name=${n}]:checked`);return x?x.value:''};
+$('#prK').innerHTML=opts(['',...CLASES]);
+$('#ptV').onclick=()=>{const c=$('#ptC'),v=c.type==='password';c.type=v?'text':'password';$('#ptV').textContent=v?'Ocultar':'Ver';$('#ptV').setAttribute('aria-label',v?'Ocultar la contraseña':'Mostrar la contraseña')};
+$('#ptO').onclick=()=>{$('#ptOl').hidden=!$('#ptOl').hidden};
+$('#ptCp').onclick=async()=>{try{await navigator.clipboard.writeText(digs(yp().yape));toast('Número copiado.')}catch(e){toast('Número de Yape: '+yp().yape)}};
+/* solo el dueño puede leer las contraseñas: así una cuenta de Google ajena no entra */
+async function esDueno(){try{await db.doc('credenciales/_').get();return true}catch(e){return (e&&e.code)!=='permission-denied'}}
+async function entrarGoogle(eEl){eEl.textContent='';try{await BK.loginGoogle()}catch(x){eEl.textContent='No se pudo entrar con Google.';return}
+ if(!await esDueno()){await BK.logout();eEl.textContent='Esa cuenta de Google no es la del director. Entra con tu usuario del club.';return}ls('club-ses','');ls('club-own','1');location.reload()}
+$('#ptG').hidden=!FB;$('#ptG').onclick=()=>entrarGoogle($('#ptE'));
+async function entrar(u,p,eEl,sb,fin){u=u.trim().toLowerCase();p=p.trim();eEl.textContent='';
+ if(FB){sb.disabled=true;
+  try{const us=await BK.login(u,p);if(!u.includes('@')){const d=await db.doc('cuentas/'+u).get();const c=d.exists?d.data():{};
+    if(c.tipo==='a'){const r=await db.doc('roles/'+us.uid).get();if(!r.exists){await BK.logout();sb.disabled=false;eEl.textContent='Tu acceso está desactivado. Habla con la tesorería del club.';return}}
+    ses={u,tipo:c.tipo,id:c.ref,n:c.n||u};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m')ls('club-yo',c.ref);if(c.tipo==='a')history.replaceState(null,'','#familia')}else{ls('club-ses','')}location.reload()}
+  catch(x){sb.disabled=false;const k=x&&x.code||'';eEl.textContent=/network/i.test(k)?'Sin conexión. Intenta de nuevo.':/too-many/.test(k)?'Demasiados intentos. Espera unos minutos.':'Usuario o contraseña incorrectos.'}return}
+ const c=S.cuentas.find(x=>x.id===u);
+ if(!c||(await sha(c.s+p))!==c.h){eEl.textContent='Usuario o contraseña incorrectos.';return}
+ ses={u,tipo:c.tipo,id:c.ref,n:c.n};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m'){yo=c.ref;ls('club-yo',yo)}st.rqClase='';st.unSel='';if(c.tipo==='a')location.hash='#familia';if(fin)fin();toast('¡Hola, '+short(c.n)+'!');subMine();render()}
+$('#ptF').onsubmit=e=>{e.preventDefault();entrar($('#ptU').value,$('#ptC').value,$('#ptE'),e.target.querySelector('[type=submit]'))};
+$('#ptR').onchange=e=>{const t=e.target;if(t.name==='ptM'){const y=t.value==='Yape';$('#ptQr').style.display=$('#prYl').style.display=y?'':'none';$('#ptEf').hidden=y}};
+$('#ptR').onsubmit=async e=>{e.preventDefault();const g=k=>$('#pr'+k).value.trim().replace(/\s+/g,' '),er=$('#prEr'),b=$('#prGo');er.textContent='';
+ const d={nombre:g('N'),nac:g('B'),clase:$('#prK').value,salud:g('S'),apNom:g('A'),apApe:g('P'),apoderado:g('A')+' '+g('P'),parentesco:$('#prV').value,correo:g('E').toLowerCase(),telefono:g('T'),via:$('#prW').value,plan:rad('ptT')||'Regular',metodo:rad('ptM')||'Yape',nuevo:rad('ptN')==='1',seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
+ if(d.nombre.split(' ').length<2){er.textContent='Escribe nombres y apellidos del conquistador.';$('#prN').focus();return}
+ if(digs(d.telefono).length<9){er.textContent='Revisa el número de WhatsApp: debe tener 9 dígitos.';$('#prT').focus();return}
+ const yf=$('#prY').files[0];if(d.metodo==='Yape'&&!yf){er.textContent='Adjunta la captura del Yape para que el tesorero pueda aprobarlo.';return}
+ if(!db){er.textContent='No hay conexión con el club. Intenta en un momento.';return}
+ b.disabled=true;b.textContent='Enviando…';
+ try{if(d.metodo==='Yape')try{d.yapeImg=await imgData(yf,1000)}catch(x){throw new Error('No se pudo leer la captura. Prueba con otra foto (JPG o PNG).')}
+  await Promise.race([db.collection('registro').add(d),new Promise((_,j)=>setTimeout(()=>j(new Error('La conexión está lenta. Revisa tu internet antes de volver a enviar.')),25000))]);
+  const y=yp();$('#ptOk').innerHTML=`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2b6a50"/><path d="M18 33l10 10 19-21" fill="none" stroke="#f2d13c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Registro enviado</h2><p>El tesorero revisará el pago de <b>${h(d.nombre)}</b>. Cuando lo apruebe, te enviará tu usuario y contraseña por ${d.via==='Correo'?'correo a <b>'+h(d.correo)+'</b>':'WhatsApp al <b>'+h(d.telefono)+'</b>'}.</p>${y.yape?`<a class="btn b2" style="text-decoration:none" href="${h(waL(y.yape,`Hola. Soy ${d.apoderado}. Registré en la página el pago de la inscripción ${d.plan} de ${d.nombre} (${d.metodo}). Por favor, revísalo.`))}" target="_blank" rel="noopener">Avisar al tesorero por WhatsApp</a>`:''}<button type="button" class="b1" data-act="ptback">${dentro()?'Volver a la app':'Volver al ingreso'}</button><button type="button" class="ln" data-act="ptins">Inscribir a otro hijo</button>`;
+  ['N','B','S','Y'].forEach(k=>$('#pr'+k).value='');$('#prK').value='';$('#prX').checked=false;$('#ptR').hidden=true;$('#ptOk').hidden=false;$('#ptP2').scrollTop=0}
+ catch(x){er.textContent=x&&x.code==='permission-denied'?'No se pudo enviar. Revisa los datos e intenta de nuevo.':(x&&x.message)||'No se pudo enviar.'}
+ b.disabled=false;b.textContent='Enviar registro de pago'};
+/* foto del fondo de la portada (solo el director) */
+async function portImg(file){const bm=await createImageBitmap(file);let k=Math.min(1,1920/Math.max(bm.width,bm.height)),q=.8,out='';const cv=document.createElement('canvas');
+ for(let i=0;i<10;i++){cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<680000)break;k*=.86;q=Math.max(.6,q-.05)}return out}
+function openPortEd(){if(!owner)return;const T={pos:'center',osc:28,...(S.port||{})},f=$('#edf');
+ f.innerHTML=`<h3>Foto de la portada</h3><p class="note">Es el fondo de la página de ingreso. La ve cualquiera que abra el enlace: si salen niños, pide permiso a sus padres.</p>
+ <div class="ptprev"><div class="pt-bg"></div><i></i></div>
+ <label for="peI">Elegir foto (mejor horizontal)<input id="peI" type="file" accept="image/*"></label>
+ <div class="cols"><label for="peP">Parte que se ve<select id="peP">${[['center','Centro'],['center top','Arriba'],['center bottom','Abajo'],['left center','Izquierda'],['right center','Derecha']].map(([v,l])=>`<option value="${v}"${T.pos===v?' selected':''}>${l}</option>`).join('')}</select></label><label for="peO">Oscurecer la foto<input id="peO" type="range" min="0" max="75" step="5" value="${n0(T.osc)}"></label></div>
+ <p class="note" id="peM"></p><div class="acts" style="justify-content:flex-end"><button type="button" id="peX">Usar el dibujo original</button><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ const bg=f.querySelector('.pt-bg');bg.appendChild(document.querySelector('#port .pt-esc').cloneNode(true));bg.insertAdjacentHTML('beforeend','<div class="pt-ft" id="peF"></div><div class="pt-sh" id="peS"></div>');
+ const sync=()=>{portFondo($('#peF'),$('#peS'),T);$('#peX').hidden=!T.img};
+ $('#peI').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;$('#peM').textContent='Preparando la foto…';try{T.img=await portImg(fl);$('#peM').textContent=''}catch(x){$('#peM').textContent='No se pudo leer esa imagen. Prueba con JPG o PNG.'}sync()};
+ $('#peP').onchange=e=>{T.pos=e.target.value;sync()};$('#peO').oninput=e=>{T.osc=n0(e.target.value);sync()};$('#peX').onclick=()=>{T.img='';sync()};$('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();if(await act(()=>db.doc('club/portada').set({img:T.img||'',pos:T.pos,osc:n0(T.osc),t:Date.now()}))){$('#ed').close();toast('Portada guardada.')}};
+ sync();dlgClean(f);$('#ed').showModal()}
+
+/* ---------- apoderados: aprobación del pago, usuario y envío ---------- */
+const apoCr=id=>S.credenciales.find(c=>c.tipo==='a'&&c.ref===id);
+const apoN=a=>[a.nombre,a.apellido].filter(Boolean).join(' ');
+const apoBusca=(tel,mail)=>S.apoderados.find(a=>(telK(tel).length===9&&telK(a.telefono)===telK(tel))||(mail&&String(a.correo||'').toLowerCase()===String(mail).toLowerCase()));
+const apoCred=(id,a)=>genCred('a',id,{id,nombre:String(a.nombre||'').split(' ')[0]+' '+(a.apellido||'')});
+const apoMsg=(a,c,ex)=>`Hola, ${String(a.nombre||'').split(' ')[0]}. ${ex||'Te enviamos tu acceso a la página del Club Emanuel.'}\n\nTu usuario de apoderado:\nUsuario: ${c.u||c.usuario}\nContraseña: ${c.clave}\n\nIngresa aquí: ${WEB}\nGuarda estos datos y no los compartas.`;
+function envDlg(tit,a,msg,c){const f=$('#edf'),mail=a.correo?`mailto:${encodeURIComponent(a.correo)}?subject=${encodeURIComponent('Club Emanuel: '+tit)}&body=${encodeURIComponent(msg.replace(/\n/g,'\r\n'))}`:'',cor=a.via==='Correo'&&mail;
+ const w=digs(a.telefono).length>=9?`<a class="btn${cor?'':' pri'}" href="${h(waL(a.telefono,msg))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`:'',m=mail?`<a class="btn${cor||!w?' pri':''}" href="${h(mail)}">Enviar por correo</a>`:'';
+ f.innerHTML=`<h3>${h(tit)}</h3><p>Para <b>${h(apoN(a))}</b>${a.telefono?', '+h(a.telefono):''}${a.correo?', '+h(a.correo):''}</p>${c?`<div class="cred"><span>Usuario</span><code>${h(c.u||c.usuario)}</code><span>Contraseña</span><code>${h(c.clave)}</code></div>`:''}<p class="note">Se abre el mensaje ya escrito: solo tienes que tocar Enviar.</p><div class="acts">${cor?m+w:w+m}<button type="button" id="enC">Copiar mensaje</button></div><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Listo</button></div>`;
+ $('#enC').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast('Mensaje copiado.')}catch(e){toast('No se pudo copiar.')}};$('#edX').onclick=()=>$('#ed').close();f.onsubmit=e=>e.preventDefault();f.oninput=f.onchange=null;if(!$('#ed').open)$('#ed').showModal()}
+function openApr(id){if(!can('tesoreria'))return;const r=S.registro.find(x=>x.id===id)||{},rid=r.id||Array.from(crypto.getRandomValues(new Uint8Array(8))).map(x=>x.toString(16).padStart(2,'0')).join(''),f=$('#edf'),c=S.config||{};
+ const pN=r.apNom||String(r.apoderado||'').split(' ')[0]||'',pA=r.apApe||String(r.apoderado||'').split(' ').slice(1).join(' ');
+ const m0=r.mid?mById(r.mid):S.miembros.find(x=>r.nombre&&(norm(fullN(x))===norm(r.nombre)||norm(x.nombre)===norm(r.nombre)));const per0=c.periodo&&periodos().includes(c.periodo)?c.periodo:P;
+ f.innerHTML=`<h3>${r.id?'Aprobar pago y crear usuario':'Dar usuario a un apoderado'}</h3>${okUrl(r.yapeImg)?`<img class="cpimg" src="${h(r.yapeImg)}" alt="Captura del Yape" data-act="cpz" title="Toca para ampliar">`:r.metodo==='Efectivo'?'<p class="aviso" style="margin:0">Dijo que paga en efectivo. Aprueba solo si ya recibiste el dinero.</p>':''}
+ <fieldset class="fl"><legend>Conquistador</legend><label for="aqM">Vincular con<select id="aqM"><option value="">${h(r.nombre?'Crear: '+r.nombre:'Elige un conquistador')}</option>${S.miembros.slice().sort(byName).map(x=>`<option value="${h(x.id)}"${m0&&m0.id===x.id?' selected':''}>${h(fullN(x))}</option>`).join('')}</select></label><p class="note" id="aqI" style="margin:0"></p>
+ <div class="cols" id="aqNw"><label for="aqU">Unidad<select id="aqU">${opts(['',...unidades()],r.unidad||'')}</select></label><label for="aqK">Clase<select id="aqK">${opts(['',...CLASES],r.clase||'')}</select></label></div></fieldset>
+ <fieldset class="fl"><legend>Pago</legend><label class="ck"><input type="checkbox" id="aqG">Registrar el pago de la inscripción</label><div id="aqPg"><div class="cols"><label for="aqP">Periodo<select id="aqP">${opts(periodos(),per0)}</select></label><label for="aqT">Inscripción<select id="aqT">${opts(['Regular','Plus'],r.plan||'Regular')}</select></label></div><div class="cols"><label for="aqS">Monto (S/)<input id="aqS" type="number" min="0" step="0.5"></label><label for="aqO">Medio<select id="aqO">${opts(['Yape','Efectivo'],r.metodo||'Yape')}</select></label></div></div></fieldset>
+ <fieldset class="fl"><legend>Apoderado</legend><div class="cols"><label for="aqN">Nombre<input id="aqN" required value="${h(pN)}"></label><label for="aqA">Apellido<input id="aqA" required value="${h(pA)}"></label></div><div class="cols"><label for="aqW">WhatsApp<input id="aqW" type="tel" value="${h(r.telefono)}"></label><label for="aqE">Correo<input id="aqE" type="email" value="${h(r.correo)}"></label></div><p class="note" id="aqY" style="margin:0"></p></fieldset>
+ <p class="minus" id="aqX" role="alert"></p><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">${r.id?'Aprobar y crear usuario':'Crear usuario'}</button></div>`;
+ let tocG=false;const mon=()=>{$('#aqS').value=$('#aqT').value==='Plus'?n0(c.insPlus)||50:n0(c.insReg)||25};
+ const ya=()=>{const p=((priv($('#aqM').value).p||{})[$('#aqP').value])||{};return ['Pagada','Exonerada'].includes(p.inscripcion)};
+ const sy=()=>{const mid=$('#aqM').value,pr=priv(mid);$('#aqNw').style.display=mid||!r.nombre?'none':'';if(!tocG)$('#aqG').checked=!!r.id&&!ya();$('#aqPg').style.display=$('#aqG').checked?'':'none';
+  $('#aqI').textContent=mid?['El apoderado verá el avance y los pagos de este conquistador. Confirma que sea su familia.',(pr.apoderado||pr.telefono)&&'Contacto registrado: '+[pr.apoderado,pr.telefono].filter(Boolean).join(', ')+'.',ya()&&'Su inscripción '+$('#aqP').value+' ya figura pagada.'].filter(Boolean).join(' '):r.nombre&&r.nuevo===false?'Dijo que ya está en el club, pero no encontré ese nombre. Búscalo en la lista.':'';
+  const a=apoBusca($('#aqW').value,$('#aqE').value),cr=a&&apoCr(a.id);$('#aqY').textContent=a?`Ya tiene usuario${cr?' ('+cr.usuario+')':''}: ${apoN(a)}. Se le añadirá este conquistador y el mensaje irá al contacto que ya tenía guardado.`:'Se le creará un usuario y una contraseña automáticamente.'};
+ f.oninput=null;f.onchange=e=>{if(e.target.id==='aqG')tocG=true;if(e.target.id==='aqT')mon();sy()};mon();sy();
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]'),er=$('#aqX'),v=k=>$('#aq'+k).value.trim();er.textContent='';
+  let mid=v('M');const nuevo=!mid;if(nuevo&&!r.nombre){er.textContent='Elige el conquistador.';return}if(digs(v('W')).length<9&&!v('E')){er.textContent='Pon un WhatsApp o un correo para enviarle el usuario.';return}
+  const per=v('P'),plan=v('T'),pago=$('#aqG').checked,monto=n0(v('S')),nomM=nuevo?r.nombre:fullN(mById(mid)),D={N:v('N'),A:v('A'),W:v('W'),E:v('E').toLowerCase(),U:v('U'),K:v('K'),O:v('O')};sb.disabled=true;sb.textContent='Guardando…';
+  /* cada paso usa un código fijo de la ficha: si algo falla y se repite, no se duplica */
+  try{if(nuevo){mid='r'+rid;await db.doc('miembros/'+mid).set({nombre:r.nombre,unidad:D.U,t:Date.now(),p:{[per]:{unidad:D.U,clase:D.K,saldo:0}}})}
+   const pr=priv(mid),dp={};[['apoderado',D.N+' '+D.A],['telefono',D.W],['nac',r.nac],['salud',r.salud]].forEach(([k,x])=>{if(x&&!pr[k])dp[k]=x});if(pago)dp.p={[per]:{inscripcion:'Pagada',plan}};
+   if(Object.keys(dp).length)await db.doc('privados/'+mid).update(dp);
+   if(pago){const cu=S.cuotas.find(x=>perOf(x)===per&&/^inscripci/i.test(x.concepto||''));await db.doc('pagos/ins'+rid).set({mid,nombreM:nomM,cid:cu?cu.id:'',concepto:'Inscripción '+plan.toLowerCase(),monto,fecha:hoy(),metodo:D.O,estado:'Pagado',per,t:Date.now()})}
+   let a=apoBusca(D.W,D.E),cred=a&&apoCr(a.id);const aid=a?a.id:'p'+rid;
+   if(a)await db.doc('apoderados/'+aid).update({hijos:[...new Set([...(a.hijos||[]),mid])]});
+   else{a={nombre:D.N,apellido:D.A,telefono:D.W,correo:D.E,parentesco:r.parentesco||'',via:r.via||'WhatsApp',hijos:[mid],t:Date.now()};await db.doc('apoderados/'+aid).set(a)}
+   if(!cred||a.inactivo){cred=await apoCred(aid,a);if(a.inactivo)await db.doc('apoderados/'+aid).update({inactivo:false})}
+   if(r.id)await db.doc('registro/'+r.id).update({estado:'Aprobada',...(pago?{inscripcion:'Pagada'}:{}),mid,apo:aid,por:keyN(myKey()),tr:Date.now()});
+   if(pago)avisar(['a:'+aid,...(nuevo?[]:['m:'+mid])],'Inscripción confirmada',`La inscripción ${plan} ${per} de ${nomM} por ${soles(monto)} quedó registrada. ¡Gracias!`,'#tesoreria');
+   envDlg('Usuario de apoderado listo',a,apoMsg(a,cred,pago?`La tesorería del Club Emanuel aprobó la inscripción ${plan} ${per} de ${nomM} (${soles(monto)}).`:`Ya puedes ver en la página del Club Emanuel el avance de ${nomM}.`),cred)}
+  catch(x){console.warn(x);sb.disabled=false;sb.textContent=r.id?'Aprobar y crear usuario':'Crear usuario';er.textContent='No se pudo terminar: '+(x&&x.message||x)+' Vuelve a intentar; no se duplicará nada.'}};
+ dlgClean(f);$('#ed').showModal()}
+function openApoEd(id){const a=S.apoderados.find(x=>x.id===id);if(!a||!can('tesoreria'))return;const f=$('#edf');
+ f.innerHTML=`<h3>Editar apoderado</h3><div class="cols"><label for="aeN">Nombre<input id="aeN" required value="${h(a.nombre)}"></label><label for="aeA">Apellido<input id="aeA" required value="${h(a.apellido)}"></label></div><div class="cols"><label for="aeW">WhatsApp<input id="aeW" type="tel" value="${h(a.telefono)}"></label><label for="aeE">Correo<input id="aeE" type="email" value="${h(a.correo)}"></label></div>
+ <fieldset class="fl"><legend>Conquistadores a su cargo</legend>${(a.hijos||[]).map(x=>`<label class="ck"><input type="checkbox" data-hj="${h(x)}" checked>${h(fullN(mAny(x))||x)}</label>`).join('')}<label for="aeH">Añadir<select id="aeH"><option value="">Ninguno</option>${S.miembros.filter(x=>!(a.hijos||[]).includes(x.id)).sort(byName).map(x=>`<option value="${h(x.id)}">${h(fullN(x))}</option>`).join('')}</select></label></fieldset>
+ <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();f.onsubmit=async e=>{e.preventDefault();const hj=[...f.querySelectorAll('[data-hj]:checked')].map(x=>x.dataset.hj);if($('#aeH').value)hj.push($('#aeH').value);
+  if(await act(()=>db.doc('apoderados/'+id).update({nombre:$('#aeN').value.trim(),apellido:$('#aeA').value.trim(),telefono:$('#aeW').value.trim(),correo:$('#aeE').value.trim().toLowerCase(),hijos:hj}))){$('#ed').close();toast('Apoderado guardado.')}};
+ $('#ed').showModal()}
+function renderApo(){const el=$('#tsApo');if(!el||!can('tesoreria'))return;
+ el.innerHTML=S.apoderados.slice().sort((x,y)=>apoN(x).localeCompare(apoN(y),'es')).map(a=>{const c=apoCr(a.id);return `<div class="apr"><div><strong>${h(apoN(a))}</strong> ${a.inactivo?'<span class="tag no">Sin acceso</span>':c?`<code>${h(c.usuario)}</code>`:'<span class="tag p">Sin usuario</span>'}<p class="note">${h([(a.hijos||[]).map(x=>(mAny(x)||{}).nombre).filter(Boolean).join(', ')||'Sin conquistadores',a.telefono,a.correo].filter(Boolean).join(' · '))}</p></div><div class="acts">${c&&!a.inactivo?`<button class="sm" data-act="apoenv" data-id="${h(a.id)}">Enviar usuario</button>`:''}<button class="sm" data-act="apocla" data-id="${h(a.id)}">${a.inactivo?'Devolver acceso':c?'Nueva contraseña':'Crear usuario'}</button><button class="sm" data-act="apoed" data-id="${h(a.id)}">Editar</button>${a.inactivo?'':`<button class="sm dan" data-act="apoqui" data-id="${h(a.id)}">Quitar acceso</button>`}</div></div>`}).join('')||empty('Aún no hay apoderados con usuario. Se crean al aprobar un registro de pago.')}
+
+/* ---------- mi familia (apoderado) ---------- */
+function renderFam(){const el=$('#faBox');if(!el||!esApo())return;const ks=apoKids();$('#faHi').textContent=`Hola, ${short(ses.n||'')}. Aquí ves el avance y los pagos de tus hijos en ${P}.`;
+ const bar=(t,v)=>`<div class="row"><span>${t}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`;const rk=S.miembros.filter(x=>pv(x,'unidad')).sort((a,b)=>sal(b)-sal(a));
+ el.innerHTML=ks.map(m=>{const c=pv(m,'clase'),u=pv(m,'unidad'),pr=c?progreso(m,c):null,i=rk.findIndex(x=>x.id===m.id)+1,as=S.asistencia.filter(a=>inP(a)&&a.unidad===u&&(a.v!==2||a.estado==='aprob')),si=as.filter(a=>{const r=(a.regs||{})[m.id];return r&&(r.ll||n0(r.pts)>0)}).length,es=S.especialidades.filter(e=>e.mid===m.id&&inP(e)&&e.nombre),pp=((((S.famPriv||{})[m.id]||{}).p||{})[P])||{};
+  return `<div class="famp"><div class="panel pfh" style="--cc:${c?CC[c]:'var(--gold)'}"><div class="pfa">${av(m,'xl')}</div><div class="pfi"><h2>${h(fullN(m))}</h2><div class="chips">${u?`<span class="chip">Unidad ${h(u)}</span>`:'<span class="chip">Unidad por asignar</span>'}${c?`<span class="chip">${pin(c)}Clase ${h(c)}</span>`:''}</div></div></div>
+  <div class="eskpi pfkp"><div><b>${sal(m)}</b><span>pioneros</span></div><div><b>${i?i+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${si}${as.length?'/'+as.length:''}</b><span>domingos asistidos</span></div><div><b>${es.length}</b><span>especialidades</span></div></div>
+  <div class="grid2" style="align-items:start"><div class="panel"><h3>Avance de clase</h3>${pr?`<div class="rows">${bar('Clase regular',pr.reg?pr.regD/pr.reg:0)}${pr.adv?bar('Avanzada',pr.advD/pr.adv):''}</div><p class="note">${pr.regD} de ${pr.reg} requisitos regulares de ${h(c)}.</p>`:'<p class="note">Aún no tiene clase asignada.</p>'}${es.length?`<h4>Especialidades</h4><div class="chips">${es.map(e=>`<span class="chip t">${h(e.nombre)}</span>`).join('')}</div>`:''}</div>
+  <div class="panel"><h3>Inscripción ${h(P)}</h3><div class="chips"><span class="tag ${['Pagada','Exonerada'].includes(pp.inscripcion)?'ok':'p'}">Inscripción ${h((pp.inscripcion||'pendiente').toLowerCase())}</span>${pp.plan?`<span class="tag">Plan ${h(pp.plan)}</span>`:''}<span class="tag ${pp.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((pp.seguro||'pendiente').toLowerCase())}</span></div><div class="list" style="margin-top:12px">${(S.miscomp||[]).filter(x=>x.mid===m.id).sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,5).map(cpRow).join('')}</div><a class="btn sm" href="#tesoreria" style="margin-top:12px">Pagar una cuota</a></div></div></div>`}).join('')||empty('Aún no tienes conquistadores vinculados. Habla con la tesorería del club.');
+ const ev=S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).slice(0,4);$('#faEv').innerHTML=ev.map(e=>`<div class="file n"><div><strong>${h(e.titulo)}</strong><small>${h([fD(e.fecha,{weekday:'long',day:'numeric',month:'long'}),e.hora,e.lugar].filter(Boolean).join(', '))}</small></div></div>`).join('')||empty('No hay actividades próximas.')}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,ap=()=>S.apoderados.find(x=>x.id===id);
+ if(a==='ptins')abrirIns();else if(a==='ptback')cerrarIns();else if(a==='ptedit')openPortEd();else if(a==='apr')openApr(id||'');else if(a==='apoed')openApoEd(id);
+ else if(a==='aprno'){const r=S.registro.find(x=>x.id===id);if(!r)return;const mot=prompt('¿Por qué no es válido? (se lo enviarás al apoderado)','No encontramos este pago en la cuenta del club.');if(mot===null)return;
+  if(await act(()=>db.doc('registro/'+id).update({estado:'Rechazada',nota:mot,por:keyN(myKey()),tr:Date.now()}))){const pA={nombre:r.apNom||r.apoderado||'',apellido:r.apApe||'',telefono:r.telefono,correo:r.correo,via:r.via};envDlg('Registro no válido',pA,`Hola, ${String(pA.nombre).split(' ')[0]}. Revisamos el registro de pago de ${r.nombre} en el Club Emanuel y no pudimos aprobarlo: ${mot} Si ya pagaste, respóndenos por aquí o regístralo de nuevo en ${WEB}`)}}
+ else if(a==='apoenv'){const x=ap(),c=x&&apoCr(id);if(c)envDlg('Usuario de apoderado',x,apoMsg(x,c),c)}
+ else if(a==='apocla'){const x=ap();if(!x)return;b.disabled=true;let c=null;if(await act(async()=>{c=await apoCred(id,x);if(x.inactivo)await db.doc('apoderados/'+id).update({inactivo:false})}))envDlg('Contraseña nueva lista',x,apoMsg(x,c),c);b.disabled=false}
+ else if(a==='apoqui'){const x=ap();if(!x||!confirm(`¿Quitar el acceso de ${apoN(x)}? Ya no podrá entrar. Puedes devolvérselo después.`))return;const cu=S.cuentas.find(c=>c.tipo==='a'&&c.ref===id);
+  if(await act(async()=>{if(cu&&cu.uid)await db.doc('roles/'+cu.uid).delete();await db.doc('apoderados/'+id).update({inactivo:true})}))toast('Acceso quitado.')}
+});
+
 /* ---------- data ---------- */
 render();
 const status=$('#status');
@@ -2610,13 +2744,15 @@ const timer=setTimeout(()=>{if(!db)noDb()},10000);
  document.body.classList.toggle('admin',admin);authReady=true;render();
  try{assets=await BK?.use?.('assets')}catch(e){}
  try{db=await BK?.use?.('db')}catch(e){db=null}
- if(FB&&!myId&&ses){ses=null;ls('club-ses','')}
+ if(FB&&!myId){ls('club-own','');if(ses){ses=null;ls('club-ses','');render()}}
+ if(FB&&owner&&db){ls('club-own','1');esDueno().then(ok=>{if(!ok){ls('club-own','');BK.logout().then(()=>location.reload())}})}
  if(!db){clearTimeout(timer);noDb();return}
  let first=true;
  const on=(col,q)=>q.onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.id}));if(col==='miembros'||col==='lideres'){S[col].forEach(x=>{x.full=x.nombre;x.nombre=nombreCorto(x.nombre)});S[col+'Inh']=S[col].filter(x=>x.inactivo);S[col]=S[col].filter(x=>!x.inactivo)}if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);status.classList.remove('on')}render()},()=>{});
- for(const c of COLS){const q=c==='movimientos'?db.collection(c).orderBy('t','desc').limit(600):db.collection(c);on(c,q)}
+ for(const c of FB&&!myId?[]:esApo()?COLS.filter(x=>APOC.includes(x)):COLS){const q=c==='movimientos'?db.collection(c).orderBy('t','desc').limit(600):db.collection(c);on(c,q)}
  onCol=on;subAdm();subMine();subYape();
- db.doc('club/config').onSnapshot(d=>{S.config=d.exists?{...d.data()}:{};if(!perChosen||!periodos().includes(P)){P=S.config.periodo&&periodos().includes(S.config.periodo)?S.config.periodo:periodos()[0]}render()},()=>{});
+ db.doc('club/portada').onSnapshot(d=>{S.port=d.exists?d.data():{};render()},()=>{});
+ db.doc('club/config').onSnapshot(d=>{if(FB&&!myId){clearTimeout(timer);status.classList.remove('on')}S.config=d.exists?{...d.data()}:{};if(!perChosen||!periodos().includes(P)){P=S.config.periodo&&periodos().includes(S.config.periodo)?S.config.periodo:periodos()[0]}render()},()=>{});
 })();
 
 
