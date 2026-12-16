@@ -69,7 +69,7 @@ function nombreCorto(n){const s=String(n||'').replace(/\(.*?\)/g,' ').replace(/\
  for(let i=0;i<w.length;i++){if(PART.has(w[i].toLowerCase())&&i<w.length-1){const g=[];let j=i;while(j<w.length-1&&PART.has(w[j].toLowerCase()))g.push(w[j++]);g.push(w[j]);t.push(g.join(' '));i=j}else t.push(w[i])}
  if(t.length<=2)return t.join(' ');if(t.length===3)return t[0]+' '+t[1];return t[0]+' '+t[t.length-2]}
 const fullN=x=>(x&&(x.full||x.nombre))||'';
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400)};
+const toast=t=>{const e=$('#toast');e.textContent=t;/* por encima de cualquier ventana abierta */try{if(e.showPopover){e.popover='manual';if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}}catch(x){}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400)};
 const fail=e=>toast(e&&e.code==='invalid_argument'?'No tienes permiso para guardar aquí. Pide acceso de Colaborador al director.':'No se pudo guardar: '+(e&&e.message||e));
 async function act(fn){if(!db){toast('Entra con tu cuenta de claude.ai para guardar.');return false}try{await fn();return true}catch(e){fail(e);return false}}
 const EXT={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","application/pdf":"pdf"};
