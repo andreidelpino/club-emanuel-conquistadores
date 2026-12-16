@@ -1831,7 +1831,7 @@ const cYo=c=>{const m=sesM();return m&&pv(m,'clase')===c?m:null};
 /* lectura de páginas (solo con sesión) */
 const cpImg={};
 function dget(p){const r=db.doc(p);if(r.get)return r.get();return new Promise(res=>{let u=null;u=r.onSnapshot(s=>{setTimeout(()=>u&&u(),0);res(s)})})}
-function cPage(k,cap,i){const key=k+'_'+cap+'_'+i;if(!cpImg[key])cpImg[key]=dget('cpag/'+key).then(x=>{const d=x&&x.exists?(typeof x.data==='function'?x.data():x.data):null;const im=d&&d.img;return im&&/^data:image\/jpeg;base64,/.test(im)?im:''}).catch(()=>'');return cpImg[key]}
+function cPage(k,cap,i){if(!db||!dentro())return Promise.resolve('');const key=k+'_'+cap+'_'+i;if(!cpImg[key])cpImg[key]=dget('cpag/'+key).then(x=>{const d=x&&x.exists?(typeof x.data==='function'?x.data():x.data):null;const im=d&&d.img;return im&&/^data:image\/jpeg;base64,/.test(im)?im:''}).catch(()=>'');return cpImg[key]}
 async function cHash(id,l){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(CSALT+'|'+id+'|'+l));return [...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function renderComic(){const el=$('#rqComic');if(!el)return;const c=st.rqClase||CLASES[0],B=cK(c);if(!B){el.innerHTML='';return}
  const L=libOf(libId('clase',c)),m=cYo(c),stf=cStaff(c),pr=m?cpOf(m.id,B.k):{},modo=pr.modo||'',nc=B.caps.length;
