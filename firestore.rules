@@ -32,13 +32,13 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf']);
       allow write: if admin();
     }
 
     // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
     match /{c}/{id} {
-      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo']);
+      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf']);
     }
     match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
     match /lideres/{id} { allow create: if dir() && !('permisos' in request.resource.data); allow update: if dir() && request.resource.data.get('permisos', []) == resource.data.get('permisos', []); }
@@ -99,6 +99,8 @@ service cloud.firestore {
     match /tarjetas/{id} { allow write: if inst() || miembro(); }
     match /avance/{id}   { allow write: if inst() || miembro(); }
     match /cpag/{id}     { allow read: if admin() || hasRole(); allow write: if admin(); }
+    // PDF completo de las 100 dinámicas: solo el dueño
+    match /dinpdf/{id}   { allow read: if admin(); }
     match /cqz/{id}      { allow read: if admin() || hasRole(); allow write: if admin(); }
     match /cprog/{id}    { allow create: if admin() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*'));
                            allow update: if admin() || (hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && request.resource.data.mid == role().ref && (resource.data.get('modo', '') == '' || request.resource.data.get('modo', '') == resource.data.get('modo', ''))); }

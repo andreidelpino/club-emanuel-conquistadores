@@ -12,3 +12,5 @@ respaldo*.json
 # Fichas de todas las especialidades (~230 MB): se publican solo en Firebase Hosting y se regeneran desde los libros CEP 0250.
 # Las que ya estaban en el repositorio siguen versionadas.
 material/fichas/*.pdf
+dinamicas/hoja/
+dinamicas/fichas.json
