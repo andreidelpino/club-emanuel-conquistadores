@@ -69,7 +69,9 @@ function nombreCorto(n){const s=String(n||'').replace(/\(.*?\)/g,' ').replace(/\
  for(let i=0;i<w.length;i++){if(PART.has(w[i].toLowerCase())&&i<w.length-1){const g=[];let j=i;while(j<w.length-1&&PART.has(w[j].toLowerCase()))g.push(w[j++]);g.push(w[j]);t.push(g.join(' '));i=j}else t.push(w[i])}
  if(t.length<=2)return t.join(' ');if(t.length===3)return t[0]+' '+t[1];return t[0]+' '+t[t.length-2]}
 const fullN=x=>(x&&(x.full||x.nombre))||'';
-const toast=t=>{const e=$('#toast');e.textContent=t;/* por encima de cualquier ventana abierta */try{if(e.showPopover){e.popover='manual';if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}}catch(x){}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400)};
+/* mensajes emergentes con el personaje del aviso o del logro */
+const TAV=[[/^ficha enviada/i,'A18'],[/reto enviado|foto enviada/i,'A31'],[/comprobante enviado/i,'A33'],[/ya respondiste/i,'A30'],[/ya usaste tus/i,'A14'],[/primero lee el cap/i,'A11'],[/aprueba el examen/i,'A12'],[/primero elige (si har|el modo)/i,'A10'],[/no alcanzan/i,'A27'],[/solo puedes ofrecer|no puedes ofrecer m/i,'A29'],[/^pedido enviado/i,'A28'],[/no abri. la asistencia|primero abre la asistencia/i,'A20'],[/solo puedes registrar el mismo domingo|hora l.mite/i,'A23'],[/ya pas. la hora/i,'A21'],[/permiso/i,'A25'],[/^(entra|inicia sesi.n) con tu/i,'A36'],[/entra con tu cuenta para votar/i,'A36'],[/llegada (registrada|marcada)/i,'A24'],[/revisa tu conexi.n|sin conexi.n/i,'64'],[/intento comprado/i,'A14'],[/oportunidad comprada/i,'A05'],[/devuelto al instructor/i,'A04'],[/^mensaje enviado|^pregunta enviada|^comentario enviado/i,'56'],[/oferta registrada/i,'43'],[/ficha aprobada|especialidad registrada/i,'L04'],[/^pago registrado/i,'L05'],[/reto aprobado/i,'L07'],[/^aprobado\. los pioneros|aprobado a tiempo|requisitos? aprobados?/i,'L01'],[/asistencia guardada\. falta/i,'A22'],[/^solicitud enviada/i,'66'],[/^voto|votaste/i,'A32']];
+const toast=t=>{const e=$('#toast'),t0=String(t).replace(/^[¡¿!\s]+/,''),av=(TAV.find(x=>x[0].test(t0))||[])[1],ok=av&&window.AVD&&AVD[av];e.textContent='';if(ok){const im=new Image();im.src='img/av/'+av+'.webp';im.alt='';e.appendChild(im)}const sp=document.createElement('span');sp.textContent=t;e.appendChild(sp);e.classList.toggle('av',!!ok);/* por encima de cualquier ventana abierta */try{if(e.showPopover){e.popover='manual';if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}}catch(x){}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400+Math.min(2600,Math.max(0,t.length-60)*30))};
 const fail=e=>toast(e&&e.code==='invalid_argument'?'No tienes permiso para guardar aquí. Pide acceso de Colaborador al director.':'No se pudo guardar: '+(e&&e.message||e));
 async function act(fn){if(!db){toast('Entra con tu cuenta de claude.ai para guardar.');return false}try{await fn();return true}catch(e){fail(e);return false}}
 const EXT={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","application/pdf":"pdf"};
@@ -1948,7 +1950,7 @@ async function openCExam(c,cap){const B=cK(c),m=cYo(c);if(!B)return;if(!m){toast
  async function finish(){if(fin)return;fin=true;clearInterval(tm);document.removeEventListener('visibilitychange',vis);const nota=Math.round(sc/Q.length*20*10)/10,ok=nota>=min;
   const p2=cpOf(m.id,B.k),arr=cxOf(p2,cap).slice();const k2=arr.findIndex(a=>a.id===aid);const rec={id:aid,t:Date.now(),nota,ok};if(k2>=0)arr[k2]=rec;else arr.push(rec);
   const left=mx-arr.length;
-  b.innerHTML=shell(`<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${ok?(cap==='f'?'¡Terminaste el libro de la clase!':'Ya puedes seguir leyendo la historieta.'):left>0?`Necesitas ${min}. Te ${left===1?'queda 1 intento':'quedan '+left+' intentos'}: vuelve a leer el capítulo antes de intentarlo.`:`<b class="minus">Reprobado.</b> Ya no te quedan intentos. Puedes comprar otro intento por ${CPRECIO} pioneros.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`);
+  b.innerHTML=shell(`${avImg(ok?(cap==='f'?'L03':'L02'):(left>0?'74':'A14'),'avres')}<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${ok?(cap==='f'?'¡Terminaste el libro de la clase!':'Ya puedes seguir leyendo la historieta.'):left>0?`Necesitas ${min}. Te ${left===1?'queda 1 intento':'quedan '+left+' intentos'}: vuelve a leer el capítulo antes de intentarlo.`:`<b class="minus">Reprobado.</b> Ya no te quedan intentos. Puedes comprar otro intento por ${CPRECIO} pioneros.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`);
   $('#exC').onclick=()=>d.close();
   const okS=await act(()=>ref.set({mid:m.id,k:B.k,per:P,clase:c,ex:{[cap]:arr}},{merge:true}));const s=$('#exS');if(s)s.textContent=okS?'Tu nota quedó guardada.':'No se pudo guardar la nota. Avísale a tu instructor.';
   if(okS){const p3={...p2,ex:{...(p2.ex||{}),[cap]:arr}};if(comicDone(m,c)||(ok&&cap==='f'))avisar([...instKeys(c),'m:'+m.id],'Libro de clase terminado',`${short(m.nombre)} terminó «${B.t}».`,'#requisitos');else if(!ok&&left<=0)avisar(instKeys(c),'Examen reprobado',`${short(m.nombre)} reprobó el ${cap==='f'?'examen final':'examen del capítulo '+cap} de «${B.t}» (${nota}).`,'#requisitos')}}
@@ -2043,7 +2045,7 @@ function openExam(cid){const cap=S.capitulos.find(x=>x.id===cid),m=actor();if(!c
   b.querySelectorAll('[data-xo]').forEach(x=>x.onclick=()=>{pick=x.dataset.xo;b.querySelectorAll('[data-xo]').forEach(y=>y.classList.toggle('on',y===x));$('#exN').disabled=false});
   $('#exN').onclick=()=>{resp[i]=pick;if(pick===String(q.ok||'A'))sc+=n0(q.pts)||1;i++;i<Q.length?show():finish()}};
  async function finish(){if(fin)return;fin=true;clearInterval(tm);const nota=r1(sc/tot*20),min=minDe(m),ok=nota>=min,pr=progOf(m.id,cid),pe=pr.ex||{};
-  b.innerHTML=`<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${ok?'Muy bien. Ya puedes pasar al siguiente capítulo (si completaste la actividad).':`Necesitas ${min} para aprobar. Vuelve a leer el capítulo e inténtalo otra vez.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;
+  b.innerHTML=`${avImg(ok?'63':'A13','avres')}<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${ok?'Muy bien. Ya puedes pasar al siguiente capítulo (si completaste la actividad).':`Necesitas ${min} para aprobar. Vuelve a leer el capítulo e inténtalo otra vez.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;
   $('#exC').onclick=()=>d.close();
   const okS=await act(()=>db.doc('libprog/'+m.id+'_'+cid).update({mid:m.id,lib:cap.lib,cap:cid,ex:{nota,ok:ok||!!pe.ok,mejor:Math.max(nota,n0(pe.mejor)),intentos:n0(pe.intentos)+1,resp,t:Date.now()}}));
   const s=$('#exS');if(s)s.textContent=okS?'Tu nota quedó guardada.':'No se pudo guardar la nota. Avísale a tu instructor.'}
@@ -2452,7 +2454,7 @@ function openCarpExam(id){const c=S.espcarp.find(x=>x.id===id),m=actor();if(!c)r
   b.querySelectorAll('[data-xo]').forEach(x=>x.onclick=()=>{pick=x.dataset.xo;b.querySelectorAll('[data-xo]').forEach(y=>y.classList.toggle('on',y===x));$('#exN').disabled=false});
   $('#exN').onclick=()=>{resp[i]=pick;if(pick===String(q.ok||'A'))sc++;i++;i<Q.length?show():finish()}};
  async function finish(){if(fin)return;fin=true;clearInterval(tm);const nota=r1(sc/Q.length*20),min=minDe(m),ok=nota>=min;
-  b.innerHTML=`<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${sc} de ${Q.length} respuestas correctas. ${ok?'¡Muy bien! Tu instructor registrará la especialidad.':`Necesitas ${min} para aprobar. Habla con tu instructor.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;
+  b.innerHTML=`${avImg(ok?'63':'A13','avres')}<h3>${ok?'¡Aprobaste!':'Esta vez no alcanzó'}</h3><p class="big ${ok?'plus':'minus'}" style="margin:0">${nota} <small class="note">de 20</small></p><p>${sc} de ${Q.length} respuestas correctas. ${ok?'¡Muy bien! Tu instructor registrará la especialidad.':`Necesitas ${min} para aprobar. Habla con tu instructor.`}</p><p class="note" id="exS">Guardando tu nota…</p><div class="acts" style="justify-content:flex-end"><button type="button" class="pri" id="exC">Cerrar</button></div>`;
   $('#exC').onclick=()=>d.close();const okS=await act(()=>ref.update({nota,aciertos:sc,tot:Q.length,resp,t:Date.now()}));
   const s=$('#exS');if(s)s.textContent=okS?'Tu nota quedó guardada y se avisó a tu instructor.':'No se pudo guardar la nota. Avísale a tu instructor.';
   if(okS)avisar([...dirKeys(),...instKeys(pv(m,'clase'))],'Examen de especialidad',`${m.nombre} rindió el examen en línea de «${c.nombre}»: ${nota}/20 (${ok?'aprobado':'desaprobado'}).`,'#especialidades')}
@@ -2753,7 +2755,7 @@ async function dfBajaHoja(n,b){const x=dfN(n);if(!x||!dfPuede(n))return;b.disabl
 async function dfPdf(b){if(!owner)return;b.disabled=true;const t0=b.textContent;b.textContent='Preparando…';try{const ps=[];let tot=1;for(let k=0;k<tot;k++){const d=await dget('dinpdf/p'+k);if(!d.exists)throw 0;const v=d.data();tot=v.n;const s=atob(v.d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ps.push(u)}const url=URL.createObjectURL(new Blob(ps,{type:'application/pdf'}));dfBaja(url,'100 dinámicas para conquistadores.pdf');setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){toast('No se pudo descargar el PDF. Revisa tu conexión.')}b.textContent=t0;b.disabled=false}
 const dfMeta=x=>`${h(x.d)} · ${h(x.g)} · ${h(x.l)}`;
 function dfRin(u,f,i,p,ed){if(!DFI)return '';const x=dfN(p.df)||dfDia(f,u);if(!x)return '';return `<dt>En el salón</dt><dd><button type="button" class="lnk" data-act="dfver" data-n="${x.n}">${h(x.t)}</button> <span class="note">ficha ${dfPad(x.n)} · ${h(x.d)}${p.df?' · elegida':' · recomendada'}</span>${ed?` <button type="button" class="sm" data-act="dfcat" data-v="${h(u)}" data-f="${f}">Cambiar</button>`:''}</dd>`}
-function dfPanel(u){if(!DFI)return '';const x=dfDia(hoy(),u);return `<div class="dfhoy"><img src="dinamicas/img/${dfPad(x.n)}.webp" alt="" loading="lazy" width="150" height="150"><div><span class="dfk">Dinámica física de hoy</span><h3>${h(x.t)}</h3><p>${h(x.q)}</p><p class="note">${dfMeta(x)} · Material: ${h(x.m)}</p><div class="acts"><button type="button" class="pri" data-act="dfver" data-n="${x.n}">Ver la ficha</button><button type="button" data-act="dfcat">Ver las 100 dinámicas</button><button type="button" data-act="dfhj" data-n="${x.n}">Descargar esta hoja</button>${owner?'<button type="button" data-act="dfpdf">Descargar todo (PDF)</button>':''}</div></div></div>`}
+function dfPanel(u){if(!DFI)return '';const x=dfDia(hoy(),u);return `<div class="dfhoy"><img src="dinamicas/img/${dfPad(x.n)}.webp" alt="" loading="lazy" width="150" height="150"><div><span class="dfk">Dinámica física de hoy</span><h3 data-avt="dinamica fisica de hoy">${h(x.t)}</h3><p>${h(x.q)}</p><p class="note">${dfMeta(x)} · Material: ${h(x.m)}</p><div class="acts"><button type="button" class="pri" data-act="dfver" data-n="${x.n}">Ver la ficha</button><button type="button" data-act="dfcat">Ver las 100 dinámicas</button><button type="button" data-act="dfhj" data-n="${x.n}">Descargar esta hoja</button>${owner?'<button type="button" data-act="dfpdf">Descargar todo (PDF)</button>':''}</div></div></div>`}
 function dfHead(t,s,back){return `<header class="cvh">${back?'<button type="button" class="cvx0" style="margin:0" data-dfback aria-label="Volver a la lista">&#8249;</button>':''}<div><span class="cvk">${s}</span><h3>${t}</h3></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header>`}
 function dfList(){const q=norm(dfF.q);return DFI.f.filter(x=>(dfF.s<0||x.s===dfF.s)&&(!dfF.sal||dfSalon(x))&&(!q||norm([x.t,x.q,x.pr,x.m,x.b,x.n].join(' ')).includes(q)||String(x.n)===dfF.q.trim().replace(/^0+/,'')))}
 function dfGrid(){const L=dfList(),g=$('#dfG');if(!g)return;$('#dfC').textContent=L.length===1?'1 dinámica':L.length+' dinámicas';g.innerHTML=L.map(x=>`<button type="button" class="dfc" data-dfn="${x.n}"><img src="dinamicas/img/${dfPad(x.n)}.webp" alt="" loading="lazy" width="150" height="150"><b>${h(x.t)}</b><span>${h(x.d)} · ${h(x.l)}</span></button>`).join('')||empty('No hay dinámicas con ese filtro.')}
@@ -2833,6 +2835,151 @@ function guIni(){const G=$('#guia');if(!G)return;$('#guB').onclick=()=>{if(guO){
  let y0=scrollY;addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-y0)<12)return;G.classList.toggle('baja',y>y0&&y>80&&innerWidth<900&&!G.classList.contains('habla'));y0=y},{passive:true});
  document.addEventListener('focusin',e=>G.classList.toggle('teclea',innerWidth<900&&e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea')));document.addEventListener('focusout',()=>G.classList.remove('teclea'));guGo()}
 
+/* ---------- avatares de ayuda: junto a cada título, un personaje explica de qué trata (img/av, textos en avatares.js) ---------- */
+const AVR=()=>window.AVD||{};
+const avSrc=id=>'img/av/'+id+'.webp';
+const avImg=(id,cls)=>AVR()[id]?`<img class="${cls||'avim'}" src="${avSrc(id)}" alt="" loading="lazy">`:'';
+const avN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().replace(/^[^a-z0-9¿¡]+/,'');
+/* el rol de quien mira (fichas R01 a R14): elige el mensaje y los avisos que le tocan */
+function avRoles(){if(owner)return ['R12'];const m=sesM();if(m){const c={'Capitán':'R02','Secretario':'R03','Tesorero':'R04','Capellán':'R05','Primeros auxilios':'R06'}[pv(m,'cargoU')];return c?[c,'R01']:['R01']}
+ const l=myLider();if(l){const p=perms(),r=[];if(p.includes('director'))r.push(/asociad/i.test(l.cargo||'')?'R11':'R12');if(p.includes('tesoreria'))r.push('R10');if(p.includes('secretaria'))r.push('R09');if(p.includes('requisitos'))r.push('R08');if(p.includes('consejero'))r.push('R07');return r.length?r:['R07']}
+ return esApo()?['R13']:['R14']}
+const avPara=id=>{const a=AVR()[id];if(!a)return false;if(owner||admin||!a.g)return true;const r=avRoles();return a.g.some(x=>r.includes(x))};
+const avDice=id=>{const a=AVR()[id];if(!a)return '';for(const k of avRoles())if(a.r&&a.r[k])return a.r[k];return a.d};
+const AVCLS=()=>{const c=st.rqClase||(sesM()&&pv(sesM(),'clase'))||'';const i=CLASES.indexOf(c);return i<0?[]:[String(10+i)]};
+const AVROL=()=>{const r=avRoles();return r.filter(x=>x!=='R14')};
+/* [pestaña, título (sin tildes, en minúsculas), avatares (el primero explica la sección), consejo] */
+const AVRULES=[
+ ['familia',/^mi familia/,['07','R13','L05'],'Aquí ves el avance, la asistencia y los pagos de tus hijos.'],
+ ['familia',/proximas actividades/,['38','75'],'Consulta las próximas actividades para preparar sus materiales.'],
+ ['perfil',/^mi uniforme|^uniforme de/,['06','N01'],'Las piezas grises te indican qué te falta para completar el uniforme.'],
+ ['perfil',/^mis especialidades|banda/,['16','L04'],'Cada especialidad aprobada aparece en tu banda, agrupada por área.'],
+ ['perfil',/^mis clases/,()=>['09',...AVCLS(),'L08'],'Tus clases investidas y la que estás cursando.'],
+ ['perfil',/^mis pagos/,['45','A33','L05'],'Tus pagos y comprobantes del club.'],
+ ['perfil',/^mis pedidos/,['42','A28'],'Lo que pediste en la tienda y su estado.'],
+ ['perfil',/^reto del dia y examenes/,['25','20','A30'],'Tus respuestas del reto del día y tus exámenes.'],
+ ['perfil',/./,()=>['05',...AVROL()],'Tus datos, tu clase y tu unidad. Si ves un error, avisa a tu consejero. Desliza para ver lo que puedes hacer en la página.'],
+ ['inicio',/te toca|le toca|quien esta a cargo/,['03','36'],'Revisa tu responsabilidad y la hora antes de ir al club.'],
+ ['inicio',/^conquistadores del ano/,['34','E11'],'Conoce a quienes destacaron por su constancia y servicio.'],
+ ['inicio',/^cumpleanos/,['51'],'¡Que no se te pase saludar a tus compañeros!'],
+ ['inicio',/^banca del club/,['41','E10'],'Aquí ves los pioneros en circulación. Tu billetera muestra tu saldo personal.'],
+ ['inicio',/^lo que viene/,['38','75','E02'],'Consulta las próximas actividades para preparar tus materiales.'],
+ ['inicio',/^ranking de unidades/,['33'],'Mira cómo avanza tu unidad.'],
+ ['inicio',/^los que mas tienen/,['33','E10'],'Los que más pioneros juntaron en el periodo.'],
+ ['inicio',/^nuestros ideales/,['04'],'Repasa el Voto, la Ley, el Lema y el Blanco.'],
+ ['club',/^club emanuel/,['27','N04','E13'],'Quiénes somos y qué buscamos como club.'],
+ ['club',/^donde encontrarnos/,['E05','27','E15'],'Consulta el lugar y horario de la próxima reunión.'],
+ ['club',/^directiva y lideres/,()=>['27',...AVROL(),'R07','R08','R09','R10','R11','R12'].filter((x,i,a)=>a.indexOf(x)===i),'Identifica a tu consejero y al instructor de tu clase. Desliza para ver qué hace cada cargo.'],
+ ['club',/^conquistadores por clase/,['09','10','11','12','13','14','15'],'Busca tu clase y conoce a tu grupo.'],
+ ['club',/^sobre el club/,['27','36','N04'],'Descubre los objetivos del año y cómo se organiza un domingo.'],
+ ['libro',/libro del ano/,['19','A10','A11','A12','L02','L03'],'Elige tu modalidad con cuidado y lee el capítulo antes del examen.'],
+ ['libro',/examen/,['20','A13','A14','A15'],'En cada examen del libro tienes dos intentos. Revisa las preguntas antes de salir.'],
+ ['libro',/./,['19','A10','A11','A12','A15','L02','L03'],'Elige tu modalidad con cuidado y lee el capítulo antes del examen.'],
+ ['ranking',/^ranking del club/,['33','E10','65'],'Compara tu avance con el de tu unidad y mira qué logros puedes alcanzar.'],
+ ['ranking',/^ranking de unidades/,['33','L07'],'El total de cada unidad suma los pioneros de todos sus integrantes.'],
+ ['ranking',/^mas especialidades/,['21','L04'],'Quiénes tienen más parches en su banda.'],
+ ['ranking',/^mejores notas/,['34','20'],'El promedio de las especialidades evaluadas, sobre 20.'],
+ ['unidad',/^unidad /,['28','29','L07'],'Tu unidad: sus integrantes, sus cargos y su rincón de cada domingo.'],
+ ['unidad',/quien esta a cargo|le toca/,['03','36','30'],'Revisa quién está a cargo y la hora antes de ir al club.'],
+ ['unidad',/formacion del club|ubicacion en la columna/,['36','N04','N03'],'Cómo forma cada unidad el domingo.'],
+ ['unidad',/^ranking de (la )?unidad/,['33','L07'],'Mira qué unidad va primera y cuánto le falta a la tuya.'],
+ ['unidad',/^integrantes/,['28','A38'],'Encuentra a tus compañeros y sus funciones.'],
+ ['unidad',/^cargos de la unidad/,['29','R02','R03','R04','R05','R06'],'Descubre qué tarea te corresponde. Desliza para ver cada cargo.'],
+ ['unidad',/rincon de unidad/,['30','68','69','67','A37'],'Consulta quién dirige la oración, el cántico y la dinámica.'],
+ ['unidad',/dinamica fisica de hoy/,['31','A39','67'],'Consulta la actividad recomendada y prepara los materiales.'],
+ ['unidad',/retos de unidad/,['32','A31','L07'],'Sube la evidencia de tu unidad y espera la revisión.'],
+ ['miembros',/^miembros del club/,['47','R09','R11','R12'],'La unidad, la clase, el seguro y la inscripción de cada conquistador.'],
+ ['requisitos',/^clases$/,()=>['09',...AVCLS(),'R01','R08'],'Toca tu clase para ver sus requisitos, el plan y el libro.'],
+ ['requisitos',/^requisitos por aprobar/,['R11','R12','A03','L01'],'El instructor marca; tú apruebas. Si se cumplió en su fecha, suma pioneros.'],
+ ['requisitos',/^lo trabajado/,['17','A08','A09'],'Consulta la actividad del domingo y la tarea pendiente.'],
+ ['requisitos',/^requisitos y cuadernillos/,['R01','R08','A01','A02','A03','A04','A05','A06','A07','L01','E12'],'Muestra tu trabajo al instructor y espera la aprobación de la dirección.'],
+ ['requisitos',/^avance de/,['59','A03','L01','L08'],'El requisito cuenta en tu avance cuando la dirección lo aprueba.'],
+ ['requisitos',/^libro de clase/,['18','A10','A11','A12','A14','L02','L03'],'Busca tu capítulo y lee antes de rendir el examen.'],
+ ['requisitos',/especialidades que se necesitan|especialidades$/,['16','22','L04'],'Las especialidades obligatorias y las que puedes elegir en tu clase.'],
+ ['requisitos',/^clase (amigo|companero|explorador|pionero|excursionista|guia)$/,()=>[...AVCLS(),'39','L08'],'Quiénes ya fueron investidos en esta clase.'],
+ ['plan',/^club emanuel 20|plan (del club|anual)|^plan .*20\d\d/,['35','36','E15'],'Elige el mes y revisa lo que viene.'],
+ ['plan',/anuncios/,['71','38'],'Las actividades que se acercan.'],
+ ['plan',/^programa del|^domingo, /,['36','68','69','E15'],'El horario del domingo y quién está a cargo de cada parte.'],
+ ['plan',/^plan de trabajo:/,()=>['35',...AVCLS(),'A09','A02'],'Lo que se trabajará cada trimestre. Así los papás saben qué aprenden sus hijos.'],
+ ['planesp',/^plan de trabajo de especialidades/,['16','23','21'],'Qué especialidades se desarrollan, en qué fechas y hasta cuándo.'],
+ ['mensajes',/^avisos y mensajes/,['08','55','71'],'Revisa tus avisos y escribe a quien corresponda.'],
+ ['mensajes',/^notificaciones/,['71','08'],'Activa los avisos para enterarte a tiempo.'],
+ ['mensajes',/^escribir un mensaje/,['56','E14'],'Escribe claro y comparte solo lo necesario.'],
+ ['banca',/^banca de pioneros/,['41','E10','A27'],'Revisa tu saldo y los movimientos de tus pioneros.'],
+ ['banca',/^caja/,['R10','41'],'Abona o cobra pioneros con su motivo. Todo queda registrado.'],
+ ['banca',/^los que mas pioneros/,['E10','65'],'Los que más pioneros consiguieron este mes.'],
+ ['banca',/^mis pedidos/,['42','A28'],'Lo que pediste en la tienda y su estado.'],
+ ['banca',/^billeteras/,['41','E10'],'El saldo de cada uno.'],
+ ['banca',/^movimientos/,['41','R10'],'Cada pionero que entra o sale queda anotado con su motivo.'],
+ ['banca',/^pedidos de la tienda/,['42','R10','A28'],'Los pedidos por aprobar y cobrar.'],
+ ['tienda',/^tienda del club|^subasta del club/,['42','A27','A28'],'Comprueba tu saldo antes de pedir un premio.'],
+ ['tienda',/subasta fisica/,['43','A29'],'Levanta la mano para pujar. Solo puedes comprar si te alcanzan tus pioneros.'],
+ ['tienda',/subasta virtual/,['43','A29','66'],'Cuenta solo los pioneros disponibles para tu próxima oferta.'],
+ ['tienda',/^album del club/,['44','E13','62'],'Cuando se habilite el álbum, podrás coleccionar figuritas.'],
+ ['actividades',/^actividades$/,['38','E02','E05','E09','76'],'Revisa qué llevar y dónde será la próxima actividad.'],
+ ['actividades',/^investidura/,['39','L08'],'Quiénes se invisten este periodo, por clase.'],
+ ['asistencia',/^asistencia de los domingos/,['37','R03','A20','A21','A22','A23','N02'],'Tu secretario registra la llegada el mismo domingo.'],
+ ['asistencia',/asistencia de la directiva|qr de la directiva|marcar mi llegada|escanea el qr/,['R09','A24','A26','N03'],'Al llegar, escanea el QR si eres líder.'],
+ ['asistencia',/^permisos/,['A25','R11','R12'],'Avisa con tiempo si no podrás venir.'],
+ ['asistencia',/^tarea de la clase/,['N02','R08'],'El instructor marca quién cumplió la tarea.'],
+ ['asistencia',/^comportamiento/,['N05','N04'],'Respeta y ayuda a todos por igual.'],
+ ['asistencia',/por aprobar|pioneros por cobrar/,['A22','R10','R04'],'El registro y el cobro son pasos distintos: tesorería aprueba y el tesorero de unidad cobra.'],
+ ['asistencia',/^los mas puntuales/,['37','A21','E15'],'Domingos asistidos en el periodo.'],
+ ['asistencia',/^historial/,['37'],'Consulta las asistencias guardadas.'],
+ ['clasebiblica',/^clase biblica/,['24','R08','68'],'Consulta el tema del sábado y prepara tu Biblia.'],
+ ['clasebiblica',/^acumulado por clase/,['24','E10'],'Asistencias y pioneros de clase bíblica. No se borra: va sumando.'],
+ ['especialidades',/mas especialidades tienen/,['21','L04','65'],'Quiénes tienen más parches en su banda.'],
+ ['especialidades',/^especialidades conseguidas/,['21','L04','22'],'Consulta los parches que ya has conseguido.'],
+ ['especialidades',/^especialidad del mes/,['20','A17','A18','A19'],'Revisa la ficha, el examen y la actividad práctica.'],
+ ['especialidades',/desarrolla una especialidad/,['23','A16','A17','A18','A19','E12'],'Abre una carpeta habilitada y revisa tu ficha antes de enviarla.'],
+ ['especialidades',/^registrar especialidad/,['16','R09','L04'],'La secretaría registra. El conquistador no se acredita parches.'],
+ ['especialidades',/^examenes de especialidades/,['20','A19','A13'],'Un solo intento por examen. El instructor puede dar otro.'],
+ ['elecciones',/^elecciones/,['40','A32'],'Elige con cuidado. Tu cuenta solo puede votar una vez.'],
+ ['tesoreria',/^tesoreria/,['45','R10'],'Cuotas, pagos e inscripciones del club.'],
+ ['tesoreria',/^ya pague por yape/,['45','A33','A34','L05'],'Envía tu comprobante y espera la revisión.'],
+ ['tesoreria',/^inscribir a un conquistador/,['02','E07','A35','R13'],'Elige la inscripción y envía tu registro después del pago.'],
+ ['tesoreria',/^comprobantes de yape/,['R10','A33','L05'],'Al aprobar, el pago queda registrado y le llega un aviso.'],
+ ['tesoreria',/^inscripciones por aprobar/,['02','R10','73'],'Al aprobar se registra el pago y se crea el usuario del apoderado.'],
+ ['tesoreria',/^apoderados con usuario/,['R13','E01','72'],'Envíales su usuario y cuida sus contraseñas.'],
+ ['tesoreria',/^pagos del periodo/,['45','R10','L05'],'Todos los pagos registrados en el periodo.'],
+ ['tesoreria',/quien ya pago/,['45','R10'],'Marca el pago de cada conquistador por concepto.'],
+ ['archivos',/^archivos y cuadernillos/,['46','E06'],'Guías, tarjetas, formatos y cuadernillos para descargar.'],
+ ['archivos',/^entregar mi cuadernillo/,['46','E06','E03'],'Comprueba que el archivo se vea bien antes de enviarlo.'],
+ ['archivos',/^entregas de los conquistadores/,['R08','E03'],'El instructor revisa las entregas.'],
+ ['preguntas',/^reto del dia/,['25','A30','A31','58'],'Responde la pregunta y sube tu foto del día.'],
+ ['preguntas',/^dudas frecuentes/,['26','50'],'Lo que más preguntan los conquistadores y sus padres.'],
+ ['preguntas',/^banco de preguntas/,['58','57','61'],'Para repasar clase bíblica, ideales, especialidades y concursos.'],
+ ['preguntas',/^buzon de dudas/,['26','E08','56'],'Escribe tu pregunta al director o a tu consejero.'],
+ ['preguntas',/^respuestas/,['26','55'],'Las respuestas a las dudas que enviaron.'],
+ ['informes',/^informes del club/,['48'],'El resumen del periodo y los informes de la directiva.'],
+ ['ajustes',/^ajustes del club/,['49','R12','A40','72'],'Accesos, periodos e información general.'],
+ ['ajustes',/^solicitudes de acceso/,['49','66'],'Líderes y conquistadores que pidieron entrar con su cuenta.'],
+ ['ajustes',/^nuevo periodo/,['49','R12','E15'],'Prepara el periodo a partir del anterior.'],
+ ['ajustes',/usuarios, contrasenas/,['E01','72','A40'],'Cada persona entra con su usuario. Las contraseñas son personales.']];
+const avIds=r=>{const ids=(typeof r[2]==='function'?r[2]():r[2]).filter(x=>AVR()[x]);return ids.filter((x,i)=>i===0||avPara(x))};
+var avT=0,avS=null;
+function avDeco(){avT=0;const v=document.querySelector('.view.on');if(!v||!window.AVD||document.body.classList.contains('port-on'))return;const vid=v.id.slice(2),used=new Set();
+ v.querySelectorAll('h2,h3').forEach(hd=>{if(hd.closest('dialog')||!hd.offsetParent)return;const tx=avN(hd.dataset.avt||hd.textContent);
+  const i=AVRULES.findIndex((r,k)=>!used.has(k)&&r[0]===vid&&r[1].test(tx));if(i<0)return;used.add(i);const ids=avIds(AVRULES[i]),b=hd.querySelector('.avq');if(!ids.length)return;
+  if(b&&b.dataset.avr===String(i)&&b.dataset.id===ids[0])return;if(b)b.remove();
+  hd.insertAdjacentHTML('beforeend',`<button type="button" class="avq" data-avr="${i}" data-id="${ids[0]}" title="¿De qué trata?" aria-label="¿De qué trata? Te lo explica ${h(AVR()[ids[0]].p)}">${avImg(ids[0],'')}</button>`);hd.classList.add('avh')})}
+function avOpen(i,hd){const r=AVRULES[i];if(!r)return;const ids=avIds(r);if(!ids.length)return;const t=hd?[...hd.childNodes].filter(n=>!(n.classList&&n.classList.contains('avq'))).map(n=>n.textContent).join('').trim():'';avS={ids,k:0,a:r[3],t};avShow()}
+function avShow(){const c=$('#avc');if(!c||!avS)return;const id=avS.ids[avS.k],a=AVR()[id];if(!a)return;const n=avS.ids.length,first=avS.k===0;
+ c.innerHTML=`<button type="button" class="avx" data-avc="x" aria-label="Cerrar">&times;</button><img src="${avSrc(id)}" alt="${h(a.p)}"><div class="avb"><small>${h(first&&avS.t?avS.t:a.t)} · ${h(a.p)}</small><p class="avd">${h(avDice(id))}</p>${first&&avS.a?`<p class="note">${h(avS.a)}</p>`:''}${a.x?`<details class="avdt"><summary>Qué puede y qué no puede hacer</summary><pre>${h(a.x)}</pre></details>`:''}${n>1?`<div class="avn"><button type="button" data-avc="p" aria-label="Anterior">&lsaquo;</button><span>${avS.k+1} de ${n}${first?' · desliza para ver más':''}</span><button type="button" data-avc="n" aria-label="Siguiente">&rsaquo;</button></div>`:''}</div>`;
+ c.hidden=false;try{if(c.showPopover){c.popover='manual';if(!c.matches(':popover-open'))c.showPopover()}}catch(x){}requestAnimationFrame(()=>c.classList.add('on'));
+ if(n>1)[1,-1].forEach(d=>{const j=(avS.k+d+n)%n,im=new Image();im.src=avSrc(avS.ids[j])})}
+function avClose(){const c=$('#avc');if(!c||c.hidden)return;c.classList.remove('on');try{if(c.hidePopover&&c.matches(':popover-open'))c.hidePopover()}catch(x){}c.hidden=true;avS=null}
+function avIni(){const c=$('#avc');if(!c||!window.AVD)return;
+ document.addEventListener('click',e=>{const t=e.target,q=t.closest('.avq');if(q){e.preventDefault();e.stopPropagation();avOpen(+q.dataset.avr,q.parentElement);return}
+  const hd=t.closest('.avh');if(hd&&!t.closest('a,button,input,select,label,summary')&&!hd.closest('summary')){const b=hd.querySelector('.avq');if(b){avOpen(+b.dataset.avr,hd);return}}
+  if(c.hidden)return;const k=t.closest('[data-avc]');if(k&&c.contains(k)){const n=avS?avS.ids.length:0;if(k.dataset.avc==='x')avClose();else if(n){avS.k=(avS.k+(k.dataset.avc==='n'?1:-1)+n)%n;avShow()}return}
+  if(!c.contains(t))avClose()},true);
+ document.addEventListener('keydown',e=>{if(c.hidden)return;if(e.key==='Escape')avClose();else if(avS&&avS.ids.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const n=avS.ids.length;avS.k=(avS.k+(e.key==='ArrowRight'?1:-1)+n)%n;avShow()}});
+ let x0=null;c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',e=>{if(x0===null||!avS)return;const dx=e.changedTouches[0].clientX-x0;x0=null;const n=avS.ids.length;if(Math.abs(dx)>45&&n>1){avS.k=(avS.k+(dx<0?1:-1)+n)%n;avShow()}},{passive:true});
+ addEventListener('hashchange',()=>{avClose();setTimeout(avDeco,80)});
+ new MutationObserver(()=>{if(!avT)avT=setTimeout(avDeco,150)}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});
+ document.addEventListener('toggle',()=>{if(!avT)avT=setTimeout(avDeco,150)},true);avDeco()}
+
 /* ---------- data ---------- */
 render();
 const status=$('#status');
@@ -2841,7 +2988,7 @@ document.body.classList.toggle('fb',FB);
 const timer=setTimeout(()=>{if(!db)noDb()},10000);
 (async()=>{
  try{user=await BK?.use?.('user');if(user){owner=admin=!!((await user.canEdit())||(await user.isOwner()));myId=await user.id();try{const p=await user.me();myName=(p&&p.name)||''}catch(e){}}}catch(e){}
- document.body.classList.toggle('admin',admin);authReady=true;render();guIni();
+ document.body.classList.toggle('admin',admin);authReady=true;render();guIni();avIni();
  try{assets=await BK?.use?.('assets')}catch(e){}
  try{db=await BK?.use?.('db')}catch(e){db=null}
  if(FB&&!myId){ls('club-own','');if(ses){ses=null;ls('club-ses','');render()}}
