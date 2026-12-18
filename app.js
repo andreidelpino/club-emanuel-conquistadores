@@ -2848,7 +2848,8 @@ function guTips(v){const m=sesM(),l=myLider(),yoN=h(nom1(m||l||(ses&&ses.n?{nomb
  ajustes:[['bien','Gracias por cuidar el club detrás de escena.']]};return (T[v]||T.inicio).concat(X[v]||(T[v]?[]:X.inicio))}
 function guSrc(p){return `img/guia/${guK()+1}_${p}.webp`}
 function guPose(p){const i=$('#guI');if(!i)return;const s=guSrc(p);if(i.getAttribute('src')===s)return;const n=new Image();n.onload=()=>{i.src=s;i.alt=''};n.src=s}
-function guSay(p,t){if(guO)return;guPose(p);$('#guX').innerHTML=`<b>${GUN[guK()]}</b>${t}`;$('#guia').classList.add('habla');clearTimeout(guT);clearInterval(guIv);guT=setTimeout(guCalla,Math.max(6500,t.length*85))}
+var guLast=0;
+function guSay(p,t){if(guO)return;guLast=Date.now();guPose(p);$('#guX').innerHTML=`<b>${GUN[guK()]}</b>${t}`;$('#guia').classList.add('habla');clearTimeout(guT);clearInterval(guIv);guT=setTimeout(guCalla,Math.max(6500,t.length*85))}
 /* al cerrar el mensaje se queda acompañando: saluda, piensa o anima */
 function guCalla(){clearTimeout(guT);clearInterval(guIv);$('#guia').classList.remove('habla');let k=0;const L=['saludo','piensa','bien','explica'];guPose('saludo');guIv=setInterval(()=>{if(!document.hidden&&!guO)guPose(L[++k%L.length])},14000)}
 function guVista(){const b=document.body.classList;return b.contains('port-on')?($('#port').classList.contains('ptx')?'_ins':'_port'):(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):(esApo()?'familia':'inicio'))}
@@ -2930,14 +2931,14 @@ const AVRULES=[
  ['mensajes',/^avisos y mensajes/,['08','55','71'],'Revisa tus avisos y escribe a quien corresponda.'],
  ['mensajes',/^notificaciones/,['71','08'],'Activa los avisos para enterarte a tiempo.'],
  ['mensajes',/^escribir un mensaje/,['56','E14'],'Escribe claro y comparte solo lo necesario.'],
- ['banca',/^banca de pioneros/,['41','E10','A27'],'Revisa tu saldo y los movimientos de tus pioneros.'],
+ ['banca',/^banca de pioneros/,['41','E10','A27'],'Aquí está tu saldo. Cada pionero que ganas por asistir, cumplir requisitos o ayudar se guarda en tu billetera.'],
  ['banca',/^caja/,['R10','41'],'Abona o cobra pioneros con su motivo. Todo queda registrado.'],
- ['banca',/^los que mas pioneros/,['E10','65'],'Los que más pioneros consiguieron este mes.'],
- ['banca',/^mis pedidos/,['42','A28'],'Lo que pediste en la tienda y su estado.'],
- ['banca',/^billeteras/,['41','E10'],'El saldo de cada uno.'],
+ ['banca',/^los que mas pioneros/,['E10','65'],'Los que más pioneros consiguieron este mes. ¡El próximo puedes ser tú!'],
+ ['banca',/^mis pedidos/,['42','A28'],'Lo que pediste en la tienda y su estado. El director lo aprueba y se descuenta de tu billetera.'],
+ ['banca',/^billeteras/,['41','E10'],'El saldo de cada uno, en billetes de 5, 10, 20, 50 y 100 pioneros.'],
  ['banca',/^movimientos/,['41','R10'],'Cada pionero que entra o sale queda anotado con su motivo.'],
- ['banca',/^pedidos de la tienda/,['42','R10','A28'],'Los pedidos por aprobar y cobrar.'],
- ['tienda',/^tienda del club|^subasta del club/,['42','A27','A28'],'Comprueba tu saldo antes de pedir un premio.'],
+ ['banca',/^pedidos de la tienda/,['42','R10','A28'],'Los pedidos por aprobar. Al aprobar, se cobran los pioneros de la billetera.'],
+ ['tienda',/^tienda del club|^subasta del club/,['42','A27','A28'],'Elige un premio y pídelo con tus pioneros. Revisa tu saldo antes: si no te alcanza, sigue sumando el domingo.'],
  ['tienda',/subasta fisica/,['43','A29'],'Levanta la mano para pujar. Solo puedes comprar si te alcanzan tus pioneros.'],
  ['tienda',/subasta virtual/,['43','A29','66'],'Cuenta solo los pioneros disponibles para tu próxima oferta.'],
  ['tienda',/^album del club/,['44','E13','62'],'Cuando se habilite el álbum, podrás coleccionar figuritas.'],
@@ -2951,7 +2952,8 @@ const AVRULES=[
  ['asistencia',/por aprobar|pioneros por cobrar/,['A22','R10','R04'],'El registro y el cobro son pasos distintos: tesorería aprueba y el tesorero de unidad cobra.'],
  ['asistencia',/^los mas puntuales/,['37','A21','E15'],'Domingos asistidos en el periodo.'],
  ['asistencia',/^historial/,['37'],'Consulta las asistencias guardadas.'],
- ['clasebiblica',/^clase biblica/,['24','R08','68'],'Consulta el tema del sábado y prepara tu Biblia.'],
+ ['clasebiblica',/^clase biblica/,['24','R08','68'],'Consulta el tema del sábado y prepara tu Biblia. Tu asistencia a la clase bíblica también suma pioneros.'],
+ ['clasebiblica',/^clases realizadas/,['24','68'],'Las clases que ya se dieron, con su tema y quiénes asistieron.'],
  ['clasebiblica',/^acumulado por clase/,['24','E10'],'Asistencias y pioneros de clase bíblica. No se borra: va sumando.'],
  ['especialidades',/mas especialidades tienen/,['21','L04','65'],'Quiénes tienen más parches en su banda.'],
  ['especialidades',/^especialidades conseguidas/,['21','L04','22'],'Consulta los parches que ya has conseguido.'],
@@ -2960,8 +2962,8 @@ const AVRULES=[
  ['especialidades',/^registrar especialidad/,['16','R09','L04'],'La secretaría registra. El conquistador no se acredita parches.'],
  ['especialidades',/^examenes de especialidades/,['20','A19','A13'],'Un solo intento por examen. El instructor puede dar otro.'],
  ['elecciones',/^elecciones/,['40','A32'],'Elige con cuidado. Tu cuenta solo puede votar una vez.'],
- ['tesoreria',/^tesoreria/,['45','R10'],'Cuotas, pagos e inscripciones del club.'],
- ['tesoreria',/^ya pague por yape/,['45','A33','A34','L05'],'Envía tu comprobante y espera la revisión.'],
+ ['tesoreria',/^tesoreria/,['45','R10'],'Cuotas, pagos e inscripciones del club. Paga con Yape y sube tu captura: el tesorero la revisa.'],
+ ['tesoreria',/^ya pague por yape/,['45','A33','A34','L05'],'Sube la captura de tu Yape y espera la revisión. Cuando el tesorero la apruebe, te llega un aviso.'],
  ['tesoreria',/^inscribir a un conquistador/,['02','E07','A35','R13'],'Elige la inscripción y envía tu registro después del pago.'],
  ['tesoreria',/^comprobantes de yape/,['R10','A33','L05'],'Al aprobar, el pago queda registrado y le llega un aviso.'],
  ['tesoreria',/^inscripciones por aprobar/,['02','R10','73'],'Al aprobar se registra el pago y se crea el usuario del apoderado.'],
@@ -3003,7 +3005,19 @@ function avIni(){const c=$('#avc');if(!c||!window.AVD)return;
  let x0=null;c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',e=>{if(x0===null||!avS)return;const dx=e.changedTouches[0].clientX-x0;x0=null;const n=avS.ids.length;if(Math.abs(dx)>45&&n>1){avS.k=(avS.k+(dx<0?1:-1)+n)%n;avShow()}},{passive:true});
  addEventListener('hashchange',()=>{avClose();setTimeout(avDeco,80)});
  new MutationObserver(()=>{if(!avT)avT=setTimeout(avDeco,150)}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});
- document.addEventListener('toggle',()=>{if(!avT)avT=setTimeout(avDeco,150)},true);avDeco()}
+ document.addEventListener('toggle',()=>{if(!avT)avT=setTimeout(avDeco,150)},true);avDeco();avHabla()}
+/* el guía de abajo comenta la parte que miras: al pasar el mouse (computadora) o al detenerte al deslizar (celular); y cada cierto tiempo comenta solo */
+function avTit(hd){return [...hd.childNodes].filter(n=>!(n.classList&&n.classList.contains('avq'))).map(n=>n.textContent).join('').replace(/^[^\p{L}\p{N}¿¡]+/u,'').trim()}
+let avHd=null,avPz=0;
+function avComenta(hd){const G=$('#guia');if(!hd||hd===avHd||guO||!G||G.hidden||!$('#avc').hidden)return;const b=hd.querySelector('.avq');if(!b)return;const r=AVRULES[+b.dataset.avr];if(!r)return;
+ const ids=avIds(r),d=AVR()[ids[0]],t=r[3]||(d&&d.d)||'';if(!t)return;avHd=hd;const P=['explica','senala','idea','piensa'];guSay(P[avPz++%P.length],`<i>${h(avTit(hd))}.</i> ${h(t)}`)}
+function avCerca(el){while(el&&el.nodeType===1&&!el.classList.contains('view')){if(el.classList.contains('avh'))return el;const k=el.querySelector(':scope>.avh,:scope>*>.avh');if(k)return k;el=el.parentElement}return null}
+function avHabla(){let tm=null;
+ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListener('mouseover',e=>{const t=e.target;if(!t.closest||!t.closest('.view.on')||t.closest('#guia,#avc,dialog'))return;clearTimeout(tm);tm=setTimeout(()=>avComenta(avCerca(t)),650)},{passive:true});
+ else addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const lim=innerHeight*.5,hs=[...document.querySelectorAll('.view.on .avh')].filter(x=>{const r=x.getBoundingClientRect();return r.top>50&&r.top<lim&&x.offsetParent});avComenta(hs[0])},900)},{passive:true});
+ addEventListener('hashchange',()=>{avHd=null});
+ /* comenta solo: otra frase de la pestaña cada ~35 s mientras nadie lo usa */
+ setInterval(()=>{const G=$('#guia');if(guO||!G||G.hidden||document.hidden||G.classList.contains('habla')||!$('#avc').hidden||Date.now()-guLast<35000)return;const L=guTips(guVista());if(!L.length)return;guJ=(guJ+1)%L.length;avHd=null;guSay(L[guJ][0],L[guJ][1])},5000)}
 
 /* ---------- data ---------- */
 render();
