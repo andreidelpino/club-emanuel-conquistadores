@@ -2820,7 +2820,32 @@ function guTips(v){const m=sesM(),l=myLider(),yoN=h(nom1(m||l||(ses&&ses.n?{nomb
  archivos:[['explica','Descarga aquí tus guías y cuadernillos. También puedes entregar tu avance.']],
  preguntas:[['piensa','Cada día hay una pregunta de la Biblia y un reto con foto. ¿Te animas?'],['celebra','Cada respuesta correcta y cada reto aprobado suman 10 pioneros.']],
  informes:[['explica','Aquí está el resumen del periodo y los informes de la directiva.']],
- ajustes:[['explica','Desde aquí das usuarios, contraseñas y permisos.']]};return T[v]||T.inicio}
+ ajustes:[['explica','Desde aquí das usuarios, contraseñas y permisos.']]},X={
+ _port:[['bien','¡Qué bueno verte por aquí! Cada domingo es una nueva aventura.']],
+ inicio:[['celebra','¡Qué alegría que estés aquí! Este club es tu segunda familia.'],['idea','¿Ves las caritas junto a cada título? Tócalas y un amigo te explica de qué trata.'],['bien','Dios tiene grandes planes para ti. ¡Vamos paso a paso!']],
+ familia:[['bien','Gracias por acompañar a tus hijos. Su crecimiento también es tu logro.'],['idea','Revisa los avisos: ahí llegan las actividades y lo que necesitan llevar.']],
+ perfil:[['celebra',`¡Mira todo lo que has logrado${yoN?', '+yoN:''}! Cada pieza cuenta tu historia.`],['bien','No te compares con nadie: tu camino es único y valioso.']],
+ club:[['bien','Somos muchos, pero cada uno es importante. ¡Tú también!'],['idea','¿Conoces a toda la directiva? Ellos están para ayudarte.']],
+ libro:[['idea','Un capítulo por semana es un buen ritmo. ¡Tú puedes!'],['bien','Leer es como viajar sin moverte. Disfruta cada página.']],
+ plan:[['explica','El plan te muestra lo que viene cada domingo. Así llegas listo.'],['bien','Un club que se organiza llega más lejos.']],
+ planesp:[['idea','Elige una especialidad que te emocione y empieza hoy mismo.']],
+ mensajes:[['bien','Una palabra amable puede alegrar el día de alguien. ¡Escribe con cariño!'],['idea','Activa las notificaciones para no perderte nada.']],
+ ranking:[['bien','No importa el puesto: lo que vale es que des lo mejor de ti.'],['idea','Llegar temprano con tu Biblia ya suma pioneros. ¡Pruébalo el domingo!']],
+ miembros:[['bien','Cada nombre de esta lista es un tesoro del club. Gracias por cuidarlos.']],
+ unidad:[['celebra','¡Juntos somos más fuertes! Tu unidad te necesita.'],['bien','Un buen compañero ayuda, anima y nunca deja a nadie atrás.']],
+ banca:[['idea','Ahorrar pioneros también es una aventura: piensa bien antes de gastar.'],['bien','Cada pionero que ganas es fruto de tu esfuerzo. ¡Bien hecho!']],
+ tienda:[['piensa','¿Qué te gustaría tener? Revisa bien antes de pedir.'],['celebra','¡Lo que pides aquí lo ganaste con tu esfuerzo!']],
+ actividades:[['celebra','¡Se vienen aventuras! Prepara tu mochila y tu mejor sonrisa.'],['idea','Revisa la fecha y lo que debes llevar. Así no se te olvida nada.']],
+ asistencia:[['bien','Llegar a tiempo es una forma de decir «me importas».'],['idea','Trae tu Biblia, tu polo y tu cuadernillo: cada uno suma pioneros.']],
+ requisitos:[['bien','Cada requisito que cumples te acerca a tu investidura. ¡No te rindas!'],['celebra','¡Paso a paso se llega lejos! Tu instructor está para ayudarte.']],
+ clasebiblica:[['bien','La Palabra de Dios es lámpara a tus pies. ¡Qué bueno que estás aquí!']],
+ especialidades:[['celebra','¡Cada parche en tu banda cuenta una aventura!'],['bien','Aprender algo nuevo siempre vale la pena.']],
+ elecciones:[['bien','Elegir bien también es servir. Piensa en quién ayudará más al club.']],
+ tesoreria:[['bien','Gracias por cumplir con tus pagos: así el club puede seguir creciendo.']],
+ archivos:[['idea','Guarda tus cuadernillos en orden. ¡Te servirán mucho!']],
+ preguntas:[['bien','Equivocarse también enseña. ¡Mañana hay otra pregunta!'],['idea','Si tienes una duda, escríbela en el buzón. Ninguna pregunta es tonta.']],
+ informes:[['bien','Cada número de aquí es el esfuerzo de todo el club. ¡Gracias!']],
+ ajustes:[['bien','Gracias por cuidar el club detrás de escena.']]};return (T[v]||T.inicio).concat(X[v]||(T[v]?[]:X.inicio))}
 function guSrc(p){return `img/guia/${guK()+1}_${p}.webp`}
 function guPose(p){const i=$('#guI');if(!i)return;const s=guSrc(p);if(i.getAttribute('src')===s)return;const n=new Image();n.onload=()=>{i.src=s;i.alt=''};n.src=s}
 function guSay(p,t){if(guO)return;guPose(p);$('#guX').innerHTML=`<b>${GUN[guK()]}</b>${t}`;$('#guia').classList.add('habla');clearTimeout(guT);clearInterval(guIv);guT=setTimeout(guCalla,Math.max(6500,t.length*85))}
@@ -2962,7 +2987,7 @@ function avDeco(){avT=0;const v=document.querySelector('.view.on');if(!v||!windo
  v.querySelectorAll('h2,h3').forEach(hd=>{if(hd.closest('dialog')||!hd.offsetParent)return;const tx=avN(hd.dataset.avt||hd.textContent);
   const i=AVRULES.findIndex((r,k)=>!used.has(k)&&r[0]===vid&&r[1].test(tx));if(i<0)return;used.add(i);const ids=avIds(AVRULES[i]),b=hd.querySelector('.avq');if(!ids.length)return;
   if(b&&b.dataset.avr===String(i)&&b.dataset.id===ids[0])return;if(b)b.remove();
-  hd.insertAdjacentHTML('beforeend',`<button type="button" class="avq" data-avr="${i}" data-id="${ids[0]}" title="¿De qué trata?" aria-label="¿De qué trata? Te lo explica ${h(AVR()[ids[0]].p)}">${avImg(ids[0],'')}</button>`);hd.classList.add('avh')})}
+  hd.insertAdjacentHTML('beforeend',`<button type="button" class="avq" data-avr="${i}" data-id="${ids[0]}" title="¿De qué trata?" aria-label="¿De qué trata? Te lo explica ${h(AVR()[ids[0]].p)}">${avImg(ids[0],'')}</button>`);hd.classList.add('avh');const im=hd.querySelector('.avq img');if(im){const f=()=>{if(im.naturalWidth>im.naturalHeight*.8)im.parentElement.classList.add('ancho')};im.complete?f():im.addEventListener('load',f,{once:true})}})}
 function avOpen(i,hd){const r=AVRULES[i];if(!r)return;const ids=avIds(r);if(!ids.length)return;const t=hd?[...hd.childNodes].filter(n=>!(n.classList&&n.classList.contains('avq'))).map(n=>n.textContent).join('').trim():'';avS={ids,k:0,a:r[3],t};avShow()}
 function avShow(){const c=$('#avc');if(!c||!avS)return;const id=avS.ids[avS.k],a=AVR()[id];if(!a)return;const n=avS.ids.length,first=avS.k===0;
  c.innerHTML=`<button type="button" class="avx" data-avc="x" aria-label="Cerrar">&times;</button><img src="${avSrc(id)}" alt="${h(a.p)}"><div class="avb"><small>${h(first&&avS.t?avS.t:a.t)} · ${h(a.p)}</small><p class="avd">${h(avDice(id))}</p>${first&&avS.a?`<p class="note">${h(avS.a)}</p>`:''}${a.x?`<details class="avdt"><summary>Qué puede y qué no puede hacer</summary><pre>${h(a.x)}</pre></details>`:''}${n>1?`<div class="avn"><button type="button" data-avc="p" aria-label="Anterior">&lsaquo;</button><span>${avS.k+1} de ${n}${first?' · desliza para ver más':''}</span><button type="button" data-avc="n" aria-label="Siguiente">&rsaquo;</button></div>`:''}</div>`;
