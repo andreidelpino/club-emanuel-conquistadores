@@ -102,8 +102,8 @@ service cloud.firestore {
     match /especialidades/{id} { allow write: if sec(); }
 
     // Instructores de clase
-    match /sesiones/{id} { allow write: if inst(); }
-    match /reqinfo/{id}  { allow write: if inst(); }
+    match /sesiones/{id} { allow write: if inst() || dir(); }
+    match /reqinfo/{id}  { allow write: if inst() || dir(); }
     match /tarjetas/{id} { allow write: if inst() || miembro(); }
     match /avance/{id}   { allow write: if inst() || miembro(); }
     match /cpag/{id}     { allow read: if admin() || hasRole(); allow write: if admin(); }
