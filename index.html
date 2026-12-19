@@ -451,6 +451,13 @@ audio.media,video.media{width:100%;max-height:360px;border-radius:10px}
 #v-perfil .chip img{width:20px;height:20px;object-fit:contain;margin-right:4px;vertical-align:middle}
 /* reto del día */
 .rtq{border-left:5px solid var(--green,#1f8a4c)}.rtr{border-left:5px solid var(--gold)}
+.qdbar{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px;border-radius:16px;border:2px solid #d1a000;background:linear-gradient(90deg,#ffe27a,#ffd23f);color:#3a2b00;cursor:pointer;box-shadow:0 4px 14px rgba(209,160,0,.35);animation:qdp 2.2s ease-in-out infinite}
+.qdbar b{display:block;font-size:19px}.qdbar small{display:block;font-size:13.5px;opacity:.85;margin-top:2px}.qdb1{font-size:28px}.qdb2{margin-left:auto;font-weight:900;font-size:20px;background:#fff8d6;border-radius:999px;padding:6px 12px}
+@keyframes qdp{0%,100%{transform:scale(1)}50%{transform:scale(1.012)}}.qdbar:hover{filter:brightness(1.05)}
+.qopen{animation:qdr .5s ease-out}@keyframes qdr{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+.qdt{display:flex;align-items:center;gap:10px;margin-top:10px}.qdt i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,#e2b100,#d33);flex:none;width:100%;transition:width .1s linear}.qdt span{font-weight:800;min-width:34px;text-align:right}
+@media (prefers-reduced-motion:reduce){.qdbar,.qopen{animation:none}}
+.apert{text-align:center;padding:34px 20px}.apert h2{margin:0 0 8px}body.pre #v-asistencia>*:not(.apert),body.pre #v-banca>*:not(.apert),body.pre #v-tienda>*:not(.apert){display:none!important}
 .rtup{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:4px}
 .rtimg{max-width:100%;max-height:320px;border-radius:12px;display:block;margin:8px 0;object-fit:contain}
 .rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:8px}
@@ -634,7 +641,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
   </div>
 </header>
 
-<main class="band"><div class="wrap">
+<main class="band"><div class="wrap"><div id="perBan" class="aviso" hidden style="margin-bottom:14px"></div>
   <div id="status" class="status aviso"></div>
 
   <section class="view" id="v-familia"><div class="head"><div><h2>Mi familia</h2><p id="faHi"></p></div><button type="button" data-act="ptins">Inscribir a otro hijo</button></div><div id="faBox"></div><div class="panel"><h3>Próximas actividades</h3><div class="list" id="faEv" style="margin-top:10px"></div></div></section>
@@ -919,7 +926,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
   </section>
 
   <section class="view" id="v-preguntas">
-    <div class="panel qday"><div class="head"><div><h2>Reto del día</h2><p>Cada día, una pregunta de la Biblia y un reto con foto. Cada respuesta correcta y cada reto aprobado suman 10 pioneros.</p></div><p class="note" id="qdWho"></p></div><div class="cards" id="qDay"></div><p class="note" id="qdHoy" style="margin-top:10px"></p><div id="rtAdm" class="rtadm" hidden></div><div id="rtGal"></div>
+    <div class="panel qday"><div class="head"><div><h2>Reto del día</h2><p>Cada día, una pregunta de la Biblia: tócala y tendrás 10 segundos para responder. Cada semana, un reto con foto. Cada respuesta correcta y cada reto aprobado suman 10 pioneros.</p></div><p class="note" id="qdWho"></p></div><div class="cards" id="qDay"></div><p class="note" id="qdHoy" style="margin-top:10px"></p><div id="rtAdm" class="rtadm" hidden></div><div id="rtGal"></div>
       <details class="adm" id="qzAdm" style="margin-top:12px"></details><button class="adm sm" data-act="new" data-col="quiz" style="margin-top:8px">Agregar una pregunta del día</button></div>
     <div class="head mt"><div><h2>Dudas frecuentes</h2><p>Lo que más preguntan los conquistadores y sus padres.</p></div><button class="adm pri" data-act="new" data-col="faq">Nueva duda</button></div>
     <div class="list" id="faqList" style="margin-bottom:30px"></div>
@@ -947,7 +954,8 @@ body:has(#chat:not([hidden])) #guia{display:none}
       <div class="panel"><h3>Nuevo periodo</h3><p class="note">Prepara el periodo elegido arriba a partir del anterior.</p>
         <div class="form"><label for="ajFrom">Copiar desde<select id="ajFrom"></select></label>
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajSal" style="width:22px;min-height:0">Pasar los saldos de pioneros</label>
-          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajCla" checked style="width:22px;min-height:0">Subir de clase a los investidos</label>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajCla" checked style="width:22px;min-height:0">Subir de clase a todos (Amigo a Compañero, Compañero a Explorador… Guía se queda)</label>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajUni" checked style="width:22px;min-height:0">Pasar de unidad según su edad (si ya no cabe en la suya)</label>
           <button class="pri" id="ajGo">Preparar periodo</button><span class="note" id="ajMsg"></span></div></div>
     </div>
     <div class="panel mt"><div class="head"><div><h3>Usuarios, contraseñas y permisos especiales</h3><p>Cada conquistador y líder entra con su usuario. Tú das los permisos: <b>Tesorería</b> edita pagos y cuotas; <b>Secretaría</b> toma asistencia, clase bíblica y participantes; <b>Instructor</b> marca y publica los requisitos de su clase. Tú, como dueño de la página, siempre conservas el control total.</p></div><div class="acts"><span class="note" id="usFalt"></span><button class="sm" data-act="uscopy">Copiar lista</button><button class="pri sm" data-act="genall">Generar los que faltan</button><button class="sm fbonly" data-act="fbsync">Activar cuentas en la app</button></div><div class="acts" style="margin-top:8px"><button class="sm" data-act="bkexp">Descargar respaldo</button><button class="sm fbonly" data-act="bkpaste">Pegar respaldo</button><label class="btn sm fbonly">Restaurar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label><span class="note" id="bkMsg"></span></div></div>
@@ -969,6 +977,6 @@ body:has(#chat:not([hidden])) #guia{display:none}
 <div id="avc" class="avc" role="dialog" aria-label="Ayuda del club" hidden></div><div id="guia" hidden><div class="gub" role="status" aria-live="polite"><p id="guX"></p><div class="gua"><button type="button" id="guC">Entendido</button><button type="button" id="guQ">Ocultar guía</button></div></div><button type="button" id="guB" aria-label="Guía del club: toca para ver una ayuda de esta pestaña"><img id="guI" alt="" width="400" height="520"></button></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261219a"></script><script src="backend.js?v=20261219a"></script><script src="preguntas.js?v=20261219a"></script><script src="especialidades.js?v=20261219a"></script><script src="avatares.js?v=20261219a"></script><script src="app.js?v=20261219a"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261219c"></script><script src="backend.js?v=20261219c"></script><script src="preguntas.js?v=20261219c"></script><script src="especialidades.js?v=20261219c"></script><script src="avatares.js?v=20261219c"></script><script src="app.js?v=20261219c"></script>
 </body>
 </html>
