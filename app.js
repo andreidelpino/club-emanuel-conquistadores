@@ -3062,7 +3062,6 @@ const AVRULES=[
  ['ranking',/^ranking de unidades/,['33','L07'],'El total de cada unidad suma los pioneros de todos sus integrantes.'],
  ['ranking',/^mas especialidades/,['21','L04'],'Quiénes tienen más parches en su banda.'],
  ['ranking',/^mejores notas/,['34','20'],'El promedio de las especialidades evaluadas, sobre 20.'],
- ['unidad',/^unidad /,['28','29','L07'],'Tu unidad: sus integrantes, sus cargos y su rincón de cada domingo.'],
  ['unidad',/quien esta a cargo|le toca/,['03','36','30'],'Revisa quién está a cargo y la hora antes de ir al club.'],
  ['unidad',/formacion del club|ubicacion en la columna/,['36','N04','N03'],'Cómo forma cada unidad el domingo.'],
  ['unidad',/^ranking de (la )?unidad/,['33','L07'],'Mira qué unidad va primera y cuánto le falta a la tuya.'],
