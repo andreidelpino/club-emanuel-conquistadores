@@ -3183,14 +3183,14 @@ document.body.classList.toggle('fb',FB);
 const timer=setTimeout(()=>{if(!db)noDb()},10000);
 (async()=>{
  try{user=await BK?.use?.('user');if(user){owner=admin=!!((await user.canEdit())||(await user.isOwner()));myId=await user.id();try{const p=await user.me();myName=(p&&p.name)||''}catch(e){}}}catch(e){}
- document.body.classList.toggle('admin',admin);authReady=true;render();guIni();avIni();
+ document.body.classList.toggle('admin',admin);authReady=true;render();guIni();avIni();if(isGuest())setTimeout(()=>window.__splashOff&&window.__splashOff(),900);
  try{assets=await BK?.use?.('assets')}catch(e){}
  try{db=await BK?.use?.('db')}catch(e){db=null}
  if(FB&&!myId){ls('club-own','');if(ses){ses=null;ls('club-ses','');render()}}
  if(FB&&owner&&db){ls('club-own','1');esDueno().then(ok=>{if(!ok){ls('club-own','');BK.logout().then(()=>location.reload())}})}
  if(!db){clearTimeout(timer);noDb();return}
  let first=true;
- const on=(col,q)=>q.onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.id}));if(col==='miembros'||col==='lideres'){S[col].forEach(x=>{x.full=x.nombre;x.nombre=nombreCorto(x.nombre)});S[col+'Inh']=S[col].filter(x=>x.inactivo);S[col]=S[col].filter(x=>!x.inactivo)}if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);status.classList.remove('on')}render()},()=>{});
+ const on=(col,q)=>q.onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.id}));if(col==='miembros'||col==='lideres'){S[col].forEach(x=>{x.full=x.nombre;x.nombre=nombreCorto(x.nombre)});S[col+'Inh']=S[col].filter(x=>x.inactivo);S[col]=S[col].filter(x=>!x.inactivo)}if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);status.classList.remove('on');setTimeout(()=>window.__splashOff&&window.__splashOff(),900)}render()},()=>{});
  for(const c of FB&&!myId?[]:(esApo()||esVis())?COLS.filter(x=>APOC.includes(x)||(esVis()&&VX.includes(x))):COLS){const q=c==='movimientos'?db.collection(c).orderBy('t','desc').limit(600):db.collection(c);on(c,q)}
  onCol=on;subAdm();subMine();subYape();
  db.doc('club/portada').onSnapshot(d=>{S.port=d.exists?d.data():{};render()},()=>{});
