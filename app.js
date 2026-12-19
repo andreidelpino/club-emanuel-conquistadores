@@ -3,8 +3,11 @@ const $=s=>document.querySelector(s);
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okUrl=u=>typeof u==='string'&&(u.startsWith('/_blob/')||u.startsWith('https://')||u.startsWith('data:image/')||u.startsWith('#blob/'));
 const BK=window.club||window.claude;const FB=!!(window.club&&window.club.firebase);
-const BILLS=[100,50,20,10,5];
-const BC={5:'#6f9e5c',10:'#2f7fa3',20:'#d9822b',50:'#b8324a',100:'#b8860b'};
+const BILLS=[1000,500,200,100,50,20,10,5],BTN=[10,20,50,100,200,500,1000];
+const BC={5:'#6f9e5c',10:'#2f7fa3',20:'#d9822b',50:'#b8324a',100:'#b8860b',200:'#6b4fa0',500:'#1f7a6b',1000:'#2b2d3a'};
+const bcf=v=>(S.config&&S.config.billetes&&S.config.billetes[v])||{};const bcol=v=>/^#[0-9a-f]{3,8}$/i.test(bcf(v).c||'')?bcf(v).c:BC[v];
+const VV=['inicio','club','ranking','plan','planesp','asistencia','actividades','tesoreria','archivos','clasebiblica','especialidades'];
+const VX=['archivos','asdia','asform','cumples','astarea'];
 const CLASES=['Amigo','Compañero','Explorador','Pionero','Excursionista','Guía'];
 const SLUG={'Amigo':'amigo','Compañero':'companero','Explorador':'explorador','Pionero':'pionero','Excursionista':'excursionista','Guía':'guia'};
 const UNIDADES0=['Gaviotas','Tigres','Lobos','Cisnes','Leopardos','Panteras','Pumas'];let UNIDADES=UNIDADES0.slice();
@@ -21,7 +24,7 @@ const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados']
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
-yo=ls('club-yo');let perChosen=!!ls('club-per')&&ls('club-per-y')===String(new Date().getFullYear());P=perChosen?ls('club-per'):BASE;
+yo=ls('club-yo');let perChosen=!!ls('club-per')&&ls('club-per-y')===(()=>{const d=new Date();return String(d.getFullYear()+(d.getMonth()===11?1:0))})();P=perChosen?ls('club-per'):BASE;
 const st={tiCat:'Todo',tiMode:'t',arCat:'Todo',qTema:'Todo',rqClase:'',rqM:'',unSel:'',esU:'Todas',esK:'Todas',bkSign:1,bkAmt:0,as:null,cb:null,asH:'Todas'};
 let ses=null;try{ses=JSON.parse(ls('club-ses')||'null')}catch(e){ses=null}
 
@@ -36,15 +39,18 @@ const perOf=x=>x.per||(x.fecha?String(x.fecha).slice(0,4):yearOf(x.t))||BASE;
 const inP=x=>perOf(x)===P;
 const periodos=()=>{const p=String(S.config.periodos||'2026, 2027').split(/[,\s]+/).filter(Boolean);return p.length?p:[BASE]};
 /* el periodo vigente es el del año en curso; los anteriores quedan cerrados (solo se miran); antes de la apertura, los conquistadores solo usan lo habilitado */
-const perAct=()=>{const y=String(new Date().getFullYear()),ps=periodos();return ps.includes(y)?y:(S.config.periodo&&ps.includes(S.config.periodo)?S.config.periodo:ps[ps.length-1])};
+const yEf=()=>{const d=new Date();return String(d.getFullYear()+(d.getMonth()===11?1:0))};
+const perAct=()=>{const y=yEf(),ps=periodos();if(S.config.periodoActivo&&ps.includes(String(S.config.periodoActivo)))return String(S.config.periodoActivo);return ps.includes(y)?y:(S.config.periodo&&ps.includes(S.config.periodo)?S.config.periodo:ps[ps.length-1])};
 const perPasado=()=>String(P)<perAct();
-const soloLector=()=>perPasado()&&!(owner||admin||myLider());
+const habCl=()=>String((S.config||{}).habClases||'').split(',').map(x=>x.trim()).includes(String(P));
+const soloLector=()=>perPasado()&&!(owner||admin||myLider())&&!(habCl()&&location.hash==='#requisitos');
 const aperturaF=()=>String((S.config||{}).apertura||'');
 const preApertura=()=>{const f=aperturaF();return !!f&&hoy()<f&&String(P)===perAct()&&f.slice(0,4)===String(P)};
 const bloqPre=()=>preApertura()&&!!sesM();
 /* per-period member fields */
-const pv=(m,k)=>{const o=m&&m.p&&m.p[P];if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];if(k==='unidad')return m.unidad||'';if(P===BASE)return k==='saldo'?n0(m.saldo):(m[k]||'');return k==='saldo'?0:''};
-const pvAt=(m,k,per)=>{const o=m&&m.p&&m.p[per];if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];if(k==='unidad')return m.unidad||'';if(per===BASE)return k==='saldo'?n0(m.saldo):(m[k]||'');return k==='saldo'?0:''};
+const pv=(m,k)=>pvAt(m,k,P);
+const pvAt=(m,k,per)=>{const o=m&&m.p&&m.p[per];if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];if(k==='unidad')return m.unidad||'';
+ if(k==='clase'&&per!==BASE&&+per>+BASE){const pr=pvAt(m,'clase',String(+per-1)),i=CLASES.indexOf(pr);return i<0?pr:CLASES[Math.min(i+1,CLASES.length-1)]}if(per===BASE)return k==='saldo'?n0(m.saldo):(m[k]||'');return k==='saldo'?0:''};
 let BON={};
 const base=m=>n0(pv(m,'saldo'));
 const sal=m=>base(m)+(BON[m.id]||0);
@@ -63,8 +69,8 @@ const bonusOf=per=>{const b={};extras(per).forEach(x=>b[x.mid]=(b[x.mid]||0)+x.m
 const updM=(id,o)=>db.doc('miembros/'+id).update({p:{[P]:o}});
 
 const desglose=n=>{let r=Math.max(0,Math.floor(n0(n)/5)*5);const out=[];for(const b of BILLS){const c=Math.floor(r/b);if(c){out.push([b,c]);r-=c*b}}return out};
-const bill=v=>`<svg class="bill" viewBox="0 0 120 56" aria-label="Billete de ${v}"><rect x="1" y="1" width="118" height="54" rx="7" fill="${BC[v]}"/><rect x="6" y="6" width="108" height="44" rx="4" fill="none" stroke="#ffffff88" stroke-dasharray="2 3"/><circle cx="32" cy="28" r="16" fill="#ffffff26"/><path d="M32 16 44 37H20Z" fill="#fffffff0"/><path d="M32 16 37 25 32 23 27 25Z" fill="${BC[v]}"/><text x="106" y="34" text-anchor="end" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="24" fill="#fff">${v}</text><text x="106" y="45" text-anchor="end" font-family="Nunito Sans,sans-serif" font-size="8" font-weight="700" fill="#ffffffd8">pioneros</text></svg>`;
-const chipsOf=n=>desglose(n).map(([b,c])=>`<span class="chip"><i style="background:${BC[b]}"></i>${c}×${b}</span>`).join('')||'<span class="note">Sin billetes</span>';
+const bill=v=>{const col=bcol(v),im=bcf(v).img,pic=typeof okUrl==='function'&&okUrl(im);return `<svg class="bill" viewBox="0 0 120 56" aria-label="Billete de ${v}"><defs><clipPath id="bcp${v}"><rect x="1" y="1" width="118" height="54" rx="7"/></clipPath></defs><rect x="1" y="1" width="118" height="54" rx="7" fill="${col}"/>${pic?`<image href="${h(im)}" x="1" y="1" width="118" height="54" preserveAspectRatio="xMidYMid slice" clip-path="url(#bcp${v})"/><rect x="${v>=1000?58:v>=100?66:78}" y="26" width="${v>=1000?58:v>=100?50:38}" height="26" rx="5" fill="#000a"/>`:`<circle cx="32" cy="28" r="16" fill="#ffffff26"/><path d="M32 16 44 37H20Z" fill="#fffffff0"/><path d="M32 16 37 25 32 23 27 25Z" fill="${col}"/>`}<rect x="6" y="6" width="108" height="44" rx="4" fill="none" stroke="#ffffff88" stroke-dasharray="2 3"/><text x="110" y="34" text-anchor="end" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="24" fill="#fff">${v}</text><text x="110" y="45" text-anchor="end" font-family="Nunito Sans,sans-serif" font-size="8" font-weight="700" fill="#ffffffd8">pioneros</text></svg>`};
+const chipsOf=n=>desglose(n).map(([b,c])=>`<span class="chip"><i style="background:${bcol(b)}"></i>${c}×${b}</span>`).join('')||'<span class="note">Sin billetes</span>';
 const me=()=>S.miembros.find(m=>m.id===yo);
 const mById=id=>S.miembros.find(m=>m.id===id);const mAny=id=>mById(id)||(S.miembrosInh||[]).find(m=>m.id===id);
 const byName=(a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es');
@@ -80,7 +86,7 @@ const fullN=x=>(x&&(x.full||x.nombre))||'';
 const TAV=[[/^ficha enviada/i,'A18'],[/reto enviado|foto enviada/i,'A31'],[/comprobante enviado/i,'A33'],[/ya respondiste/i,'A30'],[/ya usaste tus/i,'A14'],[/primero lee el cap/i,'A11'],[/aprueba el examen/i,'A12'],[/primero elige (si har|el modo)/i,'A10'],[/no alcanzan/i,'A27'],[/solo puedes ofrecer|no puedes ofrecer m/i,'A29'],[/^pedido enviado/i,'A28'],[/no abri. la asistencia|primero abre la asistencia/i,'A20'],[/solo puedes registrar el mismo domingo|hora l.mite/i,'A23'],[/ya pas. la hora/i,'A21'],[/permiso/i,'A25'],[/^(entra|inicia sesi.n) con tu/i,'A36'],[/entra con tu cuenta para votar/i,'A36'],[/llegada (registrada|marcada)/i,'A24'],[/revisa tu conexi.n|sin conexi.n/i,'64'],[/intento comprado/i,'A14'],[/oportunidad comprada/i,'A05'],[/devuelto al instructor/i,'A04'],[/^mensaje enviado|^pregunta enviada|^comentario enviado/i,'56'],[/oferta registrada/i,'43'],[/ficha aprobada|especialidad registrada/i,'L04'],[/^pago registrado/i,'L05'],[/reto aprobado/i,'L07'],[/^aprobado\. los pioneros|aprobado a tiempo|requisitos? aprobados?/i,'L01'],[/asistencia guardada\. falta/i,'A22'],[/^solicitud enviada/i,'66'],[/^voto|votaste/i,'A32']];
 const toast=t=>{const e=$('#toast'),t0=String(t).replace(/^[¡¿!\s]+/,''),av=(TAV.find(x=>x[0].test(t0))||[])[1],ok=av&&window.AVD&&AVD[av];e.textContent='';if(ok){const im=new Image();im.src='img/av/'+av+'.webp';im.alt='';e.appendChild(im)}const sp=document.createElement('span');sp.textContent=t;e.appendChild(sp);e.classList.toggle('av',!!ok);/* por encima de cualquier ventana abierta */try{if(e.showPopover){e.popover='manual';if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}}catch(x){}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400+Math.min(2600,Math.max(0,t.length-60)*30))};
 const fail=e=>toast(e&&e.code==='invalid_argument'?'No tienes permiso para guardar aquí. Pide acceso de Colaborador al director.':'No se pudo guardar: '+(e&&e.message||e));
-async function act(fn){if(!db){toast('Entra con tu cuenta de claude.ai para guardar.');return false}if(soloLector()){toast('El periodo '+P+' ya cerró: solo puedes mirarlo. Cambia al periodo '+perAct()+' para participar.');return false}try{await fn();return true}catch(e){fail(e);return false}}
+async function act(fn){if(!db){toast('Entra con tu cuenta de claude.ai para guardar.');return false}if(esVis()){toast('Con este acceso solo puedes mirar.');return false}if(soloLector()){toast('El periodo '+P+' ya cerró: solo puedes mirarlo. Cambia al periodo '+perAct()+' para participar.');return false}try{await fn();return true}catch(e){fail(e);return false}}
 const EXT={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","application/pdf":"pdf"};
 const dlName=(url,n)=>{n=String(n||"archivo").replace(/[\\\/:*?"<>|]+/g," ").trim()||"archivo";if(/\.[a-z0-9]{2,4}$/i.test(n))return n;const m=/^data:([^;,]+)/.exec(url||"");return m&&EXT[m[1]]?n+"."+EXT[m[1]]:n};
 /* enlace que descarga el archivo directamente (sin abrir otra página) */
@@ -186,7 +192,7 @@ async function ajustar(mid,monto,motivo){
  await updM(mid,{saldo:base(m)+monto});
  await db.collection('movimientos').add({mid,nombre:m.nombre||'',unidad:pv(m,'unidad'),monto,motivo:motivo||'',per:P,t:Date.now()});
 }
-$('#bkBills').innerHTML=[5,10,20,50,100].map(v=>`<button type="button" data-v="${v}" aria-label="Sumar ${v}">${bill(v)}</button>`).join('');
+$('#bkBills').innerHTML=BTN.map(v=>`<button type="button" data-v="${v}" aria-label="Sumar ${v}">${bill(v)}</button>`).join('');
 const showAmt=()=>{const e=$('#bkAmt');e.textContent=(st.bkSign>0?'+':'−')+st.bkAmt;e.className='amt '+(st.bkSign>0?'pos':'neg')};
 $('#bkBills').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;st.bkAmt+=+b.dataset.v;showAmt()};
 $('#bkClr').onclick=()=>{st.bkAmt=0;showAmt()};
@@ -772,7 +778,7 @@ function openLogin(){const f=$('#edf');
  $('#edX').onclick=()=>$('#ed').close();
  f.onsubmit=e=>{e.preventDefault();entrar($('#lgU').value,$('#lgP').value,$('#lgE'),f.querySelector('[type=submit]'),()=>$('#ed').close())};
  $('#ed').showModal();setTimeout(()=>$('#lgU').focus(),50)}
-function logout(){ls('club-own','');if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
+function logout(){ls('club-own','');if(FB&&esVis()){const k=ses.id;ls('club-ses','');ls('club-yo','');Promise.resolve(db&&myId?db.doc('roles/'+myId).delete():0).catch(()=>{}).then(()=>BK.deleteSelf()).then(()=>BK.logout()).then(()=>location.reload(),()=>location.reload());return}if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
 /* pioneros que ya están comprometidos: pedidos por aprobar y pujas que va ganando en subastas abiertas */
 const comprom=(m,sin)=>(S.pedidos||[]).filter(p=>p.mid===m.id&&p.estado==='pendiente'&&inP(p)).reduce((t,p)=>t+n0(p.precio),0)+S.subasta.filter(x=>x.id!==sin&&x.estado!=='cerrada'&&inP(x)).reduce((t,x)=>{const tp=S.pujas.filter(p=>p.sid===x.id).sort((a,b)=>n0(b.monto)-n0(a.monto))[0];return t+(tp&&tp.mid===m.id?n0(tp.monto):0)},0);
 const dispo=(m,sin)=>Math.max(0,sal(m)-comprom(m,sin));
@@ -1129,6 +1135,7 @@ function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
 const GV=['inicio','club','libro','ranking','asistencia','requisitos','plan','especialidades','planesp','tesoreria'];
 const VIEWS=['familia','perfil','inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
 function route(){if(location.hash.startsWith('#asqr=')){asQrPend(location.hash.slice(6));history.replaceState(null,'','#asistencia')}let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
+ if(esVis()&&!VV.includes(v)){v='inicio';history.replaceState(null,'','#inicio')}
  if(esApo()&&(v==='planesp'||!GV.includes(v))&&!['familia','actividades','mensajes'].includes(v)){v='familia';history.replaceState(null,'','#familia')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(v==='planesp'?'plan':v)));
@@ -1141,7 +1148,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.
 
 /* ---------- events ---------- */
 $('#yo').onchange=e=>{yo=e.target.value;st.rqClase='';st.unSel='';ls('club-yo',yo);render()};
-$('#per').onchange=e=>{P=e.target.value;perChosen=true;ls('club-per',P);ls('club-per-y',String(new Date().getFullYear()));st.rqClase='';render()};
+$('#per').onchange=e=>{P=e.target.value;perChosen=true;ls('club-per',P);ls('club-per-y',yEf());st.rqClase='';render()};
 $('#rqM').onchange=e=>{st.rqM=e.target.value;render()};
 $('#accBtn').onclick=()=>{renderAcc();$('#acc').showModal()};
 $('#loginBtn').onclick=()=>ses?logout():openLogin();
@@ -1870,7 +1877,7 @@ function renderComic(){const el=$('#rqComic');if(!el)return;const c=st.rqClase||
   <div class="capb"><b>Examen final del libro</b><div class="acts">${ok?`<span class="tag ok">Aprobado · ${bs}/20</span>`:rp?`<span class="tag no">Reprobado</span><button class="sm pri" data-act="cmbuy" data-c="${h(c)}" data-v="f">Comprar otro intento · ${CPRECIO} pioneros</button>`:`${it?`<span class="tag p">${it} de ${mx} intentos · mejor ${bs<0?'—':bs}</span>`:''}<button class="sm pri" data-act="cmex" data-c="${h(c)}" data-v="f">Rendir examen final</button>`}</div></div>`}
  else if(sesM()){body=`<p class="note">Este es el libro de la clase ${h(c)}. Solo lo trabajan los conquistadores de esa clase.</p>`}
  else if(!stf){body='<p class="note">Inicia sesión con tu usuario de conquistador para leer la historieta y dar los exámenes.</p>'}
-  if(m&&comicDone(m,c))body+=certCard(c,m);
+  if(m&&(comicDone(m,c)||certGr(c,m)))body+=certCard(c,m);
  let tab='';if(stf){const ms=S.miembros.filter(x=>pv(x,'clase')===c).sort(byName);
   tab=`<details class="cmstaff"><summary>Avance de la clase ${h(c)} (${ms.length})</summary><div class="scroll"><table class="avt"><thead><tr><th>Conquistador</th><th>Modo</th><th>Avance</th><th>Estado</th></tr></thead><tbody>${ms.map(x=>{const p=cpOf(x.id,B.k),md=p.modo||'';const okN=md==='virtual'?B.caps.filter((_,i)=>cOk(p,String(i+1),x)).length:0;const rps=md==='virtual'?B.caps.map((_,i)=>String(i+1)).filter(s=>cRepro(p,x,B.k,s)).map(s=>'cap. '+s):md==='fisico'&&cRepro(p,x,B.k,'f')?['examen final']:[];
    return `<tr><td>${h(short(x.nombre))}</td><td>${md==='virtual'?'Virtual':md==='fisico'?'Físico':'—'}${owner&&md?` <button class="sm" data-act="cmreset" data-id="${h(x.id)}" data-c="${h(c)}" title="Solo el dueño de la app">Cambiar</button>`:''}</td><td>${md==='virtual'?okN+' de '+nc+' capítulos':md==='fisico'?(cOk(p,'f',x)?'Examen final aprobado ('+cBest(p,'f')+')':cxOf(p,'f').length+' intentos'):'—'}</td><td>${comicDone(x,c)?'<span class="tag ok">Terminado</span>':rps.length?'<span class="tag no">Reprobado: '+h(rps.join(', '))+'</span>':md?'<span class="tag p">En curso</span>':'<span class="note">No eligió</span>'}</td></tr>`}).join('')||'<tr><td colspan="4" class="note">No hay conquistadores en esta clase.</td></tr>'}</tbody></table></div></details>`}
@@ -2009,7 +2016,7 @@ function renderBook(el,tipo,c){if(!el)return;if(tipo==='clase'&&cK(c)){renderLib
  el.innerHTML=`<div class="libw"><div class="libc">${okUrl(L.img)?`<img src="${h(L.img)}" alt="Portada de ${h(L.titulo||nom)}">`:`<div class="libph">${h(L.titulo||nom)}</div>`}${okUrl(L.imgF)?`<span class="note">Libro físico</span><img src="${h(L.imgF)}" alt="Portada del libro físico">`:''}${m&&vis.length?`<div><div class="track"><i style="width:${nd/vis.length*100}%"></i></div><span class="note">${nd} de ${vis.length} capítulos completados</span></div>`:''}</div>
  <div><span class="tag p">${h(nom)}</span><h2 class="libt">${h(L.titulo||'Por anunciar')}</h2>${L.autor?`<p class="note" style="margin:4px 0">${h(L.autor)}</p>`:''}${L.desc?`<p style="white-space:pre-wrap">${h(L.desc)}</p>`:''}
  <p class="note" style="white-space:pre-wrap">${L.nota?h(L.nota):`Para pasar al siguiente capítulo hay que completar la actividad y aprobar el examen del anterior. Nota mínima: ${notaMin('Amigo')} (Amigo, Compañero y Explorador) y ${notaMin('Guía')} (Pionero, Excursionista y Guía).`}</p>
- ${libFisH(tipo,c,id)}${tipo==='anio'&&m&&vis.length&&nd===vis.length?certCard('anio',m):''}${ed?`<div class="acts" style="margin:10px 0 14px"><button class="sm" data-act="libedit" data-v="${tipo}" data-c="${h(c||'')}">Editar libro y portada</button><button class="sm pri" data-act="capnew" data-v="${tipo}" data-c="${h(c||'')}">Añadir capítulo</button></div>`:''}
+ ${libFisH(tipo,c,id)}${tipo==='anio'&&m&&((vis.length&&nd===vis.length)||certGr('anio',m))?certCard('anio',m):''}${ed?`<div class="acts" style="margin:10px 0 14px"><button class="sm" data-act="libedit" data-v="${tipo}" data-c="${h(c||'')}">Editar libro y portada</button><button class="sm pri" data-act="capnew" data-v="${tipo}" data-c="${h(c||'')}">Añadir capítulo</button></div>`:''}
  <div class="caps">${cards.join('')||empty(ed?'Añade el primer capítulo con su fecha de publicación.':'Aún no hay capítulos publicados.')}</div></div></div>`}
 function openLib(tipo,c){const id=libId(tipo,c),L=libOf(id),f=$('#edf');
  f.innerHTML=`<h3>${tipo==='anio'?'Libro del año '+h(P):'Libro de la clase '+h(c)+' ('+h(P)+')'}</h3><label for="lbT">Nombre del libro<input id="lbT" value="${h(L.titulo)}"></label><label for="lbA">Autor<input id="lbA" value="${h(L.autor)}"></label><label for="lbD">Descripción<textarea id="lbD">${h(L.desc)}</textarea></label><label for="lbN">Nota para los lectores (si la dejas vacía se usa el aviso de siempre)<textarea id="lbN">${h(L.nota||'')}</textarea></label>
@@ -2124,7 +2131,10 @@ function renderAsInv(){const s=$('#v-asistencia');if(!s)return;let x=s.querySele
 const certK=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const isoL=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const certDe=m=>{const c=pv(m,'clase');return CLASES.indexOf(c)>=3?'cb-13-15':'cb-10-12'};
-function certCard(k,m){if(k==='anio'&&String(P)!=='2026')return '';return `<div class="certb"><span class="certi">&#127941;</span><div><b>¡Tu certificado!</b><p class="note" style="margin:2px 0 0">Descárgalo para imprimirlo o guardarlo.</p></div><button class="sm pri" data-act="cert" data-k="${h(k)}" data-id="${h(m.id)}">Descargar certificado</button></div>`}
+const certOff=k=>!!((S.config&&S.config.certOff)||{})[certK(k)];
+const certGr=(k,m)=>!!m&&S.libros.some(x=>x.id==='cert_'+m.id+'_'+certK(k)+'_'+P);
+const CERTS=[['cb-10-12','Clase bíblica de 10 a 12 años'],['cb-13-15','Clase bíblica de 13 a 15 años'],...CLASES.map(c=>[c,'Libro de la clase '+c]),['anio','Libro del año 2026']];
+function certCard(k,m){if(k==='anio'&&String(P)!=='2026')return '';if(certOff(k)&&!owner)return '';return `<div class="certb"><span class="certi">&#127941;</span><div><b>¡Tu certificado!</b><p class="note" style="margin:2px 0 0">Descárgalo para imprimirlo o guardarlo.</p></div><button class="sm pri" data-act="cert" data-k="${h(k)}" data-id="${h(m.id)}">Descargar certificado</button></div>`}
 async function certDraw(k,nombre,iso){const im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=()=>rej(new Error('No se pudo cargar el diseño del certificado.'));x.src='img/cert/'+certK(k)+'.jpg'}),W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(im,0,0,W,H);
  const fam='"Segoe Script","Lucida Handwriting","Brush Script MT",Georgia,serif',d=new Date(iso+'T12:00:00'),mes=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'][d.getMonth()];
  g.fillStyle='#14213d';g.textAlign='center';g.textBaseline='alphabetic';let fs=Math.round(W*.036);const fn=s=>`italic 700 ${s}px ${fam}`;g.font=fn(fs);while(g.measureText(nombre).width>W*.5&&fs>16){fs-=2;g.font=fn(fs)}
@@ -2135,12 +2145,54 @@ async function certDl(k,m,iso){try{const cv=await certDraw(k,fullN(m),iso||hoy()
 const cbDone=(mid,per)=>S.libros.find(x=>x.id==='cb_'+mid+'_'+per&&x.tipo==='cb');
 function renderCbCert(){const s=$('#cbCert');if(!s)return;const m=sesM(),stf=owner||admin||can('director')||can('secretaria')||isInst(),sel=S.libros.filter(x=>x.tipo==='cb'&&String(x.per)===String(P));
  let o='<h3>&#127941; Certificado de la clase bíblica</h3>';
- if(m){const d=cbDone(m.id,P);o+=d?`<div class="certb"><span class="certi">&#127941;</span><div><b>¡Completaste la clase bíblica!</b><p class="note" style="margin:2px 0 0">Tu instructor lo marcó. Descarga tu certificado.</p></div><button class="sm pri" data-act="cert" data-k="${certDe(m)}" data-id="${h(m.id)}" data-f="${h(isoL(n0(d.t)||Date.now()))}">Descargar certificado</button></div>`:'<p class="note">Cuando termines la clase bíblica, tu instructor lo marca y aquí podrás descargar tu certificado.</p>'}
+ if(m){const d=certOff(certDe(m))&&!owner?null:cbDone(m.id,P);o+=d?`<div class="certb"><span class="certi">&#127941;</span><div><b>¡Completaste la clase bíblica!</b><p class="note" style="margin:2px 0 0">Tu instructor lo marcó. Descarga tu certificado.</p></div><button class="sm pri" data-act="cert" data-k="${certDe(m)}" data-id="${h(m.id)}" data-f="${h(isoL(n0(d.t)||Date.now()))}">Descargar certificado</button></div>`:'<p class="note">Cuando termines la clase bíblica, tu instructor lo marca y aquí podrás descargar tu certificado.</p>'}
  if(stf){const pen=S.miembros.filter(x=>pv(x,'unidad')&&!cbDone(x.id,P)).sort(byName);
   o+=`<p class="note">Marca a quien completó la clase bíblica de ${h(P)}. Se le avisa y puede descargar su certificado.</p><div class="acts"><select id="cbcM" aria-label="Conquistador"><option value="">Elige al conquistador</option>${pen.map(x=>`<option value="${h(x.id)}">${h(x.nombre)} · ${h(pv(x,'clase')||'sin clase')}</option>`).join('')}</select><button class="sm pri" data-act="cbcdone">Marcar que completó</button></div>`;
   o+=sel.length?`<div class="list" style="margin-top:10px">${sel.map(d=>{const x=mById(d.mid);return x?`<div class="file n"><div><strong>${h(x.nombre)}</strong><small>Completó el ${h(fD(isoL(n0(d.t)||Date.now())))}</small></div><span class="acts"><button class="sm" data-act="cert" data-k="${certDe(x)}" data-id="${h(x.id)}" data-f="${h(isoL(n0(d.t)||Date.now()))}">Certificado</button>${owner||admin||can('director')?`<button class="sm" data-act="cbcdel" data-id="${h(d.id)}">Quitar</button>`:''}</span></div>`:''}).join('')}</div>`:''}
  s.hidden=!m&&!stf;s.innerHTML=o}
-function renderNuevo(){for(const fn of [renderCbCert,renderAsInv,renderPre,()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>guGo(),()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
+/* ---------- el director configura: billetes y pioneros de la asistencia ---------- */
+const ASCFG=[['asTe','Llegó temprano'],['asTa','Llegó tarde'],['asB','Trajo su Biblia'],['asPo','Trajo su polo'],['asCu','Trajo su cuadernillo'],['asAm','Invitó a un amigo'],['asAm3','Su amigo vino 3 domingos seguidos'],['asUc','Unidad completa (a cada uno)'],['asTar','Tarea de la clase'],['asCp','Consejero puntual'],['asCfh','Consejero fuera de hora'],['asCf','Consejero faltó sin permiso'],['asFe','Formación excelente'],['asFr','Formación regular'],['asFm','Formación mala'],['asCd','Mala conducta']];
+const ASDEF={asTe:15,asTa:5,asB:5,asPo:5,asCu:5,asAm:10,asUc:5,asTar:15,asAm3:100,asCp:5,asCfh:-5,asCf:-10,asFe:15,asFr:5,asFm:-10,asCd:-20};
+function openAsCfg(){if(!(admin||can('director')))return;const f=$('#edf'),c=S.config||{};
+ f.innerHTML=`<h3>Pioneros de la asistencia</h3><p class="note">Cuántos pioneros da o quita cada cosa. Usa números negativos para quitar. El cambio vale para las asistencias que se registren desde ahora. Lo que ya se guardó no cambia.</p><div class="cols">${ASCFG.map(([k,l])=>`<label for="ac_${k}">${h(l)}<input id="ac_${k}" type="number" step="5" value="${c[k]===undefined||c[k]===null||c[k]===''?ASDEF[k]:n0(c[k])}"></label>`).join('')}</div>
+ <div class="acts" style="justify-content:space-between"><button type="button" id="acR">Volver a los valores de siempre</button><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ $('#acR').onclick=()=>ASCFG.forEach(([k])=>{$('#ac_'+k).value=ASDEF[k]});
+ f.onsubmit=async e=>{e.preventDefault();const d={};ASCFG.forEach(([k])=>{d[k]=n0($('#ac_'+k).value)});if(await act(()=>db.doc('club/config').set(d,{merge:true}))){$('#ed').close();toast('Pioneros de la asistencia guardados.')}};
+ dlgClean(f);$('#ed').showModal()}
+function openBilCfg(){if(!(admin||can('director')))return;const f=$('#edf');
+ f.innerHTML=`<h3>Diseño de los billetes</h3><p class="note">Elige el color y, si quieres, una foto para cada billete. Los billetes son de 10, 20, 50, 100, 200, 500 y 1000 pioneros.</p>${BTN.map(v=>`<div class="bilrow"><div class="bilpv" data-p="${v}">${bill(v)}</div><label for="bc_${v}">Color<input type="color" id="bc_${v}" value="${h(bcol(v).length===7?bcol(v):'#2f7fa3')}"></label><label for="bi_${v}">Foto del billete de ${v}<input type="file" id="bi_${v}" accept="image/*"></label>${bcf(v).img?`<label class="ck"><input type="checkbox" id="bk_${v}" checked>Mantener la foto actual</label>`:''}</div>`).join('')}
+ <div class="acts" style="justify-content:space-between"><button type="button" id="bcR">Volver al diseño de siempre</button><span class="acts"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></span></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ $('#bcR').onclick=async()=>{if(await act(()=>db.doc('club/config').update({billetes:firebase.firestore.FieldValue.delete()}))){$('#ed').close();toast('Billetes como al inicio.')}};
+ f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]');sb.disabled=true;const out={};
+  for(const v of BTN){const o={c:$('#bc_'+v).value};let img=bcf(v).img||'';if($('#bk_'+v)&&!$('#bk_'+v).checked)img='';const fl=$('#bi_'+v).files[0];if(fl){const u=await up(await shrink(fl,600));if(u)img=u}if(img)o.img=img;out[v]=o}
+  sb.disabled=false;if(await act(()=>db.doc('club/config').set({billetes:out},{merge:true}))){$('#ed').close();toast('Billetes guardados.')}};
+ dlgClean(f);$('#ed').showModal()}
+function renderCfgBtns(){const ok=admin||can('director');
+ const mk=(id,txt,box,fn,before)=>{let b=document.getElementById(id);if(!ok){if(b)b.remove();return}if(!b&&box){b=document.createElement('button');b.type='button';b.id=id;b.className='sm';b.textContent=txt;b.onclick=fn;before?box.insertAdjacentElement('afterend',b):box.insertAdjacentElement('beforebegin',b)}};
+ mk('asCfgB','Configurar pioneros',$('#asVals'),openAsCfg,true);
+ const bh=$('#v-banca .head');mk('bilCfgB','Diseño de los billetes',bh,openBilCfg,true);
+ if(bh&&$('#bilCfgB')&&$('#asCfgB'))0}
+function renderCertAdm(){let s=$('#certAdm');if(!owner){if(s)s.remove();return}const box=$('#v-ajustes');if(!box)return;if(!s){s=document.createElement('div');s.id='certAdm';s.className='panel';s.style.marginTop='18px';box.appendChild(s)}
+ const off=(S.config&&S.config.certOff)||{},gr=S.libros.filter(x=>x.tipo==='cert'&&String(x.per)===String(P)),ms=S.miembros.slice().sort(byName);
+ s.innerHTML=`<h3>&#127941; Certificados</h3><p class="note">Solo tú manejas esto. Desactiva un certificado y los conquistadores dejan de verlo. También puedes otorgar cualquiera a un conquistador sin que haya terminado, o ver cómo queda.</p>
+ <div class="list">${CERTS.map(([k,l])=>`<div class="file n"><label class="ck" style="margin:0"><input type="checkbox" data-act="certtog" data-k="${h(k)}"${off[certK(k)]?'':' checked'}>${h(l)}</label><span class="acts"><button type="button" class="sm" data-act="certprev" data-k="${h(k)}">Ver cómo queda</button></span></div>`).join('')}</div>
+ <h4 style="margin-top:14px">Otorgar un certificado (${h(P)})</h4><div class="acts"><select id="cgM" aria-label="Conquistador"><option value="">Conquistador</option>${ms.map(x=>`<option value="${h(x.id)}">${h(x.nombre)}</option>`).join('')}</select><select id="cgK" aria-label="Certificado"><option value="">Certificado</option>${CERTS.map(([k,l])=>`<option value="${h(k)}">${h(l)}</option>`).join('')}</select><button type="button" class="sm pri" data-act="certgrant">Otorgar</button></div>
+ ${gr.length?`<div class="list" style="margin-top:10px">${gr.map(x=>{const m=mById(x.mid),l=(CERTS.find(c=>certK(c[0])===x.k)||[0,x.k])[1];return `<div class="file n"><div><strong>${h(m?m.nombre:x.mid)}</strong><small>${h(l)}</small></div><button type="button" class="sm" data-act="certgdel" data-id="${h(x.id)}">Quitar</button></div>`}).join('')}</div>`:''}`}
+let autoPrepRun=false;
+async function autoPrep(){if(!owner||!db||autoPrepRun||!S.miembros.length||!(S.privados||[]).length)return;const T=perAct(),ps=periodos(),i=ps.indexOf(T);if(i<1||((S.config||{}).prepAuto||{})[T])return;autoPrepRun=true;
+ try{const from=ps[i-1];
+  if(S.miembros.some(m=>m.p&&m.p[T]&&(m.p[T].unidad||m.p[T].clase))){await db.doc('club/config').set({prepAuto:{[T]:Date.now()}},{merge:true});return}
+  const rango=u=>{const t=String((S.unidades.find(x=>x.nombre===u)||{}).edad||'').match(/(\d+)(?:\D+(\d+))?/);return t?[+t[1],+(t[2]||t[1])]:null},cabe=(r,e)=>!!r&&e>=r[0]&&e<=r[1];
+  const unidadPor=(m,u)=>{const nac=priv(m.id).nac;if(!nac)return u;const e=+T-(+String(nac).slice(0,4));if(!(e>0))return u;if(cabe(rango(u),e))return u;const g=UGEN(u),c=unidades().filter(x=>UGEN(x)===g&&cabe(rango(x),e));return c.length?c.sort((x,y)=>asMs(x,T).length-asMs(y,T).length)[0]:u};
+  let n=0;for(const m of S.miembros){const u=pvAt(m,'unidad',from),c=pvAt(m,'clase',from);if(!u&&!c)continue;const k=CLASES.indexOf(c),nc=k>=0&&k<CLASES.length-1?CLASES[k+1]:c,nu=u?unidadPor(m,u):u;
+   await db.doc('miembros/'+m.id).set({p:{[T]:{unidad:nu,clase:nc,saldo:0}}},{merge:true});n++}
+  await db.doc('club/config').set({prepAuto:{[T]:Date.now()}},{merge:true});toast('Se preparó el periodo '+T+' solo: '+n+' conquistadores subieron de clase y, si les tocaba por edad, de unidad.')}
+ catch(e){console.warn('autoPrep',e);autoPrepRun=false}}
+function renderPerAdm(){let s=$('#perAdm');const ok=owner||admin||can('director'),box=$('#v-ajustes'),old=periodos().filter(x=>String(x)<perAct());if(!ok||!box||!old.length){if(s)s.remove();return}if(!s){s=document.createElement('div');s.id='perAdm';s.className='panel';s.style.marginTop='18px';box.appendChild(s)}
+ s.innerHTML=`<h3>&#128274; Periodos cerrados</h3><p class="note">Cuando empieza un periodo nuevo, el anterior queda solo para mirar: nadie puede comprar ni editar. Aquí puedes dejar abierta solo la parte de las clases para que los conquistadores terminen sus requisitos.</p>${old.map(per=>`<label class="ck"><input type="checkbox" data-act="habcl" data-per="${h(per)}"${String((S.config||{}).habClases||'').split(',').map(x=>x.trim()).includes(String(per))?' checked':''}>Dejar abiertas las clases de ${h(per)}</label>`).join('')}`}
+function renderNuevo(){for(const fn of [renderPerAdm,autoPrep,renderCertAdm,renderCfgBtns,renderVis,claveSync,renderCbCert,renderAsInv,renderPre,()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>guGo(),()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
@@ -2556,6 +2608,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='capedit')openCap('','',id);
  else if(a==='cert'){const m=mById(id);if(!m)return;certDl(b.dataset.k,m,b.dataset.f||'')}
  else if(a==='cbcdone'){const mid=($('#cbcM')||{}).value;if(!mid){toast('Elige al conquistador.');return}if(await act(()=>db.doc('libros/cb_'+mid+'_'+P).set({tipo:'cb',mid,per:P,t:Date.now(),por:keyN(myKey())}))){avisar(['m:'+mid],'¡Completaste la clase bíblica!','Ya puedes descargar tu certificado en la pestaña Clase bíblica.','#clasebiblica');toast('Marcado. El conquistador ya puede descargar su certificado.')}}
+ else if(a==='habcl'){if(!(owner||admin||can('director')))return;const per=b.dataset.per,cur=String((S.config||{}).habClases||'').split(',').map(x=>x.trim()).filter(Boolean).filter(x=>x!==per);if(b.checked)cur.push(per);await act(()=>db.doc('club/config').set({habClases:cur.join(',')},{merge:true}))}
+ else if(a==='certtog'){if(!owner)return;const k=certK(b.dataset.k);await act(()=>db.doc('club/config').set({certOff:{[k]:!b.checked}},{merge:true}))}
+ else if(a==='certgrant'){if(!owner)return;const mid=($('#cgM')||{}).value,k=($('#cgK')||{}).value;if(!mid||!k){toast('Elige al conquistador y el certificado.');return}if(await act(()=>db.doc('libros/cert_'+mid+'_'+certK(k)+'_'+P).set({tipo:'cert',mid,k:certK(k),per:P,t:Date.now(),por:'owner'}))){avisar(['m:'+mid],'Tienes un certificado','Ya puedes descargarlo en la pestaña del libro o de la clase bíblica.','#inicio');toast('Certificado otorgado.')}}
+ else if(a==='certgdel'){if(!owner)return;await act(()=>db.doc('libros/'+id).delete())}
+ else if(a==='certprev'){certDl(b.dataset.k,{id:'x',nombre:'Nombre del conquistador'},hoy())}
  else if(a==='cbcdel'){if(!(owner||admin||can('director')))return;if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Quitar? Toca otra vez';return}await act(()=>db.doc('libros/'+id).delete())}
  else if(a==='boleta'){if(!can('tesoreria'))return;const p=S.pagos.find(x=>x.id===id);if(!p){toast('No encontré ese pago.');return}let c;try{c=await cpEmite(id,p)}catch(e){fail(e);return}openRecibo(null,c)}
  else if(a==='formedit')openForm();
@@ -2664,6 +2721,28 @@ $('#chatF').onsubmit=e=>{e.preventDefault();const q=$('#chatI').value.trim();$('
 const APOC=['info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','planes','planesp','espcarp','espeval','libros','capitulos','reqopo','copo','movimientos','planclub','programa','reqapr'];
 const WEB='https://club-emanuel.web.app';
 function esApo(){return !!(ses&&ses.tipo==='a')}
+/* apoderado general (solo mira): entra con el nombre y apellido de su hijo; la clave es un código que solo existe si el nombre es de un conquistador */
+function esVis(){return !!(ses&&ses.tipo==='v')}
+const vNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+async function vHash(s){return sha('club-fam|'+vNorm(s))}
+function vVariantes(m){const f=vNorm(m.full||m.nombre).split(' ').filter(Boolean),o=new Set([f.join(' '),vNorm(m.nombre)]);f.slice(1).forEach(w=>o.add(f[0]+' '+w));if(f.length>2)o.add(f[0]+' '+f.slice(-2).join(' '));return [...o].filter(x=>x.split(' ').length>=2)}
+let vSyncD='';
+async function claveSync(){if(!owner||!db||vSyncD==='run'||!(S.miembros||[]).length)return;const key=S.miembros.map(m=>m.id+(m.full||m.nombre)).join('|');if(vSyncD===key)return;vSyncD='run';
+ try{const pares=[];for(const m of S.miembros)for(const v of vVariantes(m))pares.push([await vHash(v),m.id]);const dig=await sha(pares.map(x=>x.join(':')).sort().join(','));
+  const me=await db.doc('claves/_meta').get();if(me.exists&&me.data().d===dig){vSyncD=key;return}
+  for(let i=0;i<pares.length;i+=400){const bt=db.batch();pares.slice(i,i+400).forEach(([hh,mid])=>bt.set(db.doc('claves/'+hh),{mid}));await bt.commit()}
+  await db.doc('claves/_meta').set({d:dig,t:Date.now()});vSyncD=key}catch(e){console.warn('claves',e);vSyncD=''}}
+function renderVis(){const on=esVis();document.body.classList.toggle('vis',on);if(!on)return;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('vok',VV.includes((x.getAttribute('href')||'').slice(1))));const r=$('#roleTag');if(r){r.hidden=false;r.textContent='Apoderado (solo ver)'}}
+async function entrarVis(){const e=$('#ptVe'),g=$('#ptVg'),n=vNorm(($('#ptVn').value||'')+' '+($('#ptVa').value||''));e.textContent='';
+ if(n.split(' ').length<2||!vNorm($('#ptVn').value)||!vNorm($('#ptVa').value)){e.textContent='Escribe el nombre y el apellido de tu hijo o hija.';return}
+ if(!FB){e.textContent='Esta forma de entrar solo funciona en la página del club.';return}
+ g.disabled=true;let uid='';
+ try{const u='fam'+Math.random().toString(36).slice(2,10),p=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);uid=await BK.signupVisitor(u,p);const dbb=await BK.use('db');const hh=await vHash(n);const d=await dbb.doc('claves/'+hh).get();
+  if(!d.exists||!d.data().mid){await BK.deleteSelf();await BK.logout();g.disabled=false;e.textContent='No encontramos a ese conquistador. Revisa que el nombre y el apellido estén como en el club.';return}
+  await dbb.doc('roles/'+uid).set({tipo:'v',ref:d.data().mid,h:hh});
+  ses={u,tipo:'v',id:d.data().mid,n:'Familia de '+($('#ptVn').value.trim().split(' ')[0]||'')};ls('club-ses',JSON.stringify(ses));history.replaceState(null,'','#inicio');location.reload()}
+ catch(x){g.disabled=false;try{await BK.deleteSelf();await BK.logout()}catch(y){}e.textContent='No se pudo entrar. Intenta de nuevo en un momento.'}}
+$('#ptVb').onclick=()=>{$('#ptVf').hidden=!$('#ptVf').hidden};$('#ptVg').onclick=entrarVis;
 function apoKids(){return esApo()?((S.apoMe&&S.apoMe.hijos)||[]).map(id=>mById(id)).filter(Boolean):[]}
 function apoKid(){const k=apoKids(),s=$('#cpK');return k.find(x=>s&&x.id===s.value)||k[0]||null}
 const digs=s=>String(s||'').replace(/\D/g,'');
@@ -3001,7 +3080,7 @@ const AVRULES=[
  ['banca',/^caja/,['R10','41'],'Abona o cobra pioneros con su motivo. Todo queda registrado.'],
  ['banca',/^los que mas pioneros/,['E10','65'],'Los que más pioneros consiguieron este mes. ¡El próximo puedes ser tú!'],
  ['banca',/^mis pedidos/,['42','A28'],'Lo que pediste en la tienda y su estado. El director lo aprueba y se descuenta de tu billetera.'],
- ['banca',/^billeteras/,['41','E10'],'El saldo de cada uno, en billetes de 5, 10, 20, 50 y 100 pioneros.'],
+ ['banca',/^billeteras/,['41','E10'],'El saldo de cada uno, en billetes de 10, 20, 50, 100, 200, 500 y 1000 pioneros.'],
  ['banca',/^movimientos/,['41','R10'],'Cada pionero que entra o sale queda anotado con su motivo.'],
  ['banca',/^pedidos de la tienda/,['42','R10','A28'],'Los pedidos por aprobar. Al aprobar, se cobran los pioneros de la billetera.'],
  ['tienda',/^tienda del club|^subasta del club/,['42','A27','A28'],'Elige un premio y pídelo con tus pioneros. Revisa tu saldo antes: si no te alcanza, sigue sumando el domingo.'],
@@ -3101,7 +3180,7 @@ const timer=setTimeout(()=>{if(!db)noDb()},10000);
  if(!db){clearTimeout(timer);noDb();return}
  let first=true;
  const on=(col,q)=>q.onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.id}));if(col==='miembros'||col==='lideres'){S[col].forEach(x=>{x.full=x.nombre;x.nombre=nombreCorto(x.nombre)});S[col+'Inh']=S[col].filter(x=>x.inactivo);S[col]=S[col].filter(x=>!x.inactivo)}if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);status.classList.remove('on')}render()},()=>{});
- for(const c of FB&&!myId?[]:esApo()?COLS.filter(x=>APOC.includes(x)):COLS){const q=c==='movimientos'?db.collection(c).orderBy('t','desc').limit(600):db.collection(c);on(c,q)}
+ for(const c of FB&&!myId?[]:(esApo()||esVis())?COLS.filter(x=>APOC.includes(x)||(esVis()&&VX.includes(x))):COLS){const q=c==='movimientos'?db.collection(c).orderBy('t','desc').limit(600):db.collection(c);on(c,q)}
  onCol=on;subAdm();subMine();subYape();
  db.doc('club/portada').onSnapshot(d=>{S.port=d.exists?d.data():{};render()},()=>{});
  db.doc('club/config').onSnapshot(d=>{if(FB&&!myId){clearTimeout(timer);status.classList.remove('on')}S.config=d.exists?{...d.data()}:{};if(!perChosen||!periodos().includes(P)){P=perAct()}render()},()=>{});

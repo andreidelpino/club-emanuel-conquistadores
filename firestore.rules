@@ -10,6 +10,7 @@ service cloud.firestore {
     function apo() { return conRol() && role().tipo == 'a'; }
     function hijos() { return get(/databases/$(database)/documents/apoderados/$(role().ref)).data.get('hijos', []); }
     function role() { return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data; }
+    function vis() { return conRol() && role().tipo == 'v'; }
     function lider() { return hasRole() && role().tipo == 'l'; }
     function perm(p) { return lider() && p in get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('permisos', []); }
     function dir() { return perm('director'); }
@@ -28,12 +29,19 @@ service cloud.firestore {
     match /club/{id} { allow read: if true; }
     // Lo que ven todos los que tienen usuario, también los apoderados
     match /{c}/{id} {
-      allow read: if (miembro() || apo()) && c in ['info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos','reqopo','copo','movimientos','planclub','programa','reqapr'];
+      allow read: if (miembro() || apo() || vis()) && c in ['info','eventos','unidades','tienda','preguntas','faq','quiz','espcat','elecciones','subasta','lideres','especialidades','miembros','asistencia','clasebiblica','participa','respuestas','investidura','cuotas','tarjetas','sesiones','reqinfo','avance','comentarios','planes','planesp','espcarp','espeval','libros','capitulos','reqopo','copo','movimientos','planclub','programa','reqapr'];
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves']);
       allow write: if admin();
+    }
+    // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
+    match /{c}/{id} {
+      allow read: if vis() && c in ['archivos','asdia','asform','cumples','astarea'];
+    }
+    match /claves/{h} {
+      allow get: if signed();
     }
 
     // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
@@ -118,6 +126,8 @@ service cloud.firestore {
     match /votos/{uid}         { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /solicitudes/{uid}   { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid;
+                                 allow create: if signed() && request.auth.uid == uid && request.resource.data.tipo == 'v' && request.resource.data.keys().hasOnly(['tipo','ref','h']) && exists(/databases/$(database)/documents/claves/$(request.resource.data.h)) && get(/databases/$(database)/documents/claves/$(request.resource.data.h)).data.mid == request.resource.data.ref;
+                                 allow delete: if signed() && request.auth.uid == uid && resource.data.tipo == 'v';
                                  allow create: if tes() && request.resource.data.tipo == 'a';
                                  allow update: if tes() && resource.data.tipo == 'a' && request.resource.data.tipo == 'a';
                                  allow delete: if tes() && resource.data.tipo == 'a'; }

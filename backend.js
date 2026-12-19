@@ -63,6 +63,8 @@
  async function login(u,p){await auth.signInWithEmailAndPassword(toEmail(u),p);return auth.currentUser}
  async function loginGoogle(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(p);return auth.currentUser}
  async function logout(){await auth.signOut()}
+ async function signupVisitor(u,p){const r=await auth.createUserWithEmailAndPassword(toEmail(u),p);return r.user.uid}
+ async function deleteSelf(){try{await auth.currentUser.delete()}catch(e){}}
  let sec=null;
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function createAccount(u,clave,old){        // crea o actualiza la cuenta de un conquistador o líder sin cerrar la sesión del director
@@ -76,6 +78,6 @@
    const uid=r.user.uid;await a.signOut();return uid}
   catch(e){if(e.code==='auth/too-many-requests'&&i<4){await wait(4000*(i+1));continue}throw e}}}
 
- window.club={firebase:true,domain:DOM,ready,login,loginGoogle,logout,createAccount,blobURL,
+ window.club={firebase:true,domain:DOM,ready,login,loginGoogle,logout,signupVisitor,deleteSelf,createAccount,blobURL,
   use:async k=>{await ready;return k==='db'?db:k==='user'?(auth.currentUser?user:null):k==='assets'?(auth.currentUser?assets:null):null}};
 })();
