@@ -174,6 +174,8 @@ function openEd(col,id,pre={}){
   if(sc.f.some(x=>x[2]==='mem')&&!d.mid){toast('Elige un conquistador.');return}
   if(col==='pagos'&&!d.monto){const c=S.cuotas.find(x=>inP(x)&&x.concepto===d.concepto);if(c)d.monto=n0(c.monto)}
   if(d.mid){const m=mById(d.mid);d.nombreM=m?m.nombre:''}
+  if(col==='miembros'&&d.unidad!==(id?cur.unidad:'')&&uLlena(d.unidad,P,id)){toast(uLlenaT(d.unidad));return}
+  if(col==='lideres'&&d.unidad!==(id?cur.unidad||'':'')&&uLidLlena(d.unidad,id)){toast(uLidT(d.unidad));return}
   const ok=await act(async()=>{
    if(col==='config')await db.doc('club/config').set({...S.config,...d});
    else if(col==='miembros'){const per={unidad:d.unidad,clase:d.clase,saldo:n0(d.saldo)};
@@ -315,10 +317,24 @@ function renderInicio(){
  $('#topRows').innerHTML=top.map((x,i)=>`<div class="row"><span title="${h(x.nombre)}" class="who2"><b class="pos">${i+1}°</b>${av(x,'s')}${h(short(x.nombre))}</span><div class="track"><i style="width:${sal(x)/mt*100}%"></i></div><span class="num">${sal(x)}</span></div>`).join('')||empty('Sin miembros.');
 }
 const unitTotals=()=>{const u={};S.miembros.forEach(x=>{const k=pv(x,'unidad')||'Sin unidad';u[k]=(u[k]||0)+sal(x)});return Object.entries(u).sort((a,b)=>b[1]-a[1])};
-function renderClub(){
+const FBCLUB='https://www.facebook.com/profile.php?id=100064883672956';
+const FBPOST='https://www.facebook.com/permalink.php?story_fbid=1353974316775345&id=100064883672956';
+const REDES=[['facebook','Facebook','#1877f2'],['instagram','Instagram','#c13584'],['tiktok','TikTok','#111'],['youtube','YouTube','#c4302b']];
+const redU=k=>{const u=String((S.config||{})[k]||'').trim();return /^https:\/\//i.test(u)?u:k==='facebook'?FBCLUB:''};
+function renderRedes(){const el=$('#clRedes');if(!el)return;const on=$('#v-club').classList.contains('on'),fb=redU('facebook'),ed=owner||admin||can('director'),ps=String((S.config||{}).fbPost||'').trim()||FBPOST,post=/^https:\/\/(www\.|m\.|web\.)?facebook\.com\//i.test(ps)?ps:'';
+ $('#clRedB').innerHTML=REDES.filter(([k])=>redU(k)).map(([k,l,c])=>`<a class="btn redb" style="background:${c}" href="${h(redU(k))}" target="_blank" rel="noopener">${l}</a>`).join('')+(ed?'<button type="button" class="sm" data-act="redcfg">Editar redes</button>':'');
+ if(!on)return;const w=Math.max(280,Math.min(500,Math.floor(el.clientWidth)||320)),src=post?'https://www.facebook.com/plugins/post.php?href='+encodeURIComponent(post)+'&show_text=true&width='+w:'https://www.facebook.com/plugins/page.php?href='+encodeURIComponent(fb)+'&tabs=timeline&width='+w+'&height=620&small_header=true&adapt_container_width=true&hide_cover=true&locale=es_LA';
+ if(el.dataset.src!==src){el.dataset.src=src;el.innerHTML=`<iframe src="${h(src)}" width="${w}" height="620" title="Publicaciones del club en Facebook" loading="lazy" scrolling="${post?'auto':'no'}" allow="encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}}
+function openRedCfg(){if(!(owner||admin||can('director')))return;const c=S.config||{},f=$('#edf');
+ f.innerHTML=`<h3>Redes del club</h3>${REDES.map(([k,l])=>`<label for="rd_${k}">${l} (enlace)<input id="rd_${k}" type="url" placeholder="https://…" value="${h(k==='facebook'?redU(k):c[k]||'')}"></label>`).join('')}<label for="rd_fbPost">Última publicación de Facebook (enlace)<input id="rd_fbPost" type="url" placeholder="https://www.facebook.com/…" value="${h(c.fbPost||FBPOST)}"></label><p class="note">Cuando publiquen algo nuevo: en Facebook toca la fecha de la publicación, copia el enlace y pégalo aquí. La publicación tiene que ser pública.</p><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const d={};[...REDES.map(r=>r[0]),'fbPost'].forEach(k=>{d[k]=$('#rd_'+k).value.trim()});if(await act(()=>db.doc('club/config').set(d,{merge:true}))){$('#ed').close();toast('Redes guardadas.')}};
+ dlgClean(f);$('#ed').showModal()}
+window.addEventListener('hashchange',()=>{if(location.hash==='#club')setTimeout(renderRedes,60)});
+function renderClub(){renderRedes();
  const c=S.config;$('#clName').textContent=c.nombre||'Club Emanuel';$('#clAbout').textContent=c.about||'Club de Conquistadores de la Iglesia Adventista del Séptimo Día. Formamos líderes jóvenes con Biblia, naturaleza, servicio y amistad.';
  const tel=String(c.telefonos||'').split(/[,/]+/).map(s=>s.trim()).filter(Boolean);
- $('#clDonde').innerHTML=`<dt>Dirección</dt><dd>${h(c.direccion||'Por definir')}</dd><dt>Reuniones</dt><dd>${h(c.horario||'Por definir')}</dd>${tel.length?`<dt>Teléfonos</dt><dd>${tel.map(t=>`<a href="tel:${h(t.replace(/\s/g,''))}">${h(t)}</a>`).join(', ')}</dd>`:''}${okUrl(c.facebook)?`<dt>Facebook</dt><dd><a href="${h(c.facebook)}" target="_blank" rel="noopener">Club de Conquistadores Emanuel</a></dd>`:''}${okUrl(c.mapa)?`<dt>Mapa</dt><dd><a class="btn sm pri" href="${h(c.mapa)}" target="_blank" rel="noopener">Abrir en Google Maps</a></dd>`:''}`;
+ $('#clDonde').innerHTML=`<dt>Dirección</dt><dd>${h(c.direccion||'Por definir')}</dd><dt>Reuniones</dt><dd>${h(c.horario||'Por definir')}</dd>${tel.length?`<dt>Teléfonos</dt><dd>${tel.map(t=>`<a href="tel:${h(t.replace(/\s/g,''))}">${h(t)}</a>`).join(', ')}</dd>`:''}${okUrl(c.mapa)?`<dt>Mapa</dt><dd><a class="btn sm pri" href="${h(c.mapa)}" target="_blank" rel="noopener">Abrir en Google Maps</a></dd>`:''}`;
  const g={};S.lideres.slice().sort((a,b)=>n0(a.orden)-n0(b.orden)||byName(a,b)).forEach(l=>{const k=l.rol==='directiva'?'Directiva':l.rol==='instructor'?'Instructores':'Consejeros';(g[k]=g[k]||[]).push(l)});
  $('#clLid').innerHTML=['Directiva','Instructores','Consejeros'].filter(k=>g[k]).map(k=>`<h4>${k}</h4><ul class="ppl">${g[k].map(l=>`<li><span><b>${h(l.nombre)}</b> <span class="note">${h([l.cargo,l.clase,l.unidad&&'Unidad '+l.unidad].filter(Boolean).join(', '))}</span></span><span class="acts">${l.uid?'<span class="tag ok">con cuenta</span>':''}<button class="adm sm" data-act="edit" data-col="lideres" data-id="${h(l.id)}">Editar</button>${canInh()?`<button class="sm" data-act="linh" data-id="${h(l.id)}">Inactivar</button>`:''}</span></li>`).join('')}</ul>`).join('')||empty('Aún no hay líderes registrados.');
  const li=(S.lideresInh||[]).slice().sort(byName);if(li.length&&canInh())$('#clLid').insertAdjacentHTML('beforeend',`<h4>Inactivos</h4><ul class="ppl">${li.map(l=>`<li><span><b>${h(l.nombre)}</b> <span class="note">${h(l.cargo||'')}</span></span><button class="sm pri" data-act="lhab" data-id="${h(l.id)}">Activar</button></li>`).join('')}</ul>`);
@@ -368,7 +384,7 @@ function renderUnidad(){
  const cons=S.lideres.filter(l=>l.unidad===u);
  const esp=S.especialidades.filter(e=>inP(e)&&ms.some(x=>x.id===e.mid)).length;
  const lg=ulogo(u);
- $('#unCard').innerHTML=`<div class="ulhead">${lg?`<img class="ulg" src="${h(lg)}" alt="Logo de la unidad ${h(u)}">`:''}<div><h2>Unidad ${h(u)}</h2><div class="acts adm ulogo-ed" style="margin-top:6px"><label class="btn sm">${lg?'Cambiar logo':'Subir logo'}<input type="file" accept="image/*" data-ulogo="${h(u)}" hidden></label>${lg?`<button class="sm" data-act="ulogodel" data-v="${h(u)}">Quitar logo</button>`:(info.img==='none'&&UNIDADES0.includes(u)?`<button class="sm" data-act="ulogores" data-v="${h(u)}">Usar mascota</button>`:'')}</div></div></div>${consHtml(u)}${ms.length<UMIN&&(canUnit(u)||myUnit()===u)?`<div class="aviso" style="margin:10px 0">&#9888; La unidad tiene ${ms.length} ${ms.length===1?'integrante':'integrantes'}; el mínimo es ${UMIN}. Inviten a nuevos conquistadores: si no llegan al mínimo en el plazo que fije la directiva, la unidad se unirá a otra del mismo género.</div>`:''}${info.lema?`<p><b>Lema:</b> ${h(info.lema)}</p>`:''}${uFicha(u,info,ms)}${info.desc?`<p style="white-space:pre-wrap">${h(info.desc)}</p>`:''}${info.grito?`<div class="aviso" style="margin:12px 0">${h(info.grito)}</div>`:''}
+ $('#unCard').innerHTML=`<div class="ulhead">${lg?`<img class="ulg" src="${h(lg)}" alt="Logo de la unidad ${h(u)}">`:''}<div><h2>Unidad ${h(u)}</h2><div class="acts adm ulogo-ed" style="margin-top:6px"><label class="btn sm">${lg?'Cambiar logo':'Subir logo'}<input type="file" accept="image/*" data-ulogo="${h(u)}" hidden></label>${lg?`<button class="sm" data-act="ulogodel" data-v="${h(u)}">Quitar logo</button>`:(info.img==='none'&&UNIDADES0.includes(u)?`<button class="sm" data-act="ulogores" data-v="${h(u)}">Usar mascota</button>`:'')}</div></div></div>${consHtml(u)}${ms.length<uMin()&&(canUnit(u)||myUnit()===u)?`<div class="aviso" style="margin:10px 0">&#9888; La unidad tiene ${ms.length} ${ms.length===1?'integrante':'integrantes'}; el mínimo es ${uMin()}. Inviten a nuevos conquistadores: si no llegan al mínimo ${uPlazo()?'hasta el '+h(fD(uPlazo(),{day:'numeric',month:'long',year:'numeric'})):'en el plazo que fije la directiva'}, la unidad se unirá a otra del mismo género.</div>`:''}${info.lema?`<p><b>Lema:</b> ${h(info.lema)}</p>`:''}${uFicha(u,info,ms)}${info.desc?`<p style="white-space:pre-wrap">${h(info.desc)}</p>`:''}${info.grito?`<div class="aviso" style="margin:12px 0">${h(info.grito)}</div>`:''}
  <div class="stats" style="margin:14px 0"><div><b>${ms.length}</b><span>integrantes</span></div><div><b>${tot}</b><span>pioneros</span></div><div><b>${rank||'-'}°</b><span>en el ranking</span></div><div><b>${esp}</b><span>especialidades</span></div></div>
  
  <div class="acts"><button class="adm sm" data-act="${info.id?'edit':'newunit'}" data-col="unidades" data-id="${h(info.id||'')}" data-v="${h(u)}">Editar unidad</button><button class="own sm" data-act="unadd">Añadir unidad</button><button class="own sm dan" data-act="unrem" data-v="${h(u)}">Quitar esta unidad</button></div>`;
@@ -412,7 +428,7 @@ function renderTienda(){
  const cats=['Todo',...new Set(S.tienda.map(t=>t.cat).filter(Boolean))];
  $('#tiCats').innerHTML=cats.map(c=>`<button class="${c===st.tiCat?'on':''}" data-act="ticat" data-v="${h(c)}">${h(c)}</button>`).join('');
  const it=S.tienda.filter(t=>st.tiCat==='Todo'||t.cat===st.tiCat).sort((a,b)=>n0(a.precio)-n0(b.precio));
- const pic=(img,p)=>okUrl(img)?`<img src="${h(img)}" alt="">`:`<div class="chips" style="justify-content:center">${desglose(p).map(([b,c])=>Array(Math.min(c,3)).fill(`<span style="width:70px;display:inline-block">${bill(b)}</span>`).join('')).join('')}</div>`;
+ const pic=(img,p)=>okUrl(img)?`<img src="${h(img)}" alt="Foto del artículo" class="zoomable" title="Toca para agrandar">`:`<div class="chips" style="justify-content:center">${desglose(p).map(([b,c])=>Array(Math.min(c,3)).fill(`<span style="width:70px;display:inline-block">${bill(b)}</span>`).join('')).join('')}</div>`;
  $('#tiList').innerHTML=it.map(t=>{const agot=t.stock!=null&&t.stock!==''&&n0(t.stock)<=0;const falta=m?n0(t.precio)-sal(m):0;
   return `<div class="item"><div class="ic">${pic(t.img,t.precio)}</div>
   <div class="price"><h3>${h(t.nombre)}</h3>${t.cat?`<span class="tag">${h(t.cat)}</span>`:''}</div><p>${h(t.desc)}</p>
@@ -499,7 +515,7 @@ async function openGuia(id){const it=CLASES.flatMap(c=>tarjeta(c)).find(i=>i.id=
  for(const p of ps){let im='';try{const x=await db.doc('guiapag/'+p).get();im=x.exists?x.data().img:''}catch(e){}const box=$('#gImgs');if(!box)return;if(im&&/^data:image\/jpeg;base64,/.test(im))box.insertAdjacentHTML('beforeend',`<img src="${im}" alt="Página de la guía" loading="lazy" class="zoomable" title="Toca para agrandar">`)}}
 function renderReq(){
  const m=me(),l=myLider();
- if(!st.rqClase)st.rqClase=(m&&pv(m,'clase'))||(l&&l.clase)||CLASES[0];
+ const cp=(m&&pv(m,'clase'))||myCl();if(!st.rqClase||(!st.rqSel&&cp))st.rqClase=cp||CLASES[0];
  $('#rqClases').innerHTML=CLASES.map(c=>`<button class="${c===st.rqClase?'on':''}${c===myCl()?' mine':''}" data-act="rqc" data-v="${h(c)}" style="--cc:${CC[c]}">${pin(c)}${h(c)}</button>`).join('');
  const enClase=S.miembros.filter(x=>pv(x,'clase')===st.rqClase);
  const cu=!admin&&!isInst()?consU():'';fillSelect($('#rqM'),memberOpts('<option value="">Nadie (solo ver)</option>',cu?S.miembros.filter(x=>pv(x,'unidad')===cu):(enClase.length?enClase:S.miembros)));
@@ -1155,8 +1171,8 @@ addEventListener('hashchange',route);route();
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[role=button][data-act]')){e.preventDefault();t.click()}});
 
 /* ---------- events ---------- */
-$('#yo').onchange=e=>{yo=e.target.value;st.rqClase='';st.unSel='';ls('club-yo',yo);render()};
-$('#per').onchange=e=>{P=e.target.value;perChosen=true;sss('club-per',P);st.rqClase='';render()};
+$('#yo').onchange=e=>{yo=e.target.value;st.rqClase='';st.rqSel=st.plSel=0;st.unSel='';ls('club-yo',yo);render()};
+$('#per').onchange=e=>{P=e.target.value;perChosen=true;sss('club-per',P);st.rqClase='';st.rqSel=st.plSel=0;render()};
 $('#rqM').onchange=e=>{st.rqM=e.target.value;render()};
 $('#accBtn').onclick=()=>{renderAcc();$('#acc').showModal()};
 $('#loginBtn').onclick=()=>ses?logout():openLogin();
@@ -1194,7 +1210,7 @@ document.addEventListener('click',async e=>{
  else if(a==='ticat'){st.tiCat=b.dataset.v;render()}
  else if(a==='arcat'){st.arCat=b.dataset.v;render()}
  else if(a==='qtema'){st.qTema=b.dataset.v;render()}
- else if(a==='rqc'){st.rqClase=b.dataset.v;st.rqM='';render()}
+ else if(a==='rqc'){st.rqSel=1;st.rqClase=b.dataset.v;st.rqM='';render()}
  else if(a==='rqap')await rqAprobar(id,[b.dataset.v]);
  else if(a==='rqapall')await rqAprobar(id,Object.keys(avOf(id).mk||{}));
  else if(a==='rqan')await rqAnular(id,b.dataset.v);
@@ -1301,7 +1317,7 @@ document.addEventListener('click',async e=>{
  else if(a==='esdel'){if(await act(()=>db.doc('especialidades/'+id).delete()))toast('Especialidad quitada.')}
  else if(a==='revisar'){if(await act(()=>db.doc('entregas/'+id).update({estado:'revisado'})))toast('Marcado como revisado.')}
  else if(a==='invadd'){const m=mById(id);if(m&&!invHab(m)){const r=asPorc(m,P);toast(`${short(m.nombre)} tiene ${Math.round(r.p*100)}% de asistencia: necesita 70% para investirse. Que hable con su director asociado.`);return}if(m&&await act(()=>db.collection('investidura').add({mid:id,nombreM:m.nombre,clase:pv(m,'clase'),tipo:'Regular',estado:'Candidato',per:P,t:Date.now()})))toast('Añadido a la investidura.')}
- else if(a==='solok'){const s=S.solicitudes.find(x=>x.id===id);if(!s)return;const link=$('#ln_'+CSS.escape(id)).value;
+ else if(a==='solok'){const s0=S.solicitudes.find(x=>x.id===id);if(!s0)return;const link=$('#ln_'+CSS.escape(id)).value,s={...s0};if(!link&&(s.tipo==='lider'?uLidLlena(s.unidad):uLlena(s.unidad,P))){toast(s.tipo==='lider'?uLidT(s.unidad):uLlenaT(s.unidad)+' Se aprueba sin unidad; asígnala en Miembros.');s.unidad=''}
   if(await act(async()=>{
    if(s.tipo==='lider'){if(link)await db.doc('lideres/'+link).update({uid:id});else await db.collection('lideres').add({nombre:s.nombre,cargo:s.rol==='instructor'?'Instructor(a)':s.rol==='consejero'?'Consejero(a)':'Otro',rol:s.rol||'consejero',clase:s.clase||'',unidad:s.unidad||'',uid:id,orden:50,t:Date.now()})}
    else{if(link)await db.doc('miembros/'+link).update({uid:id});else await db.collection('miembros').add({nombre:s.nombre,unidad:s.unidad||'',uid:id,t:Date.now(),p:{[P]:{unidad:s.unidad||'',clase:s.clase||'',saldo:0}}})}
@@ -1312,9 +1328,10 @@ document.addEventListener('click',async e=>{
  else if(a==='pago'){const sc=S.cuotas.find(x=>x.id===$('#tsCu').value),m=mById(id);if(!sc||!m)return;const ex=b.dataset.v==='Exonerado';
   const pd={mid:id,nombreM:m.nombre||'',cid:sc.id,concepto:sc.concepto||'',monto:ex?0:n0(sc.monto),fecha:hoy(),metodo:ex?'':b.dataset.v,estado:ex?'Exonerado':'Pagado',per:P,t:Date.now()};
   if(await act(async()=>{const rf=await db.collection('pagos').add(pd);if(!ex){const c=await cpEmite(rf.id,pd);avisar([...(c.apo?['a:'+c.apo]:[]),'m:'+id],'Boleta de pago lista',`Ya puedes descargar la boleta de ${pd.concepto} (${soles(pd.monto)}) en Tesorería.`,'#tesoreria')}}))toast(ex?'Exonerado.':'Pago registrado. La boleta ya está disponible para la familia.')}
- else if(a==='regmiembro'){const r=S.registro.find(x=>x.id===id);if(!r)return;
+ else if(a==='regmiembro'){const r=S.registro.find(x=>x.id===id);if(!r)return;if(uLlena(r.unidad,P)){toast(uLlenaT(r.unidad));return}
   if(await act(async()=>{await db.collection('miembros').add({nombre:r.nombre,unidad:r.unidad||'',t:Date.now(),p:{[P]:{unidad:r.unidad||'',clase:r.clase||'',saldo:0}}});await db.doc('registro/'+id).update({estado:'Revisada'})}))toast('Miembro creado.')}
 });
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('nav a[href="#requisitos"],nav a[href="#plan"]');if(t){if(t.hash==='#plan')st.plSel=0;else{st.rqSel=0;st.rqM=''}render()}},true);
 document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('img.zoomable');if(!im)return;e.preventDefault();let d=$('#lbx');if(!d){d=document.createElement('dialog');d.id='lbx';d.className='lbx';d.innerHTML='<button type="button" class="lbxx" aria-label="Cerrar">&#10005;</button><div class="lbxw"><img alt=""></div><p class="note">Toca la imagen para acercar o alejar.</p>';document.body.appendChild(d);d.addEventListener('click',ev=>{if(ev.target.closest('.lbxx')||ev.target===d)d.close();else if(ev.target.tagName==='IMG')ev.target.classList.toggle('z')})}
  const i=d.querySelector('img');i.src=im.src;i.classList.remove('z');d.showModal()},true);
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.fold){st.asFold=st.asFold||{};st.asFold[t.dataset.fold]=t.open}},true);
@@ -1327,12 +1344,12 @@ document.addEventListener('change',async e=>{
  else if(c.dataset.asmin){const v=Math.min(20,Math.max(0,n0(c.value)));await act(()=>db.doc('miembros/'+c.dataset.asmin).update({asMin:v}))&&toast('Minutos extra guardados.')}
  else if(c.id==='asMulta'){await act(()=>db.doc('club/config').update({multaTarde:Math.max(0,n0(c.value))}))&&toast('Multa actualizada.')}
  else if(c.dataset.cb){const C=st.cb;if(!C)return;const r=C.regs[c.dataset.cb]=C.regs[c.dataset.cb]||{};if(c.dataset.k==='a')r.a=c.checked;else{r.x=n0(c.value);if(r.x&&!r.a){}}}
- else if(c.dataset.mu||c.dataset.mc){const id=c.dataset.mu||c.dataset.mc,k=c.dataset.mu?'unidad':'clase',m=mById(id);if(await act(()=>updM(id,{[k]:c.value})))toast(`${m?m.nombre:''}: ${k} ${c.value||'quitada'} en ${P}.`)}
+ else if(c.dataset.mu||c.dataset.mc){const id=c.dataset.mu||c.dataset.mc,k=c.dataset.mu?'unidad':'clase',m=mById(id);if(k==='unidad'&&m&&c.value!==pv(m,'unidad')&&uLlena(c.value,P,id)){toast(uLlenaT(c.value));c.value=pv(m,'unidad')||'';return}if(await act(()=>updM(id,{[k]:c.value})))toast(`${m?m.nombre:''}: ${k} ${c.value||'quitada'} en ${P}.`)}
  else if(c.dataset.mp||c.dataset.mi||c.dataset.mpl){const id=c.dataset.mp||c.dataset.mi||c.dataset.mpl,k=c.dataset.mp?'seguro':c.dataset.mi?'inscripcion':'plan';if(await act(()=>db.doc('privados/'+id).update({p:{[P]:{[k]:c.value}}})))toast('Guardado.')}
  else if(c.dataset.cargou){if(await act(()=>updM(c.dataset.cargou,{cargoU:c.value})))toast(c.value?'Cargo asignado.':'Cargo quitado.')}
  else if(c.dataset.perm){const l=S.lideres.find(x=>x.id===c.dataset.perm);if(!l)return;const p=new Set(Array.isArray(l.permisos)?l.permisos:[]);c.checked?p.add(c.value):p.delete(c.value);
   if(await act(()=>db.doc('lideres/'+l.id).update({permisos:[...p]})))toast('Permisos de '+short(l.nombre)+' guardados.');else c.checked=!c.checked}
- else if(c.dataset.puni){if(await act(()=>db.doc('lideres/'+c.dataset.puni).update({unidad:c.value})))toast('Unidad asignada.')}
+ else if(c.dataset.puni){if(uLidLlena(c.value,c.dataset.puni)){toast(uLidT(c.value));c.value=(S.lideres.find(l=>l.id===c.dataset.puni)||{}).unidad||'';return}if(await act(()=>db.doc('lideres/'+c.dataset.puni).update({unidad:c.value})))toast('Unidad asignada.')}
  else if(c.dataset.pclase){if(await act(()=>db.doc('lideres/'+c.dataset.pclase).update({clase:c.value})))toast('Clase asignada.')}
  else if(c.dataset.ulogo&&c.files[0]){const u=c.dataset.ulogo,i=S.unidades.find(x=>x.nombre===u);toast('Subiendo logo…');const url=await up(await shrink(c.files[0],600));
   if(url&&await act(()=>i?db.doc('unidades/'+i.id).update({img:url}):db.doc('unidades/'+slugU(u)).set({nombre:u,img:url})))toast('Logo guardado.')}
@@ -1390,7 +1407,7 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
  const pasa=$('#ajSal').checked,sube=$('#ajCla').checked,porEdad=$('#ajUni').checked;let n=0,nCl=0,nUn=0;const bf=bonusOf(from);
  const rango=u=>{const t=String((S.unidades.find(x=>x.nombre===u)||{}).edad||'').match(/(\d+)(?:\D+(\d+))?/);return t?[+t[1],+(t[2]||t[1])]:null};
  const cabe=(r,e)=>!!r&&e>=r[0]&&e<=r[1];
- const unidadPor=(m,u)=>{const nac=priv(m.id).nac;if(!nac)return u;const e=+P-(+String(nac).slice(0,4));if(!(e>0))return u;if(cabe(rango(u),e))return u;const g=UGEN(u),c=unidades().filter(x=>UGEN(x)===g&&cabe(rango(x),e));return c.length?c.sort((x,y)=>asMs(x,P).length-asMs(y,P).length)[0]:u};
+ const unidadPor=(m,u)=>{const nac=priv(m.id).nac;if(!nac)return u;const e=+P-(+String(nac).slice(0,4));if(!(e>0))return u;if(cabe(rango(u),e))return u;const g=UGEN(u),c=unidades().filter(x=>UGEN(x)===g&&cabe(rango(x),e)&&!uLlena(x,P,m.id));return c.length?c.sort((x,y)=>asMs(x,P).length-asMs(y,P).length)[0]:u};
  await act(async()=>{for(const m of S.miembros){const u=pvAt(m,'unidad',from),c=pvAt(m,'clase',from);if(!u&&!c)continue;
   const nc=sube?nextCl(m,c,P):c,nu=porEdad&&u?unidadPor(m,u):u;if(nc!==c)nCl++;if(nu!==u)nUn++;
   await db.doc('miembros/'+m.id).set({p:{[P]:{unidad:nu,clase:nc,saldo:pasa?n0(pvAt(m,'saldo',from))+(bf[m.id]||0):n0(pvAt(m,'saldo',P))}}},{merge:true});n++;$('#ajMsg').textContent=`${n} preparados…`}});
@@ -1567,7 +1584,7 @@ function plDomHtml(c,f){const it=tarjeta(c),x=planDom(c,f)||{},saved=!!((x.items
   <label>Nota (opcional)<textarea id="pdNo" style="min-height:50px">${h(x.nota||'')}</textarea></label>
   <div class="acts"><button type="button" data-act="pldomx">Cancelar</button><button type="button" class="pri" data-act="pldsave" data-v="${h(f)}">Guardar el plan del domingo</button></div></div>`:'';
  return `<div class="panel pldp" style="--cc:${CC[c]}"><div class="price"><h3>${pin(c)}${h(c)}: ${h(fD(f,{weekday:'long',day:'numeric',month:'long'}).replace(', ',' '))}</h3><span class="acts">${lock?'<span class="tag p">Ya guardado: lo cambia el director asociado</span>':''}${x.abre?'<span class="tag">Desbloqueado para el instructor</span>':''}${unl?`<button class="sm" data-act="pldunl" data-v="${h(f)}">Dejar que el instructor lo cambie</button>`:''}${ed&&!st.plDomEd?`<button class="sm pri" data-act="pldomed">${saved?'Cambiar este domingo':'Planificar este domingo'}</button>`:''}<button class="sm" data-act="pldom" data-v="">Cerrar</button></span></div>${edH||ver}</div>`}
-function renderPlan(){const box=$('#plBody');if(!box)return;const m=me(),l=myLider();if(!st.plC)st.plC=(m&&pv(m,'clase'))||(l&&l.clase)||CLASES[0];
+function renderPlan(){const box=$('#plBody');if(!box)return;const m=me(),l=myLider();const cp=(m&&pv(m,'clase'))||myCl();if(!st.plC||(!st.plSel&&cp))st.plC=cp||CLASES[0];
  $('#plClases').innerHTML=CLASES.map(c=>`<button class="${c===st.plC?'on':''}${c===myCl()?' mine':''}" data-act="plc" data-v="${h(c)}">${pin(c)}${h(c)}</button>`).join('');
  const c=st.plC,d=planOf(c),it=tarjeta(c),ed=canPlan(c),tq=Math.floor(new Date().getMonth()/3)+1,esteA=String(P)===String(new Date().getFullYear());
  box.innerHTML=`<div class="panel cl" style="--cc:${CC[c]}"><div class="head" style="margin-bottom:6px"><div><h2>${pin(c)}Plan de trabajo: ${h(c)}</h2><p>Lo que se trabajará cada trimestre de ${h(P)}: requisitos, cuadernillos y materiales. Así los papás saben qué aprenden sus hijos.</p></div>${ed?'<button class="sm" data-act="pltri" data-v="gen">Editar archivo del plan</button>':''}</div>${d.desc?`<p style="white-space:pre-wrap;margin:4px 0">${h(d.desc)}</p>`:''}${okFiles(d.adj).length?`<div class="acts">${okFiles(d.adj).map(fileA).join('')}</div>`:(ed?`<p class="note">Aún no hay archivo del plan de ${h(c)}. Súbelo con «Editar archivo del plan».</p>`:'')}</div>
@@ -2196,7 +2213,7 @@ async function autoPrep(){if(!owner||!db||autoPrepRun||!S.miembros.length||!(S.p
  try{const from=ps[i-1];
   if(S.miembros.some(m=>m.p&&m.p[T]&&(m.p[T].unidad||m.p[T].clase))){await db.doc('club/config').set({prepAuto:{[T]:Date.now()}},{merge:true});return}
   const rango=u=>{const t=String((S.unidades.find(x=>x.nombre===u)||{}).edad||'').match(/(\d+)(?:\D+(\d+))?/);return t?[+t[1],+(t[2]||t[1])]:null},cabe=(r,e)=>!!r&&e>=r[0]&&e<=r[1];
-  const unidadPor=(m,u)=>{const nac=priv(m.id).nac;if(!nac)return u;const e=+T-(+String(nac).slice(0,4));if(!(e>0))return u;if(cabe(rango(u),e))return u;const g=UGEN(u),c=unidades().filter(x=>UGEN(x)===g&&cabe(rango(x),e));return c.length?c.sort((x,y)=>asMs(x,T).length-asMs(y,T).length)[0]:u};
+  const unidadPor=(m,u)=>{const nac=priv(m.id).nac;if(!nac)return u;const e=+T-(+String(nac).slice(0,4));if(!(e>0))return u;if(cabe(rango(u),e))return u;const g=UGEN(u),c=unidades().filter(x=>UGEN(x)===g&&cabe(rango(x),e)&&!uLlena(x,T,m.id));return c.length?c.sort((x,y)=>asMs(x,T).length-asMs(y,T).length)[0]:u};
   let n=0;for(const m of S.miembros){const u=pvAt(m,'unidad',from),c=pvAt(m,'clase',from);if(!u&&!c)continue;const nc=nextCl(m,c,T),nu=u?unidadPor(m,u):u;
    await db.doc('miembros/'+m.id).set({p:{[T]:{unidad:nu,clase:nc,saldo:0}}},{merge:true});n++}
   await db.doc('club/config').set({prepAuto:{[T]:Date.now()}},{merge:true});toast('Se preparó el periodo '+T+' solo: '+n+' conquistadores subieron de clase y, si les tocaba por edad, de unidad.')}
@@ -2352,7 +2369,19 @@ const consDe=u=>S.lideres.filter(l=>l.unidad===u).sort((a,b)=>n0(a.orden)-n0(b.o
 const telDe=id=>((S.contactos||[]).find(c=>c.id===id)||{}).tel||'';
 const myCl=()=>{const m=actor();if(m)return pv(m,'clase')||'';const l=myLider();return l?l.clase||'':''};
 const myUnit=()=>{const m=actor();if(m)return pv(m,'unidad')||'';const l=myLider();return l?l.unidad||'':''};
-const UMIN=4;
+const uCf=(k,d)=>{const v=(S.config||{})[k];return v===undefined||v===null||v===''?d:n0(v)};
+const uMin=()=>uCf('uniMin',4),uMax=()=>uCf('uniMax',6),uLid=()=>uCf('uniLid',2);
+const uPlazo=()=>String((S.config||{}).uniPlazo||'');
+const uLlena=(u,per,mid)=>!!u&&unidades().includes(u)&&asMs(u,per).filter(x=>x.id!==mid).length>=uMax();
+const uLlenaT=u=>`La unidad ${u} ya está completa: el máximo es ${uMax()} conquistadores. Elige otra unidad.`;
+const uLidLlena=(u,lid)=>!!u&&unidades().includes(u)&&S.lideres.filter(l=>l.unidad===u&&l.id!==lid).length>=uLid();
+const uLidT=u=>`La unidad ${u} ya tiene ${uLid()} ${uLid()===1?'líder':'líderes'}, que es el máximo.`;
+function uCfgHtml(){if(!owner)return '';return `<div class="panel mt"><h3>&#128273; Reglas de las unidades</h3><p class="note">Solo tú ves y cambias esto. Cuando una unidad llega al máximo, la página ya no deja registrar a nadie más en ella.</p><dl class="kv"><dt>Mínimo</dt><dd>${uMin()} conquistadores</dd><dt>Máximo</dt><dd>${uMax()} conquistadores</dd><dt>Líderes</dt><dd>Hasta ${uLid()} por unidad (${uMax()+uLid()} personas en total)</dd><dt>Plazo</dt><dd>${uPlazo()?'Hasta el '+h(fD(uPlazo(),{day:'numeric',month:'long',year:'numeric'}))+' para llegar al mínimo':'Sin fecha fijada'}</dd></dl><div class="acts"><button type="button" class="sm pri" data-act="unicfg">Editar reglas</button></div></div>`}
+function openUniCfg(){if(!owner)return;const f=$('#edf');
+ f.innerHTML=`<h3>Reglas de las unidades</h3><div class="cols"><label for="ucMi">Mínimo de conquistadores<input id="ucMi" type="number" min="1" max="20" required value="${uMin()}"></label><label for="ucMa">Máximo de conquistadores<input id="ucMa" type="number" min="1" max="20" required value="${uMax()}"></label></div><div class="cols"><label for="ucLi">Máximo de líderes<input id="ucLi" type="number" min="1" max="10" required value="${uLid()}"></label><label for="ucPl">Plazo para llegar al mínimo (opcional)<input id="ucPl" type="date" value="${h(uPlazo())}"></label></div><p class="note">Quienes ya están en una unidad no se mueven aunque pase del máximo.</p><p class="minus" id="ucE" role="alert"></p><div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
+ $('#edX').onclick=()=>$('#ed').close();
+ f.onsubmit=async e=>{e.preventDefault();const mi=n0($('#ucMi').value),ma=n0($('#ucMa').value),li=n0($('#ucLi').value);if(mi<1||li<1||ma<mi){$('#ucE').textContent='El máximo no puede ser menor que el mínimo.';return}if(await act(()=>db.doc('club/config').set({uniMin:mi,uniMax:ma,uniLid:li,uniPlazo:$('#ucPl').value},{merge:true}))){$('#ed').close();toast('Reglas de las unidades guardadas.')}};
+ dlgClean(f);$('#ed').showModal()}
 const ytS=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 const bibS=r=>'https://www.biblegateway.com/passage/?search='+encodeURIComponent(r)+'&version=RVR1960';
 const VERS={'Isaías 40:31':'Pero los que esperan a Jehová tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.','Filipenses 4:13':'Todo lo puedo en Cristo que me fortalece.','Josué 1:9':'Mira que te mando que te esfuerces y seas valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo en dondequiera que vayas.','2 Corintios 12:9':'Y me ha dicho: Bástate mi gracia; porque mi poder se perfecciona en la debilidad.','Efesios 6:10':'Por lo demás, hermanos míos, fortaleceos en el Señor, y en el poder de su fuerza.','Proverbios 16:3':'Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.','1 Corintios 16:13':'Velad, estad firmes en la fe; portaos varonilmente, y esforzaos.'};
@@ -2465,10 +2494,11 @@ function uFicha(u,info,ms){const cls=CLASES.filter(c=>ms.some(m=>pv(m,'clase')==
 /* pestaña General: ranking de todas las unidades */
 function renderUGen(){const el=$('#unGen');if(!el)return;const us=unidades();
  const rows=us.map(u=>{const ms=S.miembros.filter(x=>pv(x,'unidad')===u);return {u,n:ms.length,pts:ms.reduce((s,x)=>s+sal(x),0),esp:S.especialidades.filter(e=>inP(e)&&ms.some(x=>x.id===e.mid)).length,ret:retoOk(u).length,cs:consDe(u)}}).sort((a,b)=>b.pts-a.pts||b.ret-a.ret);
- const mx=Math.max(1,...rows.map(r=>r.pts)),top=rows[0],bajo=rows.filter(r=>r.n<UMIN);
+ const mx=Math.max(1,...rows.map(r=>r.pts)),top=rows[0],bajo=rows.filter(r=>r.n<uMin()),sobre=owner||admin||myLider()?rows.filter(r=>r.n>uMax()):[];
  el.innerHTML=`<div class="panel ugtop">${top?`<span class="grk">&#127942; Mejor unidad de ${h(P)}</span><div class="ulhead">${ulogo(top.u)?`<img class="ulg" src="${h(ulogo(top.u))}" alt="">`:''}<div><h2>Unidad ${h(top.u)}</h2><p class="note">${top.pts} pioneros · ${top.n} integrantes · ${top.esp} especialidades · ${top.ret} retos de unidad</p></div></div>`:''}</div>
- ${bajo.length?`<div class="aviso" style="margin:14px 0">&#9888; ${bajo.map(r=>`<b>${h(r.u)}</b> (${r.n})`).join(', ')}: ${bajo.length>1?'tienen':'tiene'} menos de ${UMIN} integrantes, el mínimo por unidad.</div>`:''}
- <div class="panel"><h3>Ranking de unidades</h3><div class="ugt" role="table"><div class="ugr ugh" role="row"><span>#</span><span>Unidad</span><span>Pioneros</span><span>Integrantes</span><span>Especialidades</span><span>Retos</span><span>Consejería</span></div>${rows.map((r,i)=>`<div class="ugr" role="row"><span class="pos">${i+1}°</span><span class="ugu">${ulogo(r.u)?`<img src="${h(ulogo(r.u))}" alt="">`:''}<button type="button" class="lnk" data-act="unsel" data-v="${h(r.u)}">${h(r.u)}</button></span><span><div class="track"><i style="width:${r.pts/mx*100}%"></i></div><b class="num">${r.pts}</b></span><span class="num${r.n<UMIN?' bad':''}">${r.n}</span><span class="num">${r.esp}</span><span class="num">${r.ret}</span><span class="note">${r.cs.length?h(r.cs.map(l=>short(l.nombre)).join(', ')):'—'}</span></div>`).join('')}</div></div>`}
+ ${bajo.length?`<div class="aviso" style="margin:14px 0">&#9888; ${bajo.map(r=>`<b>${h(r.u)}</b> (${r.n})`).join(', ')}: ${bajo.length>1?'tienen':'tiene'} menos de ${uMin()} integrantes, el mínimo por unidad.${uPlazo()?' Tienen plazo hasta el '+h(fD(uPlazo(),{day:'numeric',month:'long',year:'numeric'}))+'.':''}</div>`:''}
+ ${sobre.length?`<div class="aviso" style="margin:14px 0">&#9888; ${sobre.map(r=>`<b>${h(r.u)}</b> (${r.n})`).join(', ')}: ${sobre.length>1?'pasan':'pasa'} del máximo de ${uMax()} conquistadores. No se puede añadir a nadie más.</div>`:''}
+ <div class="panel"><h3>Ranking de unidades</h3><div class="ugt" role="table"><div class="ugr ugh" role="row"><span>#</span><span>Unidad</span><span>Pioneros</span><span>Integrantes</span><span>Especialidades</span><span>Retos</span><span>Consejería</span></div>${rows.map((r,i)=>`<div class="ugr" role="row"><span class="pos">${i+1}°</span><span class="ugu">${ulogo(r.u)?`<img src="${h(ulogo(r.u))}" alt="">`:''}<button type="button" class="lnk" data-act="unsel" data-v="${h(r.u)}">${h(r.u)}</button></span><span><div class="track"><i style="width:${r.pts/mx*100}%"></i></div><b class="num">${r.pts}</b></span><span class="num${r.n<uMin()||r.n>uMax()?' bad':''}">${r.n}/${uMax()}</span><span class="num">${r.esp}</span><span class="num">${r.ret}</span><span class="note">${r.cs.length?h(r.cs.map(l=>short(l.nombre)).join(', ')):'—'}</span></div>`).join('')}</div></div>${uCfgHtml()}`}
 /* ---------- uniforme y banda de especialidades virtuales (guía visual del club, Reglamento de Uniformes DSA Perú 2020) ---------- */
 const UNIP=[['camisa','Camisa caqui'],['inferior','Pantalón verde petróleo','Falda verde petróleo'],['calzado','Zapatos negros'],['correa','Correa con hebilla dorada'],['panoleta','Pañoleta amarilla'],['sujetador','Sujetador de la pañoleta'],['gorra','Gorra del club'],['derecha','Insignias de la manga derecha (CLUB y emblema)'],['izquierda','Insignias de la manga izquierda (mundial y campo)'],['nombre','Tira con el nombre'],['banda','Banda de especialidades']];
 const UNIF={};let uniP;
@@ -2603,7 +2633,7 @@ function openCarpExam(id){const c=S.espcarp.find(x=>x.id===id),m=actor();if(!c)r
 
 /* ---------- eventos de lo nuevo ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
- if(a==='plc'){st.plC=b.dataset.v;render()}
+ if(a==='unicfg')openUniCfg();else if(a==='redcfg')openRedCfg();else if(a==='plc'){st.plSel=1;st.plC=b.dataset.v;render()}
  else if(a==='pltri')openPlanT(b.dataset.v);
  else if(a==='pec'){st.peC=b.dataset.v;render()}
  else if(a==='penew')openPlanEsp('');else if(a==='peedit')openPlanEsp(id);
@@ -2804,7 +2834,7 @@ async function entrar(u,p,eEl,sb,fin){u=u.trim().toLowerCase();p=p.trim();eEl.te
   catch(x){sb.disabled=false;const k=x&&x.code||'';eEl.textContent=/network/i.test(k)?'Sin conexión. Intenta de nuevo.':/too-many/.test(k)?'Demasiados intentos. Espera unos minutos.':'Usuario o contraseña incorrectos.'}return}
  const c=S.cuentas.find(x=>x.id===u);
  if(!c||(await sha(c.s+p))!==c.h){eEl.textContent='Usuario o contraseña incorrectos.';return}
- ses={u,tipo:c.tipo,id:c.ref,n:c.n};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m'){yo=c.ref;ls('club-yo',yo)}st.rqClase='';st.unSel='';if(c.tipo==='a')location.hash='#familia';if(fin)fin();toast('¡Hola, '+short(c.n)+'!');subMine();render()}
+ ses={u,tipo:c.tipo,id:c.ref,n:c.n};ls('club-ses',JSON.stringify(ses));if(c.tipo==='m'){yo=c.ref;ls('club-yo',yo)}st.rqClase='';st.rqSel=st.plSel=0;st.unSel='';if(c.tipo==='a')location.hash='#familia';if(fin)fin();toast('¡Hola, '+short(c.n)+'!');subMine();render()}
 $('#ptF').onsubmit=e=>{e.preventDefault();entrar($('#ptU').value,$('#ptC').value,$('#ptE'),e.target.querySelector('[type=submit]'))};
 $('#ptR').onchange=e=>{const t=e.target;if(t.name==='ptM'){const y=t.value==='Yape';$('#ptQr').style.display=$('#prYl').style.display=y?'':'none';$('#ptEf').hidden=y}};
 $('#ptR').onsubmit=async e=>{e.preventDefault();const g=k=>$('#pr'+k).value.trim().replace(/\s+/g,' '),er=$('#prEr'),b=$('#prGo');er.textContent='';
@@ -2864,7 +2894,7 @@ function openApr(id){if(!can('tesoreria'))return;const r=S.registro.find(x=>x.id
  $('#edX').onclick=()=>$('#ed').close();
  f.onsubmit=async e=>{e.preventDefault();const sb=f.querySelector('[type=submit]'),er=$('#aqX'),v=k=>$('#aq'+k).value.trim();er.textContent='';
   let mid=v('M');const nuevo=!mid;if(nuevo&&!r.nombre){er.textContent='Elige el conquistador.';return}if(digs(v('W')).length<9&&!v('E')){er.textContent='Pon un WhatsApp o un correo para enviarle el usuario.';return}
-  const per=v('P'),plan=v('T'),pago=$('#aqG').checked,monto=n0(v('S')),nomM=nuevo?r.nombre:fullN(mById(mid)),D={N:v('N'),A:v('A'),W:v('W'),E:v('E').toLowerCase(),U:v('U'),K:v('K'),O:v('O')};sb.disabled=true;sb.textContent='Guardando…';
+  const per=v('P'),plan=v('T'),pago=$('#aqG').checked,monto=n0(v('S')),nomM=nuevo?r.nombre:fullN(mById(mid)),D={N:v('N'),A:v('A'),W:v('W'),E:v('E').toLowerCase(),U:v('U'),K:v('K'),O:v('O')};if(nuevo&&uLlena(D.U,per)){er.textContent=uLlenaT(D.U);return}sb.disabled=true;sb.textContent='Guardando…';
   /* cada paso usa un código fijo de la ficha: si algo falla y se repite, no se duplica */
   try{if(nuevo){mid='r'+rid;await db.doc('miembros/'+mid).set({nombre:r.nombre,unidad:D.U,t:Date.now(),p:{[per]:{unidad:D.U,clase:D.K,saldo:0}}})}
    const pr=priv(mid),dp={};[['apoderado',D.N+' '+D.A],['telefono',D.W],['nac',r.nac],['salud',r.salud]].forEach(([k,x])=>{if(x&&!pr[k])dp[k]=x});if(pago)dp.p={[per]:{inscripcion:'Pagada',plan}};

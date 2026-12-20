@@ -123,6 +123,7 @@ td.r,th.r{text-align:right}
 .item .ic{height:120px;border-radius:12px;background:var(--tint);display:grid;place-items:center;overflow:hidden}
 .item .ic img{width:100%;height:100%;object-fit:cover}
 .item h3{font-size:22px}
+#v-tienda .item .ic:has(img.zoomable){height:280px;background:#fff;border:1px solid var(--line)}#v-tienda .item .ic img.zoomable{object-fit:contain;min-height:0}
 .item p{margin:0;color:var(--mut);font-size:14px;white-space:pre-wrap}
 .price{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .price b{font-family:"Barlow Condensed";font-size:28px;color:var(--gold)}
@@ -281,6 +282,7 @@ body:not(.admin):not(.p-cb) .cbo{display:none!important}
 .qcard .qcg{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#f6c244;color:#06382c;font-weight:900;font-size:20px;border-radius:16px;padding:14px 18px}
 .qcard small{font-size:14.5px;opacity:.92;color:#fbf0d9}
 body:not(.admin):not(.p-sec) .ulogo-ed{display:none!important}
+.redb{color:#fff!important;border-color:transparent!important}#clRedes iframe{border:0;max-width:100%;display:block;margin:0 auto;background:#fff;border-radius:12px}
 .cmf{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .cmf textarea{flex:1 1 260px;min-height:110px;padding:10px 12px;font-size:15px;line-height:1.5;resize:vertical;border:1px solid var(--line);border-radius:12px;font-family:inherit}
 #proxList li.nopro{display:block;grid-template-columns:none}.empty{padding:26px 20px;font-size:16px;line-height:1.5}
@@ -704,6 +706,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
       <div class="panel"><div class="head"><h2>Dónde encontrarnos</h2></div><dl class="kv" id="clDonde"></dl></div>
       <div class="panel"><div class="head"><div><h2>Directiva y líderes</h2><p>Consejeros, instructores y directiva del periodo</p></div><button class="adm sm pri" data-act="new" data-col="lideres">Añadir líder</button></div><div id="clLid"></div></div>
     </div>
+    <div class="panel mt"><div class="head"><div><h2>Nuestras redes</h2><p>Lo último que publicó el club en Facebook.</p></div><div class="acts" id="clRedB"></div></div><div id="clRedes"></div><p class="note">Si no ves las publicaciones aquí, toca el botón de Facebook para abrirlas.</p></div>
     <div class="head mt"><div><h2>Conquistadores por clase</h2><p>Quién está en cada clase en el periodo elegido.</p></div></div>
     <div class="grid3" id="clClases"></div>
     <div class="head mt"><h2>Sobre el club</h2><button class="adm pri" data-act="new" data-col="info">Nueva sección</button></div>
@@ -1003,6 +1006,6 @@ body:has(#chat:not([hidden])) #guia{display:none}
 <div id="avc" class="avc" role="dialog" aria-label="Ayuda del club" hidden></div><div id="guia" hidden><div class="gub" role="status" aria-live="polite"><p id="guX"></p><div class="gua"><button type="button" id="guC">Entendido</button><button type="button" id="guQ">Ocultar guía</button></div></div><button type="button" id="guB" aria-label="Guía del club: toca para ver una ayuda de esta pestaña"><img id="guI" alt="" width="400" height="520"></button></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261220f"></script><script src="backend.js?v=20261220f"></script><script src="preguntas.js?v=20261220f"></script><script src="especialidades.js?v=20261220f"></script><script src="avatares.js?v=20261220f"></script><script src="app.js?v=20261220f"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261220g"></script><script src="backend.js?v=20261220g"></script><script src="preguntas.js?v=20261220g"></script><script src="especialidades.js?v=20261220g"></script><script src="avatares.js?v=20261220g"></script><script src="app.js?v=20261220g"></script>
 </body>
 </html>
