@@ -13,7 +13,8 @@ const SLUG={'Amigo':'amigo','Compañero':'companero','Explorador':'explorador','
 const UNIDADES0=['Gaviotas','Tigres','Lobos','Cisnes','Leopardos','Panteras','Pumas'];let UNIDADES=UNIDADES0.slice();
 const CC={'Amigo':'#1f6fd1','Compañero':'#c8102e','Explorador':'#1f8a4c','Pionero':'#7d8590','Excursionista':'#7b3fa0','Guía':'#e2b100','Agrupada':'#0f5c6e'};
 const ccT=c=>c==='Guía'?'#2a2100':'#fff';
-const nextCl=(m,c,per)=>{if(c==='Agrupada')return c;const nac=((S.privados||[]).find(x=>x.id===m.id)||{}).nac;if(nac&&(+per-(+String(nac).slice(0,4)))>=16)return 'Agrupada';const k=CLASES.indexOf(c);return k>=0&&k<5?CLASES[k+1]:c};
+const invMax=(m,per)=>Math.max(-1,...(S.investidura||[]).filter(i=>i.mid===m.id&&i.estado==='Investido'&&(!per||String(perOf(i))<String(per))).map(i=>CLASES.indexOf(i.clase)));
+const nextCl=(m,c,per)=>{if(c==='Agrupada')return c;const nac=((S.privados||[]).find(x=>x.id===m.id)||{}).nac;if(nac&&(+per-(+String(nac).slice(0,4)))>=16)return 'Agrupada';const k=Math.max(CLASES.indexOf(c),invMax(m,per));return k>=0&&k<5?CLASES[k+1]:k>=5?CLASES[5]:c};
 const pin=c=>`<i class="pin" style="--cc:${CC[c]||'var(--mut)'}" aria-hidden="true"></i>`;
 const RU=['Capitán','Secretario','Tesorero','Capellán','Primeros auxilios'];
 const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuida que todos lleguen a tiempo y forma a la unidad.','Secretario':'Toma la asistencia, lleva el libro de la unidad y anota los puntos ganados cada domingo.','Tesorero':'Recoge y anota las cuotas y ofrendas de la unidad y rinde cuentas al tesorero del club.','Capellán':'Dirige la oración y la meditación, anima a leer la Biblia y organiza el momento espiritual.','Primeros auxilios':'Lleva el botiquín de la unidad, conoce las alergias de sus compañeros y avisa al consejero ante cualquier lesión.'};
@@ -25,7 +26,8 @@ const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados']
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
-yo=ls('club-yo');let perChosen=!!ls('club-per')&&ls('club-per-y')===(()=>{const d=new Date();return String(d.getFullYear()+(d.getMonth()===11?1:0))})();P=perChosen?ls('club-per'):BASE;
+yo=ls('club-yo');const ssg=k=>{try{return sessionStorage.getItem(k)||''}catch(e){return ''}},sss=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};try{localStorage.removeItem('club-per');localStorage.removeItem('club-per-y')}catch(e){}
+let perChosen=!!ssg('club-per');P=perChosen?ssg('club-per'):BASE;
 const st={tiCat:'Todo',tiMode:'t',arCat:'Todo',qTema:'Todo',rqClase:'',rqM:'',unSel:'',esU:'Todas',esK:'Todas',bkSign:1,bkAmt:0,as:null,cb:null,asH:'Todas'};
 let ses=null;try{ses=JSON.parse(ls('club-ses')||'null')}catch(e){ses=null}
 
@@ -52,7 +54,7 @@ const bloqPre=()=>preApertura()&&!!sesM();
 /* per-period member fields */
 const pv=(m,k)=>pvAt(m,k,P);
 const pvAt=(m,k,per)=>{const o=m&&m.p&&m.p[per];if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];if(k==='unidad')return m.unidad||'';
- if(k==='clase'&&per!==BASE&&+per>+BASE){const pr=pvAt(m,'clase',String(+per-1)),i=CLASES.indexOf(pr);return i<0||i>=5?pr:CLASES[i+1]}if(per===BASE)return k==='saldo'?n0(m.saldo):(m[k]||'');return k==='saldo'?0:''};
+ if(k==='clase'&&per!==BASE&&+per>+BASE){const pr=pvAt(m,'clase',String(+per-1));if(pr==='Agrupada')return pr;const i=Math.max(CLASES.indexOf(pr),invMax(m,per));return i<0?pr:i>=5?CLASES[5]:CLASES[i+1]}if(per===BASE)return k==='saldo'?n0(m.saldo):(m[k]||'');return k==='saldo'?0:''};
 let BON={};
 const base=m=>n0(pv(m,'saldo'));
 const sal=m=>base(m)+(BON[m.id]||0);
@@ -1154,7 +1156,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.
 
 /* ---------- events ---------- */
 $('#yo').onchange=e=>{yo=e.target.value;st.rqClase='';st.unSel='';ls('club-yo',yo);render()};
-$('#per').onchange=e=>{P=e.target.value;perChosen=true;ls('club-per',P);ls('club-per-y',yEf());st.rqClase='';render()};
+$('#per').onchange=e=>{P=e.target.value;perChosen=true;sss('club-per',P);st.rqClase='';render()};
 $('#rqM').onchange=e=>{st.rqM=e.target.value;render()};
 $('#accBtn').onclick=()=>{renderAcc();$('#acc').showModal()};
 $('#loginBtn').onclick=()=>ses?logout():openLogin();
@@ -2201,12 +2203,16 @@ async function autoPrep(){if(!owner||!db||autoPrepRun||!S.miembros.length||!(S.p
  catch(e){console.warn('autoPrep',e);autoPrepRun=false}}
 function renderPerAdm(){let s=$('#perAdm');const ok=owner||admin||can('director'),box=$('#v-ajustes'),old=periodos().filter(x=>String(x)<perAct());if(!ok||!box||!old.length){if(s)s.remove();return}if(!s){s=document.createElement('div');s.id='perAdm';s.className='panel';s.style.marginTop='18px';box.appendChild(s)}
  s.innerHTML=`<h3>&#128274; Periodos cerrados</h3><p class="note">Cuando empieza un periodo nuevo, el anterior queda solo para mirar: nadie puede comprar ni editar. Aquí puedes dejar abierta solo la parte de las clases para que los conquistadores terminen sus requisitos.</p>${old.map(per=>`<label class="ck"><input type="checkbox" data-act="habcl" data-per="${h(per)}"${String((S.config||{}).habClases||'').split(',').map(x=>x.trim()).includes(String(per))?' checked':''}>Dejar abiertas las clases de ${h(per)}</label>`).join('')}`}
+let autoInvRun=false;
+async function autoInv(){if(!owner||!db||autoInvRun||!S.miembros.length||!(S.investidura||[]).length)return;const T=perAct(),ps=periodos(),ix=ps.indexOf(T),pa=(S.config||{}).prepAuto||{};if(ix<1||!pa[T]||pa['inv'+T])return;autoInvRun=true;const from=ps[ix-1];
+ try{let n=0;for(const m of S.miembros){const o=m.p&&m.p[T];if(!o||!o.clase||o.clase==='Agrupada')continue;const nc=nextCl(m,pvAt(m,'clase',from),T);if(CLASES.indexOf(nc)>CLASES.indexOf(o.clase)){await db.doc('miembros/'+m.id).set({p:{[T]:{clase:nc}}},{merge:true});n++}}
+  await db.doc('club/config').set({prepAuto:{['inv'+T]:Date.now()}},{merge:true});if(n)toast(n+' conquistadores se corrigieron de clase en '+T+' según su última investidura.')}catch(e){console.warn('inv',e);autoInvRun=false}}
 let autoAgrRun=false;
 async function autoAgr(){if(!owner||!db||autoAgrRun||!(S.privados||[]).length||!S.miembros.length)return;const T=perAct();if(((S.config||{}).prepAuto||{})['agr'+T]||!((S.config||{}).prepAuto||{})[T])return;autoAgrRun=true;
  try{let n=0;for(const m of S.miembros){const o=m.p&&m.p[T];if(!o||!o.clase||o.clase==='Agrupada')continue;const nac=priv(m.id).nac;if(nac&&(+T-(+String(nac).slice(0,4)))>=16){await db.doc('miembros/'+m.id).set({p:{[T]:{clase:'Agrupada'}}},{merge:true});n++}}
   await db.doc('club/config').set({prepAuto:{['agr'+T]:Date.now()}},{merge:true});if(n)toast(n+' conquistadores de 16 años o más pasaron a la clase Agrupada.')}catch(e){console.warn('agr',e);autoAgrRun=false}}
 function renderBilGal(){const box=$('#v-banca');if(!box)return;let s=$('#bilGal');if(!s){s=document.createElement('details');s.id='bilGal';s.className='panel';s.style.marginTop='18px';s.innerHTML=`<summary style="cursor:pointer;font-weight:800">Así son los billetes del club (anverso y reverso)</summary><div class="bilg">${BTN.map(v=>`<figure><img loading="lazy" src="img/bill/${v}.jpg" alt="Billete de ${v} pioneros, anverso"><img loading="lazy" src="img/bill/${v}b.jpg" alt="Billete de ${v} pioneros, reverso"></figure>`).join('')}</div>`;box.appendChild(s)}}
-function renderNuevo(){for(const fn of [renderBilGal,autoAgr,renderPerAdm,autoPrep,renderCertAdm,renderCfgBtns,renderVis,claveSync,renderCbCert,renderAsInv,renderPre,()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>guGo(),()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [renderBilGal,autoInv,autoAgr,renderPerAdm,autoPrep,renderCertAdm,renderCfgBtns,renderVis,claveSync,renderCbCert,renderAsInv,renderPre,()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>guGo(),()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
