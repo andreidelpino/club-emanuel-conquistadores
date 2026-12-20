@@ -126,7 +126,7 @@ service cloud.firestore {
     match /votos/{uid}         { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /solicitudes/{uid}   { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid;
-                                 allow create: if signed() && request.auth.uid == uid && request.resource.data.tipo == 'v' && request.resource.data.keys().hasOnly(['tipo','ref','h']) && exists(/databases/$(database)/documents/claves/$(request.resource.data.h)) && get(/databases/$(database)/documents/claves/$(request.resource.data.h)).data.mid == request.resource.data.ref;
+                                 allow create: if signed() && request.auth.uid == uid && request.resource.data.tipo == 'v' && request.resource.data.keys().hasOnly(['tipo','ref','h','ap']) && request.resource.data.get('ap', '').size() <= 80 && exists(/databases/$(database)/documents/claves/$(request.resource.data.h)) && get(/databases/$(database)/documents/claves/$(request.resource.data.h)).data.mid == request.resource.data.ref;
                                  allow delete: if signed() && request.auth.uid == uid && resource.data.tipo == 'v';
                                  allow create: if tes() && request.resource.data.tipo == 'a';
                                  allow update: if tes() && resource.data.tipo == 'a' && request.resource.data.tipo == 'a';
