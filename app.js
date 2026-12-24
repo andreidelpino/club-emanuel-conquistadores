@@ -3422,3 +3422,6 @@ function renderEsCat(){const box=$('#esCatL');if(!box||!$('#esCA'))return;const 
  const sx=staffEx();box.innerHTML=AREAS.map(a=>{const g=L.filter(x=>x.a===a);return g.length?`<h4 id="escA-${slugU(a)}">${areaLogo(a)}${h(a)} <small>${g.length}</small></h4><div class="escg">${g.map(x=>`<figure class="${x.nv?'nv':''}${sx?' esck':''}"${sx?` role="button" tabindex="0" data-act="espreq" data-n="${h(x.n)}" title="Ver requisitos"`:''}>${espLogo(x.n)||'<span class="emlg s ph">'+h(ini(x.n))+'</span>'}<b>${h(x.n)}</b><small>${x.nv?'Agregada por el club':h(x.c.toUpperCase())}</small></figure>`).join('')}</div>`:''}).join('')||empty('No hay especialidades con ese nombre.')}
 [['#esCat','toggle'],['#esCQ','input'],['#esCA','change']].forEach(([q,ev])=>{const el=$(q);if(el)el.addEventListener(ev,renderEsCat)});
 }
+
+/* botón Recargar (arriba, junto al rol) */
+{const b=document.getElementById('rldBtn');if(b)b.onclick=async()=>{b.classList.add('on');b.textContent='Recargando…';try{await fetch(location.pathname,{cache:'reload'})}catch(e){}location.reload()}}
