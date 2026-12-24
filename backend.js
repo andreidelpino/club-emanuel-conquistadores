@@ -15,11 +15,14 @@
 
  const wrapDoc=p=>{const d=fs.doc(p);return{
   onSnapshot:(a,b)=>d.onSnapshot(a,b),
-  get:()=>d.get(),
+  _r:d,get:()=>d.get(),
   set:(x,o)=>o?d.set(x,o):d.set(x),         // respeta {merge:true}
   update:x=>d.set(x,{merge:true}),          // mezcla profunda, igual que antes
   delete:()=>d.delete()}};
  const db={collection:c=>fs.collection(c),doc:wrapDoc};
+ const R=x=>x&&x._r?x._r:x;   // acepta el envoltorio de doc o la referencia real
+ db.batch=()=>{const b=fs.batch();return{set:(r,x,op)=>{op?b.set(R(r),x,op):b.set(R(r),x)},update:(r,x)=>{b.update(R(r),x)},delete:r=>{b.delete(R(r))},commit:()=>b.commit()}};
+ db.runTransaction=fn=>fs.runTransaction(t=>fn({get:r=>t.get(R(r)),set:(r,x,op)=>op?t.set(R(r),x,op):t.set(R(r),x),update:(r,x)=>t.update(R(r),x),delete:r=>t.delete(R(r))}));
 
  const isClub=u=>!!u&&!!u.email&&u.email.endsWith('@'+DOM);
  const user={
