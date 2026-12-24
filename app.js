@@ -735,6 +735,7 @@ const isDir=()=>admin||can('tesoreria')||can('secretaria');
 const priv=id=>S.privados.find(x=>x.id===id)||{};
 function canSalud(){return !!(owner||can('director')||can('secretaria'))}
 const saludDe=id=>{if(!canSalud())return '';const s=(S.salud||[]).find(x=>x.id===id)||(S.salud||[]).find(x=>x.mid===id);return (s&&s.t)||priv(id).salud||''};
+const saludDoc=id=>canSalud()?((S.salud||[]).find(x=>x.id===id)||{}):{};
 const saludReg=r=>{if(!canSalud())return '';const s=(S.salud||[]).find(x=>x.id==='reg_'+r.id);return (s&&s.t)||r.salud||''};
 let saludMigRun=false;
 async function saludMig(){if(!owner||!db||saludMigRun||(S.config||{}).saludMig||!S.privados.length)return;saludMigRun=true;
@@ -768,10 +769,11 @@ async function habM(id){const m=mAny(id);if(!m||!canInh())return;const i=m.inh||
 function openFicha(id){const m=mById(id);if(!m)return;const pr=priv(id);const f=$('#edf');
  f.innerHTML=`<h3>Ficha de ${h(fullN(m))}</h3><p class="note">Datos privados: solo la directiva los ve.${canSalud()?' La salud solo la ven los directores y la secretaría.':''}</p>
  <div class="cols"><label for="fiN">Fecha de nacimiento<input type="date" id="fiN" value="${h(pr.nac)}"></label><label for="fiA">Padre, madre o apoderado<input id="fiA" value="${h(pr.apoderado)}"></label><label for="fiT">Teléfono<input id="fiT" type="tel" value="${h(pr.telefono)}"></label></div>
- ${canSalud()?`<label for="fiS">Alergias o condición de salud<textarea id="fiS">${h(saludDe(id))}</textarea></label>`:''}<label for="fiO">Notas de la directiva<textarea id="fiO">${h(pr.nota)}</textarea></label>
+ <div class="cols"><label for="fiD">DNI<input id="fiD" inputmode="numeric" value="${h(pr.dni)}"></label><label for="fiC">Talla de polo<input id="fiC" value="${h(pr.camiseta)}"></label><label for="fiB">Bautizado<select id="fiB">${opts(['','Sí','No'],pr.bautizado||'')}</select></label><label for="fiE">Correo del apoderado<input id="fiE" type="email" value="${h(pr.correo)}"></label></div>
+ ${canSalud()?`<div class="cols"><label for="fiSe">Seguro de salud<input id="fiSe" value="${h(saludDoc(id).seguro)}" placeholder="SIS, EsSalud…"></label><label for="fiSa">Tipo de sangre<input id="fiSa" value="${h(saludDoc(id).sangre)}" placeholder="O+"></label></div><label for="fiS">Alergias o condición de salud<textarea id="fiS">${h(saludDe(id))}</textarea></label>`:''}<label for="fiO">Notas de la directiva<textarea id="fiO">${h(pr.nota)}</textarea></label>
  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
  $('#edX').onclick=()=>$('#ed').close();
- f.onsubmit=async e=>{e.preventDefault();const g=k=>$('#fi'+k).value.trim();if(await act(async()=>{await db.doc('privados/'+id).update({nac:g('N'),apoderado:g('A'),telefono:g('T'),nota:g('O')});if(canSalud()&&$('#fiS'))await db.doc('salud/'+id).set({t:g('S'),mid:id,ts:Date.now()},{merge:true})})){$('#ed').close();toast('Ficha guardada.')}};
+ f.onsubmit=async e=>{e.preventDefault();const g=k=>$('#fi'+k).value.trim();if(await act(async()=>{await db.doc('privados/'+id).update({nac:g('N'),apoderado:g('A'),telefono:g('T'),nota:g('O'),dni:g('D'),camiseta:g('C'),bautizado:$('#fiB').value,correo:g('E')});if(canSalud()&&$('#fiS'))await db.doc('salud/'+id).set({t:g('S'),seguro:g('Se'),sangre:g('Sa'),mid:id,ts:Date.now()},{merge:true})})){$('#ed').close();toast('Ficha guardada.')}};
  $('#ed').showModal()}
 let profiles={};
 async function renderAjustes(){
