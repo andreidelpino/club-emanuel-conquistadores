@@ -483,7 +483,7 @@ const rqPts=(c,rid,mk)=>{const v=rqVent(c,rid);return v&&v.ti==='cl'&&mk&&mk<=v.
 /* quién aprueba: el director (ambos), la directora asociada (damas) y el director asociado (varones) */
 function canAprM(m){if(!m)return false;if(owner)return true;const l=myLider();if(!l||!can('director'))return false;const cg=String(l.cargo||'').trim();if(!/asociad/i.test(cg))return /^director\b/i.test(cg);const g=UGEN(pv(m,'unidad'));return /directora/i.test(cg)?g!=='M':g!=='F'}
 const hechos=mid=>{const s=hechosRaw(mid),m=mById(mid);Object.keys(avOf(mid).mk||{}).forEach(r=>{if(!aprOf(mid,r))s.delete(r)});if(m){bkItems().forEach(([id,t,c])=>{if(!s.has(id)&&libDone(m,t,c))s.add(id)});const c=pv(m,'clase');if(c&&LECT[c]&&lecN(m.id,c)>=LECT[c].length)tarjeta(c).forEach(i=>{if(isLect(i))s.add(i.id)});
- const mine=new Set(S.especialidades.filter(e=>e.mid===mid).map(e=>slugU(e.nombre||e.esp||'')));if(mine.size&&c)tarjeta(c).forEach(i=>{if(s.has(i.id))return;const nm=espFijo(c,i);if(nm&&nm.some(n=>mine.has(slugU(n))))s.add(i.id)})}return s};
+ const mine=new Set(S.especialidades.filter(e=>e.mid===mid&&!e.av).map(e=>slugU(e.nombre||e.esp||'')));if(mine.size&&c)tarjeta(c).forEach(i=>{if(s.has(i.id))return;const nm=espFijo(c,i);if(nm&&nm.some(n=>mine.has(slugU(n))))s.add(i.id)})}return s};
 const EPM=new Map();const espFijo=(c,i)=>{const k=c+'|'+i.id;if(!EPM.has(k)){const e=typeof espInfo==='function'?espInfo(c,i):null;EPM.set(k,e&&e.names.length&&!e.areas.length?e.names:null)}return EPM.get(k)};
 const lectOf=mid=>{const d=S.lectura.find(x=>x.id===mid+'_'+P);return (d&&d.r)||{}};
 const canGuia=()=>admin||isInst()||can('secretaria')||can('director')||(()=>{const l=myLider();return !!l&&(l.rol==='directiva'||l.rol==='instructor')})();
