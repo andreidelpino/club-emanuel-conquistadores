@@ -3386,7 +3386,7 @@ async function cfAct(a,id,b){
  else if(a==='cfdel'){if(!confirm('¿Borrar esta entrega para que pueda subir su ficha otra vez?'))return;if(await act(()=>db.doc('espfichas/'+id).delete()))toast('Listo: ya puede subir su ficha otra vez.');renderCfBox()}}
 
 /* ---------- requisitos de cualquier especialidad (solo instructores y directiva) ---------- */
-let reqP=null;const loadReq=()=>reqP||(reqP=new Promise((ok,no)=>{if(window.ESP_REQ)return ok();const sc=document.createElement('script');sc.src='esp-req.js?v=20261213d';sc.onload=ok;sc.onerror=()=>{reqP=null;no()};document.head.appendChild(sc)}));
+let reqP=null;const loadReq=()=>reqP||(reqP=new Promise((ok,no)=>{if(window.ESP_REQ)return ok();const sc=document.createElement('script');sc.src='esp-req.js?v=20261224a';sc.onload=ok;sc.onerror=()=>{reqP=null;no()};document.head.appendChild(sc)}));
 const NIVN=['','Nivel 1','Nivel 2','Nivel 3','Nivel 4'];
 const reqLi=t=>{const[a,...z]=String(t).split('\n');return '<li>'+h(a)+(z.length?'<ul>'+z.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':'')+'</li>'};
 /* videos y material de apoyo por especialidad (por ahora: Nudos y amarras, lámina del requisito 10) */
