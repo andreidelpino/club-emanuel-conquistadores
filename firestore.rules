@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -51,6 +51,20 @@ service cloud.firestore {
     match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
     match /lideres/{id} { allow create: if dir() && !('permisos' in request.resource.data); allow update: if dir() && request.resource.data.get('permisos', []) == resource.data.get('permisos', []); }
 
+    // Billetes impresos con QR: tesorería y secretaría los emiten; nadie puede listarlos, solo abrir uno sabiendo su código (el del QR)
+    match /bilqr/{id} {
+      allow get: if signed();
+      allow read, create, update: if tes() || sec();
+    }
+    // Registro del billete: el conquistador a su nombre o un líder a nombre de cualquiera; una sola vez. Cobrar, cambiar dueño: tesorería o secretaría
+    match /bilreg/{id} {
+      allow create: if hasRole() && exists(/databases/$(database)/documents/bilqr/$(id))
+        && get(/databases/$(database)/documents/bilqr/$(id)).data.get('anulado', false) == false
+        && request.resource.data.v == get(/databases/$(database)/documents/bilqr/$(id)).data.v
+        && !('cob' in request.resource.data)
+        && (lider() || (role().tipo == 'm' && request.resource.data.mid == role().ref));
+      allow update, delete: if tes() || sec();
+    }
     // Tesorería
     match /movimientos/{id} { allow write: if tes(); allow create: if sec(); }
     match /cuotas/{id}      { allow write: if tes(); }

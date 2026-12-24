@@ -21,7 +21,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo','bilreg'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados','salud'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -68,6 +68,7 @@ function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto
  S.respuestas.filter(r=>perOf(r)===per&&r.ok).forEach(r=>add(r.mid,r.pts,'Pregunta del día',r.fecha,'q'));
  (S.retos||[]).filter(r=>perOf(r)===per&&r.estado==='aprobado').forEach(r=>add(r.mid,n0(r.pts)||10,'Reto del día',r.fecha,'rt'));
  (S.espeval||[]).filter(e=>perOf(e)===per).forEach(e=>Object.entries(e.premios||{}).forEach(([mid,v])=>add(mid,v,'Especialidad: '+(e.nombre||''),e.fecha,'es')));
+ (S.bilreg||[]).forEach(r=>{if(r.per===per)add(r.mid,n0(r.v),'Billete N.º '+r.n+' registrado',r.f,'bq');if(r.cob&&r.cob.per===per)add(r.mid,-n0(r.v),'Billete N.º '+r.n+' cobrado'+(r.cob.mot?': '+r.cob.mot:''),r.cob.f,'bq')});
  return out}
 const bonusOf=per=>{const b={};extras(per).forEach(x=>b[x.mid]=(b[x.mid]||0)+x.monto);return b};
 const updM=(id,o)=>db.doc('miembros/'+id).update({p:{[P]:o}});
@@ -1162,14 +1163,14 @@ function renderAcc(){
 let raf=0;
 function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
  try{BON=bonusOf(P)}catch(e){BON={}}
- for(const f of [renderHead,renderInicio,renderToca,renderCDA,renderClub,renderRanking,renderUnidad,renderBanca,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderMiembros,renderAjustes,renderNuevo]){try{f()}catch(e){console.error(e)}}
+ for(const f of [renderHead,renderInicio,renderToca,renderCDA,renderClub,renderRanking,renderUnidad,renderBanca,renderBQ,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderMiembros,renderAjustes,renderNuevo]){try{f()}catch(e){console.error(e)}}
  if($('#acc').open)renderAcc();
 })}
 
 /* ---------- routing ---------- */
 const GV=['inicio','club','libro','ranking','asistencia','requisitos','plan','especialidades','planesp','tesoreria'];
 const VIEWS=['familia','perfil','inicio','club','libro','ranking','unidad','miembros','plan','planesp','mensajes','banca','tienda','actividades','asistencia','requisitos','clasebiblica','especialidades','elecciones','tesoreria','archivos','preguntas','informes','ajustes'];
-function route(){if(location.hash.startsWith('#asqr=')){asQrPend(location.hash.slice(6));history.replaceState(null,'','#asistencia')}let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
+function route(){if(location.hash.startsWith('#asqr=')){asQrPend(location.hash.slice(6));history.replaceState(null,'','#asistencia')}if(location.hash.startsWith('#bq=')){bqPend(location.hash.slice(4));history.replaceState(null,'','#banca');setTimeout(bqTry,0)}let v=location.hash.slice(1);if(!VIEWS.includes(v))v='inicio';if(document.body.classList.contains('guest')&&!GV.includes(v)){v='inicio';if(location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio')}
  if(esVis()&&!VV.includes(v)){v='inicio';history.replaceState(null,'','#inicio')}
  if(esApo()&&(v==='planesp'||!GV.includes(v))&&!['familia','actividades','mensajes'].includes(v)){v='familia';history.replaceState(null,'','#familia')}
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
@@ -3421,6 +3422,90 @@ function renderEsCat(){const box=$('#esCatL');if(!box||!$('#esCA'))return;const 
  const L=all.filter(x=>(ar==='Todas las áreas'||x.a===ar)&&(!q||norm(x.n).includes(q)||x.c.includes(q)));
  const sx=staffEx();box.innerHTML=AREAS.map(a=>{const g=L.filter(x=>x.a===a);return g.length?`<h4 id="escA-${slugU(a)}">${areaLogo(a)}${h(a)} <small>${g.length}</small></h4><div class="escg">${g.map(x=>`<figure class="${x.nv?'nv':''}${sx?' esck':''}"${sx?` role="button" tabindex="0" data-act="espreq" data-n="${h(x.n)}" title="Ver requisitos"`:''}>${espLogo(x.n)||'<span class="emlg s ph">'+h(ini(x.n))+'</span>'}<b>${h(x.n)}</b><small>${x.nv?'Agregada por el club':h(x.c.toUpperCase())}</small></figure>`).join('')}</div>`:''}).join('')||empty('No hay especialidades con ese nombre.')}
 [['#esCat','toggle'],['#esCQ','input'],['#esCA','change']].forEach(([q,ev])=>{const el=$(q);if(el)el.addEventListener(ev,renderEsCat)});
+/* ---------- billetes impresos con QR: se emiten, el conquistador (o un líder) los registra y la tesorería o secretaría los cobra ---------- */
+const BQA='ABCDEFGHJKMNPQRSTUVWXYZ23456789',BQBASE='https://club-emanuel.web.app/';
+const bqCode=()=>{const a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>BQA[x%BQA.length]).join('')};
+const bqURL=c=>BQBASE+'#bq='+c;
+const bqAdm=()=>admin||can('director')||can('tesoreria')||can('secretaria');
+const bqN=n=>String(n||0).padStart(4,'0');
+const bqWho=()=>{const l=myLider(),m=actor();return (l&&(l.full||l.nombre))||(m&&(m.full||m.nombre))||(owner?'Dirección del club':myName)||'Club'};
+function bqPend(v){if(v===undefined)return ssg('club-bq');try{v?sessionStorage.setItem('club-bq',v):sessionStorage.removeItem('club-bq')}catch(e){}}
+function bqTry(){const v=bqPend();if(!v||!db||!authReady||bqTry.on)return;
+ if(!admin&&!myLider()&&!actor()){if(!bqTry.dijo){bqTry.dijo=1;toast('Inicia sesión con tu usuario para registrar este billete.')}return}
+ bqTry.on=1;bqPend('');bqOpen(v).finally(()=>bqTry.on=0)}
+function renderBQ(){const box=$('#v-banca');if(!box)return;let b=$('#bqBar');const ok=!!(admin||myLider()||actor());
+ if(!ok){if(b)b.remove();bqTry();return}
+ if(!b){b=document.createElement('div');b.id='bqBar';b.className='panel bqbar';const hd=box.querySelector('.head');hd?hd.insertAdjacentElement('afterend',b):box.prepend(b)}
+ const html=`<div><b>Billetes con QR</b><p class="note">¿Tienes un billete impreso? Escanéalo para registrarlo a tu nombre.${bqAdm()?' Tesorería y secretaría también lo escanean para cobrarlo.':''}</p></div><div class="acts"><button type="button" class="pri" data-bq="scan">&#128247; Escanear billete</button>${bqAdm()?'<button type="button" data-bq="adm">Emitir e imprimir billetes</button>':''}</div>`;
+ if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html}
+ bqTry()}
+async function bqScan(){if(!('BarcodeDetector' in window)||!navigator.mediaDevices){$('#edf').innerHTML=`<h3>Escanear billete</h3><p>Abre la <b>cámara de tu celular</b> y apunta al QR del billete. Se abrirá esta página con el billete.</p><p class="note">También puedes escribir el código que está debajo del QR:</p><div class="form"><input id="bqCod" placeholder="Código del billete" autocapitalize="characters"></div><div class="acts"><button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="cod">Buscar</button></div>`;$('#ed').showModal();return}
+ $('#edf').innerHTML=`<h3>Escanea el billete</h3><video id="bqCam" playsinline muted style="width:100%;border-radius:12px;background:#000"></video><p class="note">Apunta al QR del billete.</p><div class="acts"><button type="button" data-act="close">Cancelar</button></div>`;$('#ed').showModal();
+ let st0;try{st0=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('#ed').close();toast('No se pudo abrir la cámara. Usa la cámara de tu celular.');return}
+ const v=$('#bqCam');v.srcObject=st0;await v.play().catch(()=>{});const bd=new BarcodeDetector({formats:['qr_code']});
+ const stop=()=>st0.getTracks().forEach(t=>t.stop());$('#ed').addEventListener('close',stop,{once:true});
+ const tick=async()=>{if(!$('#ed').open)return;try{const r=await bd.detect(v);const x=r.map(c=>c.rawValue).map(s=>(/#bq=([A-Za-z0-9]+)/.exec(s)||[])[1]).find(Boolean);if(x){stop();bqOpen(x);return}}catch(e){}setTimeout(tick,350)};tick()}
+const bqEst=(B,R)=>B.anulado?['Anulado','no']:!R?['Sin registrar','']:R.cob?['Cobrado','']:['Registrado','ok'];
+async function bqOpen(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const f=$('#edf');if(!c)return;
+ f.innerHTML='<h3>Billete</h3><p class="note">Buscando el billete…</p>';if(!$('#ed').open)$('#ed').showModal();
+ let q,r;try{[q,r]=await Promise.all([db.doc('bilqr/'+c).get(),db.doc('bilreg/'+c).get()])}catch(e){f.innerHTML='<h3>Billete</h3><p>No se pudo leer el billete. Revisa tu conexión y que hayas iniciado sesión.</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>';return}
+ if(!q.exists){f.innerHTML='<h3>Billete no válido</h3><p>Este código no corresponde a ningún billete del club.</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>';return}
+ const B=q.data(),R=r.exists?r.data():null,v=n0(B.v),adm=bqAdm(),me=actor(),l=myLider()||(admin?{}:null),e=bqEst(B,R);
+ let body='';
+ if(B.anulado)body=`<p class="aviso">Este billete fue anulado${B.anN?' por '+h(B.anN):''}. Ya no tiene valor.</p>`;
+ else if(!R){
+  if(me&&!myLider()&&!admin)body=`<p>Este billete todavía no tiene dueño. Al registrarlo, los <b>${v} pioneros</b> entran a tu billetera.</p><div class="acts"><button type="button" data-act="close">Ahora no</button><button type="button" class="pri" data-bq="reg" data-c="${c}" data-m="${h(me.id)}">Registrar a mi nombre</button></div>`;
+  else if(l)body=`<p>Este billete todavía no tiene dueño. Elige a quién se lo das: los <b>${v} pioneros</b> entran a su billetera.</p><div class="form"><label>Conquistador<select id="bqM">${memberOpts('<option value="">Elige…</option>')}</select></label></div><div class="acts">${adm?`<button type="button" class="sm" data-bq="anu" data-c="${c}">Anular billete</button>`:''}<button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="reg" data-c="${c}">Registrar</button></div>`;
+  else body='<p>Este billete todavía no tiene dueño.</p>'}
+ else if(!R.cob){const m=mById(R.mid),s=m?sal(m):0;
+  body=`<p>Registrado a nombre de <b>${h(R.nombreM||(m&&m.nombre)||'')}</b> el ${h(fD(R.f))}${R.porN&&R.via==='lider'?' (lo registró '+h(R.porN)+')':''}.</p>${R.reas?`<p class="note">Pasado a este dueño por ${h(R.reas.porN||'')} (antes: ${h(R.reas.de||'')}).</p>`:''}
+  ${adm?`<p class="note">Saldo actual de ${h((m&&m.nombre)||'')}: <b>${s}</b> pioneros.</p><div class="form"><label>Motivo del cobro<input id="bqMot" list="motivos" value="Compra en la tienda"></label></div><div class="acts"><button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="cob" data-c="${c}">Cobrar ${v} pioneros</button></div>
+  <details class="bqre"><summary>Pasarlo a otro dueño</summary><div class="form"><label>Nuevo dueño<select id="bqM">${memberOpts('<option value="">Elige…</option>')}</select></label></div><div class="acts"><button type="button" class="sm" data-bq="rea" data-c="${c}">Cambiar dueño</button></div></details>`:`<p class="note">Para usarlo, entrégalo en tesorería o secretaría: ahí lo escanean y lo cobran.</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>`}`}
+ else body=`<p class="aviso">Ya fue cobrado el ${h(fD(R.cob.f))}${R.cob.porN?' por '+h(R.cob.porN):''}${R.cob.mot?' ('+h(R.cob.mot)+')':''}. Ya no tiene valor.</p><p class="note">Era de ${h(R.nombreM||'')}.</p>`;
+ if(B.anulado||(R&&R.cob)||(!R&&!me&&!l))body+='<div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>';
+ f.innerHTML=`<h3>Billete N.º ${bqN(B.n)} <span class="tag ${e[1]}">${e[0]}</span></h3><div class="bqv">${bill(v)}<div><b>${v} pioneros</b><span class="note">Código ${h(c)}</span></div></div>${body}`}
+async function bqDo(k,c,btn){const tx=fn=>act(()=>db.runTransaction(fn));
+ if(k==='reg'){const mid=btn.dataset.m||($('#bqM')||{}).value;if(!mid){toast('Elige a quién le das el billete.');return}const m=mById(mid);if(!m)return;
+  const qd=await db.doc('bilqr/'+c).get().catch(()=>null);if(!qd||!qd.exists)return;const B=qd.data();btn.disabled=true;let ya=false;
+  const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),s=await t.get(ref);if(s.exists){ya=true;return}t.set(ref,{mid,nombreM:m.full||m.nombre||'',v:n0(B.v),n:B.n||0,per:P,f:hoy(),t:Date.now(),porN:bqWho(),via:btn.dataset.m?'propio':'lider'})});
+  btn.disabled=false;if(ya){toast('Este billete ya estaba registrado.');bqOpen(c);return}if(ok){toast('¡Listo! +'+n0(B.v)+' pioneros para '+m.nombre+'.');bqOpen(c)}}
+ else if(k==='cob'){const r0=await db.doc('bilreg/'+c).get().catch(()=>null);if(!r0||!r0.exists)return;const R=r0.data(),m=mById(R.mid),s=m?sal(m):0;
+  if(s<n0(R.v)&&!confirm('A '+((m&&m.nombre)||'este conquistador')+' solo le quedan '+s+' pioneros: ya gastó parte de este billete. Si lo cobras, su saldo quedará en negativo. ¿Cobrar igual?'))return;
+  const mot=(($('#bqMot')||{}).value||'').trim();btn.disabled=true;let ya=false;
+  const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),x=await t.get(ref);if(!x.exists||x.data().cob){ya=true;return}t.update(ref,{cob:{f:hoy(),t:Date.now(),per:P,porN:bqWho(),mot}})});
+  btn.disabled=false;if(ya){toast('Este billete ya estaba cobrado.');bqOpen(c);return}if(ok){toast('Billete cobrado: −'+n0(R.v)+' pioneros a '+((m&&m.nombre)||'')+'.');bqOpen(c)}}
+ else if(k==='rea'){const mid=($('#bqM')||{}).value,m=mById(mid);if(!m){toast('Elige el nuevo dueño.');return}const r0=await db.doc('bilreg/'+c).get().catch(()=>null);if(!r0||!r0.exists)return;const R=r0.data();if(R.cob){toast('Ya fue cobrado.');return}if(R.mid===mid){toast('Ya es de '+m.nombre+'.');return}
+  if(await act(()=>db.doc('bilreg/'+c).update({mid,nombreM:m.full||m.nombre||'',reas:{de:R.nombreM||'',porN:bqWho(),t:Date.now()}}))){toast('Ahora el billete es de '+m.nombre+'.');bqOpen(c)}}
+ else if(k==='anu'){if(!confirm('¿Anular este billete? Ya no se podrá registrar ni cobrar.'))return;if(await act(()=>db.doc('bilqr/'+c).update({anulado:true,anN:bqWho(),anT:Date.now()}))){toast('Billete anulado.');bqOpen(c)}}}
+/* tesorería y secretaría: emitir, ver e imprimir */
+let BQL=null;
+async function bqLoad(){const [q,r]=await Promise.all([db.collection('bilqr').get(),db.collection('bilreg').get()]);const reg={};r.docs.forEach(d=>reg[d.id]=d.data());BQL=q.docs.map(d=>({...d.data(),id:d.id,R:reg[d.id]||null})).sort((a,b)=>n0(a.n)-n0(b.n));return BQL}
+async function bqAdmOpen(){if(!bqAdm())return;const f=$('#edf');f.innerHTML='<h3>Billetes con QR</h3><p class="note">Cargando…</p>';if(!$('#ed').open)$('#ed').showModal();
+ try{await bqLoad()}catch(e){f.innerHTML='<h3>Billetes con QR</h3><p>No se pudieron cargar los billetes. Revisa tu conexión.</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>';return}
+ const lotes={};BQL.forEach(b=>{(lotes[b.lote]=lotes[b.lote]||[]).push(b)});
+ const cnt=(L,fn)=>L.filter(fn).length;
+ const rows=Object.entries(lotes).sort((a,b)=>n0(b[0])-n0(a[0])).map(([k,L])=>{const vs=[...new Set(L.map(x=>x.v))].join(', ');return `<tr><td>${h(fT(n0(k)))}</td><td>${L.length} de ${h(vs)}</td><td>N.º ${bqN(L[0].n)}–${bqN(L[L.length-1].n)}</td><td>${cnt(L,x=>!x.anulado&&!x.R)} sin registrar · ${cnt(L,x=>x.R&&!x.R.cob)} registrados · ${cnt(L,x=>x.R&&x.R.cob)} cobrados${cnt(L,x=>x.anulado)?' · '+cnt(L,x=>x.anulado)+' anulados':''}</td><td class="r"><button type="button" class="sm" data-bq="ver" data-l="${h(k)}">Ver</button> <button type="button" class="sm pri" data-bq="prn" data-l="${h(k)}">Imprimir</button></td></tr>`}).join('');
+ f.innerHTML=`<h3>Billetes con QR</h3><p class="note">Cada billete tiene un código único. El primero que lo registra (el conquistador con su usuario o un líder) se queda con los pioneros; al cobrarlo en tesorería o secretaría se descuentan y el billete deja de valer. Las fotocopias no sirven: cada código vale una sola vez.</p>
+ <div class="panel tinted"><h4 style="margin:0 0 8px">Emitir billetes nuevos</h4><div class="form bqem"><label>Valor<select id="bqV">${BTN.map(v=>`<option value="${v}"${v===50?' selected':''}>${v} pioneros</option>`).join('')}</select></label><label>Cantidad<input id="bqK" type="number" min="1" max="100" value="10"></label></div><div class="acts"><button type="button" class="pri" data-bq="emi">Emitir</button></div></div>
+ ${rows?`<div class="scroll mt"><table class="stack"><thead><tr><th>Emitidos</th><th>Billetes</th><th>Números</th><th>Estado</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note mt">Todavía no hay billetes emitidos.</p>'}<div id="bqLote"></div>
+ <div class="acts"><button type="button" data-act="close">Cerrar</button></div>`}
+async function bqEmit(btn){const v=+$('#bqV').value,k=Math.max(1,Math.min(100,Math.floor(+$('#bqK').value||0)));if(!BTN.includes(v)||!k)return;
+ if(!confirm('¿Emitir '+k+' billetes de '+v+' pioneros?'))return;btn.disabled=true;
+ const n0x=Math.max(0,...(BQL||[]).map(x=>n0(x.n))),lote=String(Date.now()),who=bqWho();
+ const ok=await act(async()=>{const b=db.batch();for(let i=1;i<=k;i++)b.set(db.doc('bilqr/'+bqCode()),{v,n:n0x+i,lote,t:+lote,porN:who,per:P});await b.commit()});
+ btn.disabled=false;if(ok){toast(k+' billetes emitidos. Ahora imprímelos.');await bqAdmOpen();bqPrint(lote)}}
+function bqVer(k){const L=(BQL||[]).filter(x=>x.lote===k),box=$('#bqLote');if(!box)return;
+ box.innerHTML=`<h4 class="mt">Billetes del ${h(fT(n0(k)))}</h4><div class="scroll"><table class="stack"><thead><tr><th>N.º</th><th>Valor</th><th>Estado</th><th>Dueño</th><th></th></tr></thead><tbody>${L.map(b=>{const e=bqEst(b,b.R);return `<tr><td>${bqN(b.n)}</td><td>${b.v}</td><td><span class="tag ${e[1]}">${e[0]}</span></td><td>${h(b.R?b.R.nombreM+(b.R.via==='lider'?' (por '+(b.R.porN||'líder')+')':''):'')}</td><td class="r"><button type="button" class="sm" data-bq="abr" data-c="${h(b.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table></div>`;box.scrollIntoView({behavior:'smooth',block:'start'})}
+async function bqPrint(k){const L=(BQL||[]).filter(x=>x.lote===k&&!x.anulado);if(!L.length){toast('No hay billetes para imprimir.');return}
+ const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir.');return}w.document.write('<p style="font-family:sans-serif">Preparando billetes…</p>');
+ let qs;try{qs=await Promise.all(L.map(b=>qrSvg(bqURL(b.id))))}catch(e){w.close();toast('No se pudieron crear los QR. Revisa tu conexión.');return}
+ const base=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
+ const card=(b,i)=>`<div class="c"><div class="b">${bill(b.v).replace(/href="img\//g,'href="'+base+'img/').replace(/id="bcp/g,'id="bcp'+i+'_').replace(/url\(#bcp/g,'url(#bcp'+i+'_')}<p>Club de Conquistadores Emanuel</p></div><div class="q">${qs[i]}<b>N.º ${bqN(b.n)}</b><small>${b.id}</small></div><span class="t">Escanea el QR para registrarlo a tu nombre · vale una sola vez</span></div>`;
+ w.document.open();w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Billetes con QR</title><style>@page{size:A4;margin:8mm}body{font-family:system-ui,sans-serif;margin:0}.g{display:grid;grid-template-columns:repeat(2,95mm);gap:3mm;justify-content:center}.c{width:95mm;height:50mm;box-sizing:border-box;border:1px dashed #999;padding:2.5mm;display:grid;grid-template-columns:1fr 30mm;grid-template-rows:1fr auto;gap:1.5mm 2.5mm;page-break-inside:avoid;break-inside:avoid}.b svg{width:100%;height:auto;display:block}.b p{margin:1mm 0 0;font-size:8.5px;font-weight:700;color:#333;text-align:center}.q{display:flex;flex-direction:column;align-items:center}.q svg{width:30mm;height:30mm;display:block}.q b{font-size:11px}.q small{font-size:7.5px;letter-spacing:.5px;color:#555}.t{grid-column:1/3;font-size:7.5px;color:#555;text-align:center}.bar{padding:10px;text-align:center}.bar button{font:inherit;padding:8px 16px;border:0;border-radius:8px;background:#1f6f43;color:#fff}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">Imprimir</button> ${L.length} billetes · recorta por la línea punteada</div><div class="g">${L.map(card).join('')}</div></body></html>`);w.document.close()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bq]');if(!b)return;const k=b.dataset.bq,c=b.dataset.c;
+ if(k==='scan')bqScan();else if(k==='adm')bqAdmOpen();else if(k==='cod'){const v=($('#bqCod')||{}).value;if(v)bqOpen(v)}
+ else if(k==='emi')bqEmit(b);else if(k==='ver')bqVer(b.dataset.l);else if(k==='prn')bqPrint(b.dataset.l);else if(k==='abr')bqOpen(c);
+ else if(['reg','cob','rea','anu'].includes(k))bqDo(k,c,b)});
 }
 
 /* botón Recargar (arriba, junto al rol) */
