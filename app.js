@@ -2587,8 +2587,8 @@ async function unifSave(id,b){const box=b.closest('.unw').parentElement,lid=!!b.
 function openUnif(mid){const m=mById(mid);if(!m||!unifSee())return;const d=$('#cvd'),b=$('#cvb');b.innerHTML=`<header class="cvh">${av(m,'l')}<div><span class="cvk">Uniforme y banda virtual</span><h3>${h(fullN(m))}</h3><span>${h(pv(m,'unidad')?'Unidad '+pv(m,'unidad'):'')}</span></div><button type="button" class="cvx0" data-cvclose aria-label="Cerrar">&times;</button></header><div id="unDlg"><p class="note">Cargando…</p></div>`;
  d.onclick=e=>{if(e.target===d||e.target.closest('[data-cvclose]'))d.close()};if(!d.open)d.showModal();fillUnif($('#unDlg'),m)}
 /* globo con el nombre de la oblea, al pasar el cursor o al tocar */
-{let tipEl;const show=(t,x,y)=>{if(!tipEl){tipEl=document.createElement('div');tipEl.className='btip';document.body.appendChild(tipEl)}tipEl.textContent=t;tipEl.style.left=x+'px';tipEl.style.top=y+'px';tipEl.hidden=false};
- const at=e=>{const g=e.target.closest&&e.target.closest('.bsp[data-tip]');if(!g){if(tipEl)tipEl.hidden=true;return}const r=g.getBoundingClientRect();show(g.dataset.tip,r.left+r.width/2,r.top)};
+{let tipEl;const show=(t,x,y,g)=>{if(!tipEl){tipEl=document.createElement('div');tipEl.className='btip'}const host=(g&&g.closest('dialog[open]'))||document.body;if(tipEl.parentNode!==host)host.appendChild(tipEl);tipEl.textContent=t;tipEl.style.left=x+'px';tipEl.style.top=y+'px';tipEl.hidden=false};
+ const at=e=>{const g=e.target.closest&&e.target.closest('.bsp[data-tip]');if(!g){if(tipEl)tipEl.hidden=true;return}const r=g.getBoundingClientRect();show(g.dataset.tip,r.left+r.width/2,r.top,g)};
  document.addEventListener('mouseover',at);document.addEventListener('click',at);addEventListener('scroll',()=>{if(tipEl)tipEl.hidden=true},{passive:true})}
 /* ---------- carpetas: examen en línea con preguntas al azar ---------- */
 const myEx=(mid,cid)=>(S.espexam||[]).find(x=>x.id===mid+'_'+cid);
