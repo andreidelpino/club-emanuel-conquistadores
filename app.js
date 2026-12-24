@@ -22,7 +22,7 @@ const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
 const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo'];
-const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados'];
+const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados','salud'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
@@ -275,7 +275,7 @@ function openTema(){if(!owner)return;const c=S.config||{};const t0={estilo:'',c1
 /* ---------- render ---------- */
 let onCol=null;const admSub={};
 function subAdm(){if(!db||!onCol)return;if((admin||can('tesoreria'))&&!owner&&!admSub.credA){admSub.credA=1;onCol('credenciales',db.collection('credenciales').where('tipo','==','a'))}
- const want={registro:admin||can('tesoreria'),apoderados:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria'),asqr:admin||can('secretaria')};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
+ const want={registro:admin||can('tesoreria'),apoderados:admin||can('tesoreria'),credenciales:owner,privados:admin||can('tesoreria')||can('secretaria'),comprobantes:admin||can('tesoreria'),asqr:admin||can('secretaria'),salud:canSalud()};for(const c in want)if(want[c]&&!admSub[c]){admSub[c]=1;onCol(c,db.collection(c))}
  const cu=admin||can('tesoreria')||can('secretaria')?'*':consU();if(cu&&admSub.contactosm!==cu){admSub.contactosm=cu;onCol('contactosm',cu==='*'?db.collection('contactosm'):db.collection('contactosm').where('u','==',cu))}}
 function renderHead(){
  admin=owner||perms().includes('director');document.body.classList.toggle('admin',admin);document.body.classList.toggle('owner',owner);subAdm();
@@ -726,13 +726,21 @@ function renderTes(){
  $('#tsTb').innerHTML=pg.slice(0,150).map(p=>{const x=mById(p.mid);return `<tr><td>${h(fD(p.fecha,{day:'numeric',month:'short'}))}</td><td>${h(x?x.nombre:p.nombreM)}</td><td>${h(p.concepto)}</td><td>${h(p.metodo)}</td><td><span class="tag ${p.estado==='Pendiente'?'p':p.estado==='Pagado'?'ok':''}">${h(p.estado)}</span></td><td class="r num">${soles(p.monto)}</td><td class="r">${p.estado==='Pagado'?`<button class="sm pri" data-act="boleta" data-id="${h(p.id)}">Boleta</button> `:''}<button class="sm" data-act="edit" data-col="pagos" data-id="${h(p.id)}">Editar</button>${admin||can('director')?` <button class="sm" data-act="pagodel" data-id="${h(p.id)}">Eliminar</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="7">${empty('Aún no hay pagos registrados en '+P+'.')}</td></tr>`;
  const eR=r=>r.estado||'Nueva',ord={Nueva:0,Revisada:1,Aprobada:2,Rechazada:3,Archivada:4};
  $('#tsReg').innerHTML=S.registro.slice().sort((a,b)=>n0(ord[eR(a)])-n0(ord[eR(b)])||n0(b.t)-n0(a.t)).map(r=>{const e=eR(r),ab=e==='Nueva'||e==='Revisada',pag=r.inscripcion==='Pagada'||r.inscripcion==='Exonerada',dup=r.nuevo&&!r.mid&&S.miembros.find(x=>norm(x.nombre)===norm(r.nombre)||norm(fullN(x))===norm(r.nombre));
-  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong> <span class="tag ${e==='Aprobada'?'ok':e==='Nueva'?'p':e==='Rechazada'?'no':''}">${h(e)}</span><small>${h([dup?'YA ESTÁ REGISTRADO en el club: solo actualiza sus datos':r.nuevo===false?'Ya está en el club':r.nuevo?'Conquistador nuevo':'',r.nac&&'nació '+fD(r.nac),r.unidad&&'unidad '+r.unidad,r.clase&&'clase '+r.clase].filter(Boolean).join(', '))}</small><small>${h([(r.parentesco||'Apoderado')+': '+(r.apoderado||''),r.telefono,r.correo].filter(Boolean).join(', '))}</small>${r.salud?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(r.salud)}</p>`:''}${r.nota?`<p class="note" style="margin:4px 0 0"><b>Nota:</b> ${h(r.nota)}</p>`:''}${okUrl(r.yapeImg)?`<img class="cpimg" src="${h(r.yapeImg)}" alt="Yape de la inscripción" data-act="cpz" title="Toca para ampliar" style="margin-top:6px">`:''}<div class="acts" style="margin-top:6px"><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.metodo||'Yape')}</span><span class="tag ${pag?'ok':'p'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span></div></div>
+  return `<div class="file n" style="align-items:start"><div><strong>${h(r.nombre)}</strong> <span class="tag ${e==='Aprobada'?'ok':e==='Nueva'?'p':e==='Rechazada'?'no':''}">${h(e)}</span><small>${h([dup?'YA ESTÁ REGISTRADO en el club: solo actualiza sus datos':r.nuevo===false?'Ya está en el club':r.nuevo?'Conquistador nuevo':'',r.nac&&'nació '+fD(r.nac),r.unidad&&'unidad '+r.unidad,r.clase&&'clase '+r.clase].filter(Boolean).join(', '))}</small><small>${h([(r.parentesco||'Apoderado')+': '+(r.apoderado||''),r.telefono,r.correo].filter(Boolean).join(', '))}</small>${saludReg(r)?`<p class="note" style="margin:4px 0 0"><b>Salud:</b> ${h(saludReg(r))}</p>`:''}${r.nota?`<p class="note" style="margin:4px 0 0"><b>Nota:</b> ${h(r.nota)}</p>`:''}${okUrl(r.yapeImg)?`<img class="cpimg" src="${h(r.yapeImg)}" alt="Yape de la inscripción" data-act="cpz" title="Toca para ampliar" style="margin-top:6px">`:''}<div class="acts" style="margin-top:6px"><span class="tag">Plan ${h(r.plan||'Regular')}</span><span class="tag">${h(r.metodo||'Yape')}</span><span class="tag ${pag?'ok':'p'}">Inscripción ${h((r.inscripcion||'pendiente').toLowerCase())}</span></div></div>
   <div class="acts">${ab?`<button class="sm pri" data-act="apr" data-id="${h(r.id)}">Revisar y aprobar</button><button class="sm" data-act="aprno" data-id="${h(r.id)}">No es válido</button>`:r.apo&&apoCr(r.apo)?`${pag&&e==='Aprobada'?`<button class="sm pri" data-act="boleta" data-id="ins${h(r.id)}">Boleta</button>`:''}<button class="sm" data-act="apoenv" data-id="${h(r.apo)}">Enviar usuario</button>`:''}<button class="sm" data-act="edit" data-col="registro" data-id="${h(r.id)}">Editar</button></div></div>`}).join('')||empty('Aún no hay registros. Los padres los envían desde «Inscripción y pago» en la página de ingreso.');
  renderApo();
 }
 /* ---------- miembros (solo directiva) ---------- */
 const isDir=()=>admin||can('tesoreria')||can('secretaria');
 const priv=id=>S.privados.find(x=>x.id===id)||{};
+function canSalud(){return !!(owner||can('director')||can('secretaria'))}
+const saludDe=id=>{if(!canSalud())return '';const s=(S.salud||[]).find(x=>x.id===id)||(S.salud||[]).find(x=>x.mid===id);return (s&&s.t)||priv(id).salud||''};
+const saludReg=r=>{if(!canSalud())return '';const s=(S.salud||[]).find(x=>x.id==='reg_'+r.id);return (s&&s.t)||r.salud||''};
+let saludMigRun=false;
+async function saludMig(){if(!owner||!db||saludMigRun||(S.config||{}).saludMig||!S.privados.length)return;saludMigRun=true;
+ try{const del=firebase.firestore.FieldValue.delete();let n=0;for(const p of S.privados){if(p.salud===undefined)continue;if(String(p.salud).trim()){await db.doc('salud/'+p.id).set({t:String(p.salud),mid:p.id,ts:Date.now()},{merge:true});n++}await db.doc('privados/'+p.id).update({salud:del})}
+  for(const r of S.registro||[]){if(r.salud===undefined)continue;if(String(r.salud).trim()){await db.doc('salud/reg_'+r.id).set({t:String(r.salud),mid:r.mid||'',ts:Date.now()},{merge:true});n++}await db.doc('registro/'+r.id).update({salud:del})}
+  await db.doc('club/config').set({saludMig:Date.now()},{merge:true});if(n)toast('Datos de salud protegidos: ahora solo los ven los directores y la secretaría.')}catch(e){console.warn('salud',e);saludMigRun=false}}
 const privP=id=>((priv(id).p||{})[P])||{};
 function renderMiembros(){if(!isDir())return;$('#miP').textContent=P;
  fillSelect($('#miU'),'<option value="">Todas las unidades</option>'+unidades().map(u=>`<option>${h(u)}</option>`).join('')+'<option value="-">Sin unidad</option>');
@@ -758,12 +766,12 @@ async function habM(id){const m=mAny(id);if(!m||!canInh())return;const i=m.inh||
  for(const [k,v] of Object.entries(i.rep||{}))if(v&&mById(k))await ajustar(k,-v,'Devolución de pioneros a '+m.nombre+' (habilitado otra vez)');if(i.monto)await ajustar(id,n0(i.monto),'Habilitado otra vez: recupera sus pioneros');
  await db.doc('miembros/'+id).update({inactivo:false,inh:null});toast(m.nombre+' habilitado otra vez.')}
 function openFicha(id){const m=mById(id);if(!m)return;const pr=priv(id);const f=$('#edf');
- f.innerHTML=`<h3>Ficha de ${h(fullN(m))}</h3><p class="note">Datos privados: solo la directiva los ve.</p>
+ f.innerHTML=`<h3>Ficha de ${h(fullN(m))}</h3><p class="note">Datos privados: solo la directiva los ve.${canSalud()?' La salud solo la ven los directores y la secretaría.':''}</p>
  <div class="cols"><label for="fiN">Fecha de nacimiento<input type="date" id="fiN" value="${h(pr.nac)}"></label><label for="fiA">Padre, madre o apoderado<input id="fiA" value="${h(pr.apoderado)}"></label><label for="fiT">Teléfono<input id="fiT" type="tel" value="${h(pr.telefono)}"></label></div>
- <label for="fiS">Alergias o condición de salud<textarea id="fiS">${h(pr.salud)}</textarea></label><label for="fiO">Notas de la directiva<textarea id="fiO">${h(pr.nota)}</textarea></label>
+ ${canSalud()?`<label for="fiS">Alergias o condición de salud<textarea id="fiS">${h(saludDe(id))}</textarea></label>`:''}<label for="fiO">Notas de la directiva<textarea id="fiO">${h(pr.nota)}</textarea></label>
  <div class="acts" style="justify-content:flex-end"><button type="button" id="edX">Cancelar</button><button type="submit" class="pri">Guardar</button></div>`;
  $('#edX').onclick=()=>$('#ed').close();
- f.onsubmit=async e=>{e.preventDefault();const g=k=>$('#fi'+k).value.trim();if(await act(()=>db.doc('privados/'+id).update({nac:g('N'),apoderado:g('A'),telefono:g('T'),salud:g('S'),nota:g('O')}))){$('#ed').close();toast('Ficha guardada.')}};
+ f.onsubmit=async e=>{e.preventDefault();const g=k=>$('#fi'+k).value.trim();if(await act(async()=>{await db.doc('privados/'+id).update({nac:g('N'),apoderado:g('A'),telefono:g('T'),nota:g('O')});if(canSalud()&&$('#fiS'))await db.doc('salud/'+id).set({t:g('S'),mid:id,ts:Date.now()},{merge:true})})){$('#ed').close();toast('Ficha guardada.')}};
  $('#ed').showModal()}
 let profiles={};
 async function renderAjustes(){
@@ -2229,7 +2237,7 @@ async function autoAgr(){if(!owner||!db||autoAgrRun||!(S.privados||[]).length||!
  try{let n=0;for(const m of S.miembros){const o=m.p&&m.p[T];if(!o||!o.clase||o.clase==='Agrupada')continue;const nac=priv(m.id).nac;if(nac&&(+T-(+String(nac).slice(0,4)))>=16){await db.doc('miembros/'+m.id).set({p:{[T]:{clase:'Agrupada'}}},{merge:true});n++}}
   await db.doc('club/config').set({prepAuto:{['agr'+T]:Date.now()}},{merge:true});if(n)toast(n+' conquistadores de 16 años o más pasaron a la clase Agrupada.')}catch(e){console.warn('agr',e);autoAgrRun=false}}
 function renderBilGal(){const box=$('#v-banca');if(!box)return;let s=$('#bilGal');if(!s){s=document.createElement('details');s.id='bilGal';s.className='panel';s.style.marginTop='18px';s.innerHTML=`<summary style="cursor:pointer;font-weight:800">Así son los billetes del club (anverso y reverso)</summary><div class="bilg">${BTN.map(v=>`<figure><img loading="lazy" src="img/bill/${v}.jpg" alt="Billete de ${v} pioneros, anverso"><img loading="lazy" src="img/bill/${v}b.jpg" alt="Billete de ${v} pioneros, reverso"></figure>`).join('')}</div>`;box.appendChild(s)}}
-function renderNuevo(){for(const fn of [renderBilGal,autoInv,autoAgr,renderPerAdm,autoPrep,renderCertAdm,renderCfgBtns,renderVis,claveSync,renderCbCert,renderAsInv,renderPre,()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>guGo(),()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
+function renderNuevo(){for(const fn of [saludMig,renderBilGal,autoInv,autoAgr,renderPerAdm,autoPrep,renderCertAdm,renderCfgBtns,renderVis,claveSync,renderCbCert,renderAsInv,renderPre,()=>renderBook($('#lbBody'),'anio'),()=>renderBook($('#rqLib'),'clase',st.rqClase||CLASES[0]),renderComic,renderPlanes,renderCumples,renderPlanEsp,renderEspMes,renderCarp,renderMsgs,renderAvisos,renderComp,renderRkEv,renderPerfil,renderFam,()=>guGo(),()=>renderInsc(S.config||{}),renderEsCat,renderCfBox])try{fn()}catch(e){console.error(e)}}
 
 /* ---------- consejeros: solo su unidad ---------- */
 const consU=()=>{const l=myLider();return l&&perms().includes('consejero')?(l.unidad||''):''};
@@ -2838,14 +2846,15 @@ async function entrar(u,p,eEl,sb,fin){u=u.trim().toLowerCase();p=p.trim();eEl.te
 $('#ptF').onsubmit=e=>{e.preventDefault();entrar($('#ptU').value,$('#ptC').value,$('#ptE'),e.target.querySelector('[type=submit]'))};
 $('#ptR').onchange=e=>{const t=e.target;if(t.name==='ptM'){const y=t.value==='Yape';$('#ptQr').style.display=$('#prYl').style.display=y?'':'none';$('#ptEf').hidden=y}};
 $('#ptR').onsubmit=async e=>{e.preventDefault();const g=k=>$('#pr'+k).value.trim().replace(/\s+/g,' '),er=$('#prEr'),b=$('#prGo');er.textContent='';
- const d={nombre:g('N'),nac:g('B'),clase:$('#prK').value,salud:g('S'),apNom:g('A'),apApe:g('P'),apoderado:g('A')+' '+g('P'),parentesco:$('#prV').value,correo:g('E').toLowerCase(),telefono:g('T'),via:$('#prW').value,plan:rad('ptT')||'Regular',metodo:rad('ptM')||'Yape',nuevo:rad('ptN')==='1',seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
+ const sal0=g('S');const d={nombre:g('N'),nac:g('B'),clase:$('#prK').value,apNom:g('A'),apApe:g('P'),apoderado:g('A')+' '+g('P'),parentesco:$('#prV').value,correo:g('E').toLowerCase(),telefono:g('T'),via:$('#prW').value,plan:rad('ptT')||'Regular',metodo:rad('ptM')||'Yape',nuevo:rad('ptN')==='1',seguro:'Pendiente',inscripcion:'Pendiente',estado:'Nueva',t:Date.now()};
  if(d.nombre.split(' ').length<2){er.textContent='Escribe nombres y apellidos del conquistador.';$('#prN').focus();return}
  if(digs(d.telefono).length<9){er.textContent='Revisa el número de WhatsApp: debe tener 9 dígitos.';$('#prT').focus();return}
  const yf=$('#prY').files[0];if(d.metodo==='Yape'&&!yf){er.textContent='Adjunta la captura del Yape para que el tesorero pueda aprobarlo.';return}
  if(!db){er.textContent='No hay conexión con el club. Intenta en un momento.';return}
  b.disabled=true;b.textContent='Enviando…';
  try{if(d.metodo==='Yape')try{d.yapeImg=await imgData(yf,1000)}catch(x){throw new Error('No se pudo leer la captura. Prueba con otra foto (JPG o PNG).')}
-  await Promise.race([db.collection('registro').add(d),new Promise((_,j)=>setTimeout(()=>j(new Error('La conexión está lenta. Revisa tu internet antes de volver a enviar.')),25000))]);
+  const rref=await Promise.race([db.collection('registro').add(d),new Promise((_,j)=>setTimeout(()=>j(new Error('La conexión está lenta. Revisa tu internet antes de volver a enviar.')),25000))]);
+  if(sal0&&rref&&rref.id)try{await db.doc('salud/reg_'+rref.id).set({t:sal0.slice(0,1400),ts:Date.now()})}catch(x){console.warn('salud',x)}
   const y=yp();$('#ptOk').innerHTML=`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2b6a50"/><path d="M18 33l10 10 19-21" fill="none" stroke="#f2d13c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Registro enviado</h2><p>El tesorero revisará el pago de <b>${h(d.nombre)}</b>. Cuando lo apruebe, te enviará tu usuario y contraseña por ${d.via==='Correo'?'correo a <b>'+h(d.correo)+'</b>':'WhatsApp al <b>'+h(d.telefono)+'</b>'}.</p>${y.yape?`<a class="btn b2" style="text-decoration:none" href="${h(waL(y.yape,`Hola. Soy ${d.apoderado}. Registré en la página el pago de la inscripción ${d.plan} de ${d.nombre} (${d.metodo}). Por favor, revísalo.`))}" target="_blank" rel="noopener">Avisar al tesorero por WhatsApp</a>`:''}<button type="button" class="b1" data-act="ptback">${dentro()?'Volver a la app':'Volver al ingreso'}</button><button type="button" class="ln" data-act="ptins">Inscribir a otro hijo</button>`;
   ['N','B','S','Y'].forEach(k=>$('#pr'+k).value='');$('#prK').value='';$('#prX').checked=false;$('#ptR').hidden=true;$('#ptOk').hidden=false;$('#ptP2').scrollTop=0}
  catch(x){er.textContent=x&&x.code==='permission-denied'?'No se pudo enviar. Revisa los datos e intenta de nuevo.':(x&&x.message)||'No se pudo enviar.'}
@@ -2897,7 +2906,7 @@ function openApr(id){if(!can('tesoreria'))return;const r=S.registro.find(x=>x.id
   const per=v('P'),plan=v('T'),pago=$('#aqG').checked,monto=n0(v('S')),nomM=nuevo?r.nombre:fullN(mById(mid)),D={N:v('N'),A:v('A'),W:v('W'),E:v('E').toLowerCase(),U:v('U'),K:v('K'),O:v('O')};if(nuevo&&uLlena(D.U,per)){er.textContent=uLlenaT(D.U);return}sb.disabled=true;sb.textContent='Guardando…';
   /* cada paso usa un código fijo de la ficha: si algo falla y se repite, no se duplica */
   try{if(nuevo){mid='r'+rid;await db.doc('miembros/'+mid).set({nombre:r.nombre,unidad:D.U,t:Date.now(),p:{[per]:{unidad:D.U,clase:D.K,saldo:0}}})}
-   const pr=priv(mid),dp={};[['apoderado',D.N+' '+D.A],['telefono',D.W],['nac',r.nac],['salud',r.salud]].forEach(([k,x])=>{if(x&&!pr[k])dp[k]=x});if(pago)dp.p={[per]:{inscripcion:'Pagada',plan}};
+   const pr=priv(mid),dp={};[['apoderado',D.N+' '+D.A],['telefono',D.W],['nac',r.nac]].forEach(([k,x])=>{if(x&&!pr[k])dp[k]=x});if(pago)dp.p={[per]:{inscripcion:'Pagada',plan}};
    if(Object.keys(dp).length)await db.doc('privados/'+mid).update(dp);
    if(pago){const cu=S.cuotas.find(x=>perOf(x)===per&&/^inscripci/i.test(x.concepto||''));await db.doc('pagos/ins'+rid).set({mid,nombreM:nomM,cid:cu?cu.id:'',concepto:'Inscripción '+plan.toLowerCase(),monto,fecha:hoy(),metodo:D.O,estado:'Pagado',per,t:Date.now()})}
    let a=apoBusca(D.W,D.E),cred=a&&apoCr(a.id);const aid=a?a.id:'p'+rid;
@@ -2905,6 +2914,7 @@ function openApr(id){if(!can('tesoreria'))return;const r=S.registro.find(x=>x.id
    if(a)await db.doc('apoderados/'+aid).update({hijos:[...new Set([...(a.hijos||[]),mid])]});
    else{a={nombre:D.N,apellido:D.A,telefono:D.W,correo:D.E,parentesco:r.parentesco||'',via:r.via||'WhatsApp',hijos:[mid],t:Date.now()};await db.doc('apoderados/'+aid).set(a)}
    if(!cred||a.inactivo){cred=await apoCred(aid,a);if(a.inactivo)await db.doc('apoderados/'+aid).update({inactivo:false})}
+   if(r.id)try{await db.doc('salud/reg_'+r.id).update({mid})}catch(x){}
    if(r.id)await db.doc('registro/'+r.id).update({estado:'Aprobada',...(pago?{inscripcion:'Pagada'}:{}),mid,apo:aid,por:keyN(myKey()),tr:Date.now()});
    if(pago)avisar(['a:'+aid,...(nuevo?[]:['m:'+mid])],'Inscripción confirmada',`La inscripción ${plan} ${per} de ${nomM} por ${soles(monto)} quedó registrada. Tu boleta ya está en Tesorería. ¡Gracias!`,'#tesoreria');
    envDlg('Usuario de apoderado listo',a,apoMsg(a,cred,pago?`La tesorería del Club Emanuel aprobó la inscripción ${plan} ${per} de ${nomM} (${soles(monto)}).`:`Ya puedes ver en la página del Club Emanuel el avance de ${nomM}.`),cred)}

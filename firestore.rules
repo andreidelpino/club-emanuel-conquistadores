@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -62,6 +62,13 @@ service cloud.firestore {
     match /privados/{id}    { allow get: if apo() && id in hijos(); }
     // Datos privados de cada miembro (seguro, inscripción, contacto, salud): solo la directiva
     match /privados/{id}    { allow read, write: if tes() || sec(); }
+    // Salud de los conquistadores: solo el dueño, los directores (permiso Director) y la secretaría. La familia la envía en la inscripción y no la puede volver a leer.
+    function salu() { return admin() || dir() || perm('secretaria'); }
+    match /salud/{id} {
+      allow read, write: if salu();
+      allow create: if id.matches('reg_.*') && request.resource.data.keys().hasOnly(['t','ts']) && request.resource.data.t is string && request.resource.data.t.size() <= 1500;
+      allow update: if tes() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mid']);
+    }
     match /tienda/{id}      { allow update: if tes(); }
     match /subasta/{id}     { allow update: if tes(); }
     match /pedidos/{id}     { allow create: if miembro(); allow update, delete: if tes(); }
