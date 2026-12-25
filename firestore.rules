@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -62,6 +62,9 @@ service cloud.firestore {
       allow create: if (sec() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref)) && request.resource.data.estado == 'pend';
       allow update: if sec();
     }
+    // diseños de los billetes (PDF por valor) y último número de serie pedido de cada valor
+    match /bilpdf/{id} { allow read: if tes() || sec(); }
+    match /bilcont/{v} { allow read, create, update: if tes() || sec(); }
     match /bilqr/{id} {
       allow get: if signed();
       allow read, create, update: if tes() || sec();
