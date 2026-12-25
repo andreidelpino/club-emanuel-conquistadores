@@ -64,6 +64,9 @@ service cloud.firestore {
         && !('cob' in request.resource.data)
         && (lider() || (role().tipo == 'm' && request.resource.data.mid == role().ref));
       allow update, delete: if tes() || sec();
+      allow update: if lider() && resource.data.mid == 'l:' + role().ref && !('cob' in resource.data)
+        && !('cob' in request.resource.data) && request.resource.data.v == resource.data.v
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mid', 'nombreM', 'dar']);
     }
     // Tesorería
     match /movimientos/{id} { allow write: if tes(); allow create: if sec(); }
