@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -52,6 +52,16 @@ service cloud.firestore {
     match /lideres/{id} { allow create: if dir() && !('permisos' in request.resource.data); allow update: if dir() && request.resource.data.get('permisos', []) == resource.data.get('permisos', []); }
 
     // Billetes impresos con QR: tesorería y secretaría los emiten; nadie puede listarlos, solo abrir uno sabiendo su código (el del QR)
+    // fotos de perfil: el conquistador sube la suya; la directiva (secretaría) aprueba
+    match /fotoimg/{id} {
+      allow get: if sec() || (hasRole() && role().tipo == 'm' && resource.data.mid == role().ref);
+      allow list, delete: if sec();
+      allow create: if sec() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref);
+    }
+    match /fotoperf/{id} {
+      allow create: if (sec() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref)) && request.resource.data.estado == 'pend';
+      allow update: if sec();
+    }
     match /bilqr/{id} {
       allow get: if signed();
       allow read, create, update: if tes() || sec();
