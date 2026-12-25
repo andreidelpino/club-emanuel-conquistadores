@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -80,7 +80,35 @@ service cloud.firestore {
       allow get: if miembro();
       allow read, write: if admin() || dir();
     }
+    // Intercambio de repetidas: lo propone un conquistador y solo la otra persona lo acepta; las dos figuritas cambian de álbum a la vez
+    function albDos(x, y) {
+      let c = get(/databases/$(database)/documents/albcfg/x).data;
+      return c.on == true && (c.get('solo', []).size() == 0 || (x in c.get('solo', []) && y in c.get('solo', [])));
+    }
+    match /albint/{i} {
+      function soy(x) { return hasRole() && role().tipo == 'm' && role().ref == x; }
+      function nuevo() { return request.resource.data; }
+      allow read: if admin() || dir();
+      allow read: if hasRole() && role().tipo == 'm' && role().ref in resource.data.pen;
+      allow create: if soy(nuevo().de) && nuevo().keys().hasOnly(['de', 'a', 'da', 'pide', 'pen', 'estado', 't']) && nuevo().a is string && nuevo().a != nuevo().de
+        && nuevo().da is int && nuevo().pide is int && nuevo().da != nuevo().pide && nuevo().estado == 'pend' && nuevo().pen == [nuevo().de, nuevo().a]
+        && albDos(nuevo().de, nuevo().a) && exists(/databases/$(database)/documents/albm/$(nuevo().a));
+      allow update: if resource.data.estado == 'pend' && nuevo().diff(resource.data).affectedKeys().hasOnly(['estado', 'pen', 't2']) && nuevo().pen == []
+        && ((soy(resource.data.de) && nuevo().estado == 'anul') || (soy(resource.data.a) && (nuevo().estado == 'no' || (nuevo().estado == 'ok'
+          && getAfter(/databases/$(database)/documents/albm/$(resource.data.de)).data.xi == i && getAfter(/databases/$(database)/documents/albm/$(resource.data.a)).data.xi == i))));
+    }
     match /albm/{id} {
+      // cambio aceptado: sale una repetida y entra una que no tenía, exactamente las acordadas
+      function camb(c1, c0, sale, entra) {
+        return c1.diff(c0).affectedKeys().hasOnly([sale, entra]) && c0[sale] >= 2 && c1[sale] == c0[sale] - 1 && c0.get(entra, 0) == 0 && c1[entra] == 1;
+      }
+      function cambio(d, o) {
+        let t = get(/databases/$(database)/documents/albint/$(d.xi)).data;
+        return hasRole() && role().tipo == 'm' && role().ref == t.a && t.estado == 'pend' && getAfter(/databases/$(database)/documents/albint/$(d.xi)).data.estado == 'ok'
+          && albDos(t.de, t.a) && d.diff(o).affectedKeys().hasOnly(['c', 't', 'xi'])
+          && ((id == t.de && camb(d.c, o.c, string(t.da), string(t.pide))) || (id == t.a && camb(d.c, o.c, string(t.pide), string(t.da))));
+      }
+      allow update: if cambio(request.resource.data, resource.data);
       // canje de un sobre ganado: ese día regala sobre, la respuesta fue correcta y no se canjeó antes
       function premio(d, r0) {
         let dia = get(/databases/$(database)/documents/albdia/$(d.ru)).data;
@@ -88,15 +116,16 @@ service cloud.firestore {
           && (dia.get('solo', []).size() == 0 || id in dia.solo)
           && get(/databases/$(database)/documents/respuestas/$(id + '_' + d.ru + '_' + d.rq)).data.ok == true;
       }
-      function albOk(d, gt0, nt0, r0) {
+      function albOk(d, gt0, nt0, r0, c0) {
         let c = get(/databases/$(database)/documents/albcfg/x).data;
         let ab = c.on == true && (c.get('solo', []).size() == 0 || id in c.get('solo', []));
-        return (d.get('r', {}) == r0 && ((d.gt == gt0 && d.nt == nt0) || (ab && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)))))
+        return (d.get('r', {}) == r0 && ((d.gt == gt0 && d.nt == nt0 && d.get('c', {}) == c0) || (ab && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)))))
           || (ab && d.gt == gt0 && d.nt == nt0 + c.k && premio(d, r0));
       }
       function mio() { return hasRole() && role().tipo == 'm' && id == role().ref && request.resource.data.mid == id; }
-      allow create: if mio() && !('prem' in request.resource.data) && albOk(request.resource.data, 0, 0, {});
-      allow update: if mio() && request.resource.data.get('prem', '') == resource.data.get('prem', '') && albOk(request.resource.data, resource.data.gt, resource.data.nt, resource.data.get('r', {}));
+      allow create: if mio() && !('prem' in request.resource.data) && !('xi' in request.resource.data) && albOk(request.resource.data, 0, 0, {}, {});
+      allow update: if mio() && request.resource.data.get('prem', '') == resource.data.get('prem', '') && albOk(request.resource.data, resource.data.gt, resource.data.nt, resource.data.get('r', {}), resource.data.get('c', {}))
+        && request.resource.data.get('xi', '') == resource.data.get('xi', '');
     }
     match /bilqr/{id} {
       allow get: if signed();
