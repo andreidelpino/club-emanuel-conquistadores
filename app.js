@@ -50,7 +50,8 @@ const habCl=()=>String((S.config||{}).habClases||'').split(',').map(x=>x.trim())
 const soloLector=()=>perPasado()&&!(owner||admin||myLider())&&!(habCl()&&location.hash==='#requisitos');
 const aperturaF=()=>String((S.config||{}).apertura||'');
 const preApertura=()=>{const f=aperturaF();return !!f&&hoy()<f&&String(P)===perAct()&&f.slice(0,4)===String(P)};
-const bloqPre=()=>preApertura()&&!!sesM();
+/* preLibres: conquistadores que ya pueden usar asistencia, banca y tienda antes de la apertura (por ejemplo, para pruebas) */
+const bloqPre=()=>{const m=sesM();return preApertura()&&!!m&&!((S.config&&S.config.preLibres)||[]).includes(m.id)};
 /* per-period member fields */
 const pv=(m,k)=>pvAt(m,k,P);
 const pvAt=(m,k,per)=>{const o=m&&m.p&&m.p[per];if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];if(k==='unidad')return m.unidad||'';
