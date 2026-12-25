@@ -74,6 +74,16 @@ service cloud.firestore {
       allow update: if hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && resource.data.estado == 'ok'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rec', 'recT']);
     }
+    // álbum: cada conquistador guarda solo sus figuritas; pegar no cuesta, y un sobre o una figurita elegida suma exactamente su precio
+    match /albm/{id} {
+      function albOk(d, gt0, nt0) {
+        let c = get(/databases/$(database)/documents/albcfg/x).data;
+        return (d.gt == gt0 && d.nt == nt0) || (c.on == true && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)));
+      }
+      function mio() { return hasRole() && role().tipo == 'm' && id == role().ref && request.resource.data.mid == id; }
+      allow create: if mio() && !('prem' in request.resource.data) && albOk(request.resource.data, 0, 0);
+      allow update: if mio() && request.resource.data.get('prem', '') == resource.data.get('prem', '') && albOk(request.resource.data, resource.data.gt, resource.data.nt);
+    }
     match /bilqr/{id} {
       allow get: if signed();
       allow read, create, update: if tes() || sec();

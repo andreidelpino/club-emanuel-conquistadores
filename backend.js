@@ -15,7 +15,7 @@
 
  const wrapDoc=p=>{const d=fs.doc(p);return{
   onSnapshot:(a,b)=>d.onSnapshot(a,b),
-  _r:d,get:()=>d.get(),
+  _r:d,get:o=>o?d.get(o):d.get(),
   set:(x,o)=>o?d.set(x,o):d.set(x),         // respeta {merge:true}
   update:x=>d.set(x,{merge:true}),          // mezcla profunda, igual que antes
   delete:()=>d.delete()}};
