@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -75,14 +75,28 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rec', 'recT']);
     }
     // álbum: cada conquistador guarda solo sus figuritas; pegar no cuesta, y un sobre o una figurita elegida suma exactamente su precio
+    // Días sorpresa del reto que regalan un sobre: un conquistador solo consulta un día; la lista la ve la directiva
+    match /albdia/{f} {
+      allow get: if miembro();
+      allow read, write: if admin() || dir();
+    }
     match /albm/{id} {
-      function albOk(d, gt0, nt0) {
+      // canje de un sobre ganado: ese día regala sobre, la respuesta fue correcta y no se canjeó antes
+      function premio(d, r0) {
+        let dia = get(/databases/$(database)/documents/albdia/$(d.ru)).data;
+        return d.r.diff(r0).affectedKeys().hasOnly([d.ru]) && d.ru in d.r && !(d.ru in r0)
+          && (dia.get('solo', []).size() == 0 || id in dia.solo)
+          && get(/databases/$(database)/documents/respuestas/$(id + '_' + d.ru + '_' + d.rq)).data.ok == true;
+      }
+      function albOk(d, gt0, nt0, r0) {
         let c = get(/databases/$(database)/documents/albcfg/x).data;
-        return (d.gt == gt0 && d.nt == nt0) || (c.on == true && (c.get('solo', []).size() == 0 || id in c.get('solo', [])) && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)));
+        let ab = c.on == true && (c.get('solo', []).size() == 0 || id in c.get('solo', []));
+        return (d.get('r', {}) == r0 && ((d.gt == gt0 && d.nt == nt0) || (ab && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)))))
+          || (ab && d.gt == gt0 && d.nt == nt0 + c.k && premio(d, r0));
       }
       function mio() { return hasRole() && role().tipo == 'm' && id == role().ref && request.resource.data.mid == id; }
-      allow create: if mio() && !('prem' in request.resource.data) && albOk(request.resource.data, 0, 0);
-      allow update: if mio() && request.resource.data.get('prem', '') == resource.data.get('prem', '') && albOk(request.resource.data, resource.data.gt, resource.data.nt);
+      allow create: if mio() && !('prem' in request.resource.data) && albOk(request.resource.data, 0, 0, {});
+      allow update: if mio() && request.resource.data.get('prem', '') == resource.data.get('prem', '') && albOk(request.resource.data, resource.data.gt, resource.data.nt, resource.data.get('r', {}));
     }
     match /bilqr/{id} {
       allow get: if signed();

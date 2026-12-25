@@ -1290,7 +1290,8 @@ document.addEventListener('click',async e=>{
  else if(a==='qans'){const who=buyer();if(!who){openLogin();return}if(who&&+ls('club-qd-'+who.id+'-'+hoy())&&Date.now()-(+ls('club-qd-'+who.id+'-'+hoy()))>QSEG*1000+800){return}const q=qBank().find(x=>x.id===id);if(!q)return;const f=hoy(),rid=who.id+'_'+f+'_'+id;if(S.respuestas.some(x=>x.mid===who.id&&x.fecha===f)){toast('Ya respondiste la pregunta de hoy.');return}
   if(S.respuestas.some(x=>x.id===rid)){toast('Ya respondiste esta pregunta.');return}
   const ok=b.dataset.v===String(q.ok||'A');b.disabled=true;
-  if(await act(()=>db.doc('respuestas/'+rid).set({mid:who.id,qid:id,fecha:f,op:b.dataset.v,ok,pts:ok?QPTS:0,per:P,t:Date.now()})))toast(ok?`¡Correcto! +${QPTS} pioneros`:'Respuesta incorrecta.')}
+  if(st.qaB)return;st.qaB=true;clearInterval(st.qdIv);const gS=ok&&await albGana(sesM()||actor(),f);st.qaB=false;
+  if(await act(()=>db.doc('respuestas/'+rid).set({mid:who.id,qid:id,fecha:f,op:b.dataset.v,ok,pts:ok?QPTS:0,per:P,t:Date.now(),...(gS?{sobre:true}:{})})))toast(ok?`¡Correcto! +${QPTS} pioneros`+(gS?' y ¡ganaste un sobre de figuritas!':''):'Respuesta incorrecta.')}
  else if(a==='gencred'){b.disabled=true;if(await act(()=>genCred(b.dataset.v,id)))toast('Usuario listo.');b.disabled=false}
  else if(a==='fbsync'){if(!FB)return;b.disabled=true;let k=0,bad=[];const todo=S.credenciales.filter(c=>{const a2=S.cuentas.find(x=>x.id===c.id);return !(a2&&a2.uid)});
   for(const c of todo){try{const uid=await BK.createAccount(c.usuario||c.id,c.clave);await db.doc('roles/'+uid).set({tipo:c.tipo,ref:c.ref,u:c.usuario||c.id});await db.doc('cuentas/'+(c.usuario||c.id)).update({uid});k++;b.textContent=k+' de '+todo.length+'…'}catch(e){bad.push((c.usuario||c.id)+': '+(e&&e.message||e))}}
@@ -1632,9 +1633,9 @@ const cumMd=id=>((S.cumples||[]).find(c=>c.id===id)||{}).md||'';
 function cumDias(md){if(!md)return null;const t=new Date();t.setHours(0,0,0,0);const [mm,dd]=md.split('-').map(Number);let d=new Date(t.getFullYear(),mm-1,dd);if(d<t)d=new Date(t.getFullYear()+1,mm-1,dd);return Math.round((d-t)/864e5)}
 const cumTxt=n=>n===0?'¡Hoy es su cumpleaños!':n===1?'Cumple mañana':'Cumple en '+n+' días';
 const cumChip=id=>{const n=cumDias(cumMd(id));return n!=null&&n<=7?`<span class="cumchip" title="${h(cumTxt(n))}">&#127874; ${n===0?'¡Hoy!':n===1?'Mañana':n+' días'}</span>`:''};
-function confeti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confeti';box.setAttribute('aria-hidden','true');const C=['#e25555','#f2c14e','#4fa3e0','#59c27a','#b07ae0','#ff9f43'];
+function confeti(en){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confeti';box.setAttribute('aria-hidden','true');const C=['#e25555','#f2c14e','#4fa3e0','#59c27a','#b07ae0','#ff9f43'];
  for(let i=0;i<90;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'vw';s.style.background=C[i%C.length];s.style.animationDelay=Math.random()*1.2+'s';s.style.animationDuration=2.4+Math.random()*1.8+'s';s.style.transform=`rotate(${Math.random()*360}deg)`;box.appendChild(s)}
- document.body.appendChild(box);setTimeout(()=>box.remove(),5200)}
+ (en||document.body).appendChild(box);setTimeout(()=>box.remove(),5200)}
 /* nombre con un apellido: "Luis Fernando Quispe" */
 const cumNom=p=>{const t=String(p.full||p.nombre||'').trim().split(/\s+/);return t.length>=4?t.slice(0,-1).join(' '):short(p.nombre||'')};
 /* "del instructor", "de la consejera", "del conquistador"… según su cargo o su unidad */
@@ -2302,14 +2303,14 @@ const QSEG=10;
 function qdTick(){clearInterval(st.qdIv);const w=$('#qdT');if(!w)return;const q=dayQ(),who=buyer(),f=hoy();if(!q||!who)return;const t0=+ls('club-qd-'+who.id+'-'+f)||0;if(!t0)return;st.qdIv=setInterval(()=>{const w=$('#qdT');if(!w){clearInterval(st.qdIv);return}const left=QSEG-(Date.now()-t0)/1000;if(left<=0){clearInterval(st.qdIv);qdVence();return}w.firstElementChild.style.width=(left/QSEG*100)+'%';w.lastElementChild.textContent=Math.ceil(left)+' s'},100)}
 async function qdVence(){const who=buyer(),q=dayQ(),f=hoy();if(!who||!q)return;const rid=who.id+'_'+f+'_'+q.id;if(S.respuestas.some(x=>x.mid===who.id&&x.fecha===f))return;await act(()=>db.doc('respuestas/'+rid).set({mid:who.id,qid:q.id,fecha:f,op:'-',ok:false,pts:0,tiempo:true,per:P,t:Date.now()}));toast('Se acabó el tiempo. Mañana hay otra pregunta.')}
 const canRev=m=>admin||can('secretaria')||isInst()||(!!consU()&&!!m&&consU()===pv(m,'unidad'));
-function renderReto(){const box=$('#qDay');if(!box)return;const who=buyer(),kid=actor(),f=hoy(),q=dayQ(),rt=dayR();
+function renderReto(){const box=$('#qDay');if(!box)return;const sbH=albHoyGana(actor());const who=buyer(),kid=actor(),f=hoy(),q=dayQ(),rt=dayR();
  const r=q&&who&&S.respuestas.find(x=>x.id===who.id+'_'+f+'_'+q.id);const ok=q?String(q.ok||'A'):'A';
  const t0=who?+ls('club-qd-'+who.id+'-'+f)||0:0,venc=!r&&t0&&Date.now()-t0>=QSEG*1000,abierta=!r&&!venc&&t0>0;
  const qbr=`<svg viewBox="0 0 120 120" width="128" height="128" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="none" stroke="#e2b100" stroke-width="2"/><circle cx="60" cy="60" r="51" fill="none" stroke="#e2b100" stroke-width="1"/>${Array.from({length:12},(_,k)=>{const t=k*Math.PI/6,r1=k%3?46:42,r2=51;return `<line x1="${(60+Math.sin(t)*r1).toFixed(1)}" y1="${(60-Math.cos(t)*r1).toFixed(1)}" x2="${(60+Math.sin(t)*r2).toFixed(1)}" y2="${(60-Math.cos(t)*r2).toFixed(1)}" stroke="#e2b100" stroke-width="${k%3?1.4:2.4}"/>`}).join('')}<polygon points="60,14 67,53 106,60 67,67 60,106 53,67 14,60 53,53" fill="#f6c244"/><circle cx="60" cy="57" r="5.5" fill="#06382c"/><path d="M57.5 60h5l1.6 12h-8.2z" fill="#06382c"/></svg>`;
- const qlock=q&&!r&&!venc&&!abierta?`<button type="button" class="qdbar qcard" data-act="qopen"><span class="qcp">+${QPTS} puntos</span>${qbr}<span class="qcb">Pregunta del día</span><span class="qcg"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Toca para girar</span><small>&#9201; Al girarla, tendrás ${QSEG} segundos para responder.</small></button>`:'';
+ const qlock=q&&!r&&!venc&&!abierta?`<button type="button" class="qdbar qcard" data-act="qopen"><span class="qcp">+${QPTS} puntos</span>${qbr}<span class="qcb">Pregunta del día</span><span class="qcg"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Toca para girar</span><small>&#9201; Al girarla, tendrás ${QSEG} segundos para responder.</small>${sbH?'<small class="sbhoy">&#127873; ¡Hoy, si aciertas, también ganas un sobre de figuritas!</small>':''}</button>`:'';
  const qc=qlock||(q&&(venc||(r&&r.tiempo))?`<div class="item qd rtq"><span class="tag p">&#10067; Pregunta del día</span><p class="minus" style="font-weight:800">Se acabó el tiempo. Mañana hay otra pregunta.</p></div>`:'')||(q?`<div class="item qd rtq qopen"><div class="price"><span class="tag ok">&#10067; Pregunta del día</span><b>+${QPTS} <small style="font-size:15px">pioneros</small></b></div><h3>${h(q.q)}</h3>
   <div class="vote">${['A','B','C','D'].filter(k=>q[k.toLowerCase()]).map(k=>{const cls=r?(k===ok?'okk':k===r.op?'bad':''):'';return `<button class="${cls}" data-act="qans" data-id="${h(q.id)}" data-v="${k}"${r?' disabled':''}><span><b>${k})</b> ${h(q[k.toLowerCase()])}</span></button>`}).join('')}</div>
-  ${r?`<p class="${r.ok?'plus':'minus'}" style="font-weight:800">${r.ok?`¡Correcto! Ganaste ${h(r.pts)} pioneros.`:'Esta vez no. Mañana hay otra pregunta.'}</p>`:''}${abierta?`<div id="qdT" class="qdt"><i></i><span>${QSEG} s</span></div>`:''}${q.tema?`<span class="note">Tema: ${h(q.tema)}</span>`:''}</div>`:'');
+  ${r?`<p class="${r.ok?'plus':'minus'}" style="font-weight:800">${r.ok?`¡Correcto! Ganaste ${h(r.pts)} pioneros.`:'Esta vez no. Mañana hay otra pregunta.'}</p>${r.sobre?`<div class="acts"><b>&#127873; ¡Ganaste un sobre de figuritas!</b><button type="button" class="pri sm" onclick="location.hash='#album'">Ir a canjearlo</button></div>`:''}`:''}${abierta?`<div id="qdT" class="qdt"><i></i><span>${QSEG} s</span></div>`:''}${q.tema?`<span class="note">Tema: ${h(q.tema)}</span>`:''}</div>`:'');
  const mine=kid&&(S.retos||[]).find(x=>x.id===kid.id+'_'+rtSemF());
  const st0=mine?(mine.estado==='aprobado'?`<p class="plus" style="font-weight:800">¡Reto aprobado! Ganaste ${h(n0(mine.pts)||RPTS)} pioneros.</p>`:mine.estado==='rechazado'?`<p class="minus" style="font-weight:800">No fue aprobado${mine.nota?': '+h(mine.nota):''}. Mañana hay otro reto.</p>`:'<p class="note"><span class="tag p">En revisión</span> Tu consejero revisará tu foto.</p>'):'';
  const rc=rt?`<div class="item qd rtr"><div class="price"><span class="tag p">&#128248; Reto de esta semana</span><b>+${RPTS} <small style="font-size:15px">pioneros</small></b></div><h3>${h(rt)}</h3>
@@ -3724,61 +3725,146 @@ const ALI={};
 function albImg(ruta,t){const k=ruta+'|'+t;if(ALI[k])return ALI[k];return ALI[k]=(async()=>{const r=db.doc(ruta);let d=null;try{const x=await r.get({source:'cache'});if(x.exists)d=x.data()}catch(e){}
  if(!d||n0(d.t)<t){const x=await r.get();d=x.exists?x.data():null}return d})().catch(e=>{delete ALI[k];return null})}
 const albFig=n=>albImg('albfig/'+n,n0(albC().f[n]));
-const albAng=()=>matchMedia('(max-width:760px)').matches;
+const albAng=()=>albG?albVert()&&!albR:matchMedia('(max-width:760px)').matches;
 const albSeq=()=>albAng()?[...Array(23)].map((_,i)=>i+1).concat(0):[...Array(12)].map((_,i)=>i*2);
 let albH=1;
-function albIr(n){const s=ALS[n-1];albH=s[0]*2+(s[1]>49.9?1:0);renderAlb();const v=$('#alV');if(v)v.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function albIr(n){const s=ALS[n-1];albH=s[0]*2+(s[1]>49.9?1:0);renderAlb();const v=$('#alV');if(v&&!albG)v.scrollIntoView({block:'nearest',behavior:'smooth'})}
 function albPaso(d){const q=albSeq(),h0=albAng()?albH:albH-albH%2,i=q.indexOf(h0),j=i+d;if(j<0||j>=q.length)return;albH=q[j];renderAlb()}
+/* escribe un pedazo de la página solo si cambió */
+function albPon(e,html){if(!e||e.dataset.h===html)return false;e.dataset.h=html;e.innerHTML=html;return true}
 function renderAlb(){const s=$('#v-album');if(!s||location.hash!=='#album')return;const box=$('#alBox');if(!box)return;
  const c=albC(),ad=albA(),m=ad?null:actor(),a=albDe(m),hay=albHay(),peg=new Set(albPeg(a).map(Number)),ten=new Set(albTen(a).map(Number)),sin=[...ten].filter(n=>!peg.has(n)).sort((x,y)=>x-y),rep=[...ten].reduce((t,n)=>t+Math.max(0,n0(a.c[n])-1),0);
+ if(albSel&&!sin.includes(albSel))albSel=0;
  const ang=albAng(),q=albSeq(),h0=ang?albH:albH-albH%2,pos=Math.max(0,q.indexOf(h0)),hoja=h0>>1,lado=h0%2;
- const abierto=albAb(m)&&hay.length>=c.k;
+ const abierto=albAb(m)&&hay.length>=c.k,pre=albPrem(m).length;
+ if(!$('#alTop'))box.innerHTML='<div id="alTop"></div><div id="alHost"></div><details class="panel mt" id="alLs"><summary></summary><div class="alls"></div></details>';
  let top='';
  if(m){top=`<div class="alst"><div><b>${peg.size}</b><span>pegadas de 160</span></div><div><b>${sin.length}</b><span>por pegar</span></div><div><b>${rep}</b><span>repetidas</span></div><div><b>${dispo(m)}</b><span>pioneros digitales</span></div></div><div class="track alpr"><i style="width:${peg.size/160*100}%"></i></div>
   ${peg.size>=160?'<div class="aviso"><b>&#127942; ¡Completaste el álbum!</b> '+(a.prem?'Ya recibiste tu premio.':'Avísale a la directiva para canjear tu premio.')+'</div>':''}
-  <div class="acts">${abierto?`<button type="button" class="pri" data-al="sobre">&#127873; Comprar un sobre: ${c.k} figuritas por ${c.ps} pioneros</button>`:'<p class="note">&#9203; Los sobres todavía no están a la venta. Mientras tanto, puedes mirar el álbum.</p>'}${sin.length?`<button type="button" data-al="pegar">Pegar ${sin.length===1?'la figurita que tienes':'las '+sin.length+' que tienes'}</button>`:''}</div>`}
- else if(ad){top=`<div class="panel tinted"><h3 style="margin:0">Figuritas cargadas: ${hay.length} de 160</h3><p class="note">Toca un número del álbum para ponerle su figurita, o sube muchas juntas: cada archivo debe llamarse como su número (por ejemplo 45.jpg).</p>
+  <div class="acts">${abierto?`<button type="button" class="pri" data-al="sobre">&#127873; Comprar un sobre: ${albFalta(c.k)} por ${c.ps} pioneros</button>`:'<p class="note">&#9203; Los sobres todavía no están a la venta. Mientras tanto, puedes mirar el álbum.</p>'}${sin.length?`<button type="button" data-al="irpegar" data-n="${sin[0]}">Ir a pegar (${sin.length})</button>`:''}</div>
+  <div class="panel tinted mt alcj"><div><h3>Canjear sobre de figuritas</h3><p>${pre?`<b>¡Tienes ${pre} ${pre===1?'sobre ganado':'sobres ganados'}!</b> ${abierto?'Ábrelo cuando quieras.':'Podrás abrirlo cuando empiece la venta.'}`:'Responde la pregunta del <b>reto del día</b>: en días sorpresa, quien acierta gana un sobre gratis.'}</p></div>${pre?`<button type="button" class="pri" data-al="canjear"${abierto?'':' disabled'}>Canjear sobre</button>`:`<button type="button" onclick="location.hash='#inicio';setTimeout(()=>document.querySelector('#qDay').scrollIntoView({block:'center',behavior:'smooth'}),300)">Ir al reto del día</button>`}</div>`}
+ else if(ad)top=`<div class="panel tinted"><h3 style="margin:0">Figuritas cargadas: ${hay.length} de 160</h3><p class="note">Toca un número del álbum para ponerle su figurita, o sube muchas juntas: cada archivo debe llamarse como su número (por ejemplo 45.jpg).</p>
   <div class="form alcf"><label>Precio del sobre<input type="number" id="alPs" min="1" value="${c.ps}"></label><label>Figuritas por sobre<input type="number" id="alK" min="1" max="10" value="${c.k}"></label><label>Precio por elegir una<input type="number" id="alPd" min="1" value="${c.pd}"></label></div>
   <div class="form alcf"><label>Venta de figuritas<select id="alOn"><option value="0"${c.on?'':' selected'}>Cerrada</option><option value="1"${c.on&&c.solo.length?' selected':''}>Solo para un conquistador (prueba)</option><option value="2"${c.on&&!c.solo.length?' selected':''}>Abierta para todos</option></select></label><label id="alSoL"${c.on&&c.solo.length?'':' hidden'}>¿Para quién?<select id="alSo"><option value="">Elige un conquistador</option>${S.miembros.filter(x=>!x.inactivo||c.solo.includes(x.id)).slice().sort((x,y)=>x.nombre.localeCompare(y.nombre)).map(x=>`<option value="${h(x.id)}"${c.solo[0]===x.id?' selected':''}>${h(x.nombre)}</option>`).join('')}</select></label></div>
   <div class="acts"><button type="button" class="pri" data-al="cfg">Guardar</button><label class="btnf">&#11014;&#65039; Subir varias figuritas<input type="file" id="alMul" accept="image/*" multiple hidden></label></div><p class="note" id="alMs"></p>
-  <details><summary>Avance de los conquistadores</summary><div class="list" style="margin-top:8px">${S.miembros.map(x=>[x,albDe(x)]).filter(x=>albTen(x[1]).length).sort((x,y)=>albPeg(y[1]).length-albPeg(x[1]).length).map(([x,y])=>{const p=albPeg(y).length;return `<div class="file n"><div><strong>${h(x.nombre)}</strong><small>${p} pegadas de 160${y.prem?' · premio entregado':''}</small></div>${p>=160&&!y.prem?`<button type="button" class="sm" data-al="prem" data-id="${h(x.id)}">Premio entregado</button>`:''}</div>`}).join('')||empty('Todavía nadie tiene figuritas.')}</div></details></div>`}
+  <details id="alDiD"><summary>Días del reto que regalan un sobre</summary><div id="alDi"><p class="note">Cargando…</p></div></details>
+  <details><summary>Avance de los conquistadores</summary><div class="list" style="margin-top:8px">${S.miembros.map(x=>[x,albDe(x)]).filter(x=>albTen(x[1]).length).sort((x,y)=>albPeg(y[1]).length-albPeg(x[1]).length).map(([x,y])=>{const p=albPeg(y).length;return `<div class="file n"><div><strong>${h(x.nombre)}</strong><small>${p} pegadas de 160${y.prem?' · premio entregado':''}</small></div>${p>=160&&!y.prem?`<button type="button" class="sm" data-al="prem" data-id="${h(x.id)}">Premio entregado</button>`:''}${admin?`<button type="button" class="sm" data-al="vaciar" data-id="${h(x.id)}">Quitar sus figuritas</button>`:''}</div>`}).join('')||empty('Todavía nadie tiene figuritas.')}</div></details></div>`;
  else top='<p class="note">Los conquistadores consiguen las figuritas con sus pioneros.</p>';
- const et=ang?(h0===1?'Portada':h0===0?'Contraportada':'Página '+(h0-1)):(hoja?'Páginas '+(hoja*2-1)+' y '+hoja*2:'Portada y contraportada');
- const sl=ALS.map((p,i)=>[i+1,p]).filter(x=>x[1][0]===hoja).map(([n,p])=>{const im=ad?hay.includes(n):peg.has(n),tg=!im&&ten.has(n),fuera=ang&&(p[1]>49.9?1:0)!==lado;
-  return `<button type="button" class="alsl${im?' ok':''}${tg?' tg':''}" data-al="n" data-n="${n}" style="left:${p[1]}%;top:${p[2]}%;width:${p[3]}%;height:${p[4]}%" aria-label="Figurita ${n}, ${h(albSec(n))}: ${ad?(im?'cargada':'sin imagen'):im?'pegada':tg?'lista para pegar':'te falta'}"${fuera?' tabindex="-1"':''}>${im?`<img data-af="${n}" alt="">`:tg?'<span>¡Pégala!</span>':''}</button>`}).join('');
- const html=`<div id="alTop">${top}</div>
- <div class="pills alix">${ALSEC.map(([n,t])=>`<button type="button" class="pill${ALS[n-1][0]===hoja&&(!ang||(ALS[n-1][1]>49.9?1:0)===lado)?' on':''}" data-al="ir" data-n="${n}">${h(t)}</button>`).join('')}</div>
- <div class="alnav"><button type="button" data-al="ant"${pos?'':' disabled'} aria-label="Página anterior">&lsaquo; Anterior</button><b>${et}</b><button type="button" data-al="sig"${pos<q.length-1?'':' disabled'} aria-label="Página siguiente">Siguiente &rsaquo;</button></div>
- <div class="alv" id="alV"><div class="alsp${ang?' med':''}"${ang&&lado?' style="transform:translateX(-50%)"':''}><img class="alpg" data-ap="${hoja}" alt="Álbum del club, ${et.toLowerCase()}">${sl}</div></div>
- <details class="panel mt" id="alLs"${($('#alLs')||{}).open?' open':''}><summary><b>${ad?'Lista de los 160 números':'Mi lista: qué tengo y qué me falta'}</b></summary><div class="alls">${ALS.map((_,i)=>{const n=i+1,im=ad?hay.includes(n):peg.has(n),r=m?n0((a.c||{})[n]):0;return `<button type="button" class="${im?'ok':ten.has(n)?'tg':''}" data-al="n" data-n="${n}">${n}${r>1?`<sup>×${r}</sup>`:''}</button>`}).join('')}</div></details>`;
- if(box.dataset.h!==html){const ae=document.activeElement,esc=ae&&box.contains(ae)&&/INPUT/.test(ae.tagName)&&ae.type==='number';if(!esc){box.dataset.h=html;box.innerHTML=html}}
- box.querySelectorAll('img[data-ap]:not([src])').forEach(async i=>{const d=await albImg('albpag/'+i.dataset.ap,c.pg);if(d&&d.d)i.src=d.d});
- box.querySelectorAll('img[data-af]:not([src])').forEach(async i=>{const d=await albFig(+i.dataset.af);if(d&&d.d)i.src=d.d});
+ {const e=$('#alTop'),ae=document.activeElement,esc=ae&&e.contains(ae)&&/INPUT/.test(ae.tagName)&&(ae.type==='number'||ae.type==='date');if(!esc&&albPon(e,top)){const d=$('#alDiD');if(d)d.addEventListener('toggle',()=>{if(d.open)albDias()})}}
+ const et=ang?(h0===1?'Portada':h0===0?'Contraportada':'Página '+(h0-1)):(hoja?'Páginas '+(hoja*2-1)+' y '+hoja*2:'Portada y contraportada'),da=pos?'':' disabled',ds=pos<q.length-1?'':' disabled';
+ /* en la página o en la ventana grande: el mismo álbum */
+ const host=$('#alHost'),big=$('#alBig'),spr='<div class="alv" id="alV"><div class="alsp" id="alSp"></div></div>';
+ if(albG){if(!big.querySelector('#alV')){host.innerHTML='';big.innerHTML=`<div class="algr"><div class="algi"><div class="algt"></div><div class="algv">${spr}</div><div class="altr" id="alTr"></div></div></div>`}
+  const gv=big.querySelector('.algv');big.querySelector('.algr').classList.toggle('gir',albR&&albVert());gv.classList.toggle('una',ang);gv.style.setProperty('--z',albZ);
+  albPon(big.querySelector('.algt'),`<button type="button" data-al="ant"${da} aria-label="Página anterior">&lsaquo;</button><button type="button" data-al="sig"${ds} aria-label="Página siguiente">&rsaquo;</button><b>${et.replace('Página ','Pág. ')}</b><button type="button" data-al="zm"${albZ>1?'':' disabled'} aria-label="Alejar">&minus;</button><button type="button" data-al="zp"${albZ<3?'':' disabled'} aria-label="Acercar">+</button>${albVert()?`<button type="button" data-al="gira" aria-label="${albR?'Ver una página':'Girar para ver las dos páginas'}">&#8635; ${albR?'1 pág.':'2 págs.'}</button>`:''}<button type="button" data-al="chico" aria-label="Cerrar">&#10005;</button>`)}
+ else{if(!host.querySelector('#alV')){big.innerHTML='';host.innerHTML=`<div class="pills alix"></div><div class="alnav"></div>${spr}<div class="acts" style="justify-content:center;margin-top:10px"><button type="button" data-al="grande">&#9974; Ver el álbum en grande</button></div><div class="altr" id="alTr"></div>`}
+  albPon(host.querySelector('.alix'),ALSEC.map(([n,t])=>`<button type="button" class="pill${ALS[n-1][0]===hoja&&(!ang||(ALS[n-1][1]>49.9?1:0)===lado)?' on':''}" data-al="ir" data-n="${n}">${h(t)}</button>`).join(''));
+  albPon(host.querySelector('.alnav'),`<button type="button" data-al="ant"${da} aria-label="Página anterior">&lsaquo; Anterior</button><b>${et}</b><button type="button" data-al="sig"${ds} aria-label="Página siguiente">Siguiente &rsaquo;</button>`)}
+ /* la hoja: si es la misma, solo cambian los recuadros que cambiaron */
+ const sp=$('#alSp'),key=hoja+'|'+c.pg;sp.classList.toggle('med',ang);sp.style.transform=ang&&lado?'translateX(-50%)':'';
+ if(sp.dataset.k!==key){sp.dataset.k=key;sp.innerHTML=`<img class="alpg" alt="Álbum del club">`+ALS.map((p,i)=>[i+1,p]).filter(x=>x[1][0]===hoja).map(([n,p])=>`<button type="button" class="alsl" data-al="n" data-n="${n}" style="left:${p[1]}%;top:${p[2]}%;width:${p[3]}%;height:${p[4]}%"></button>`).join('');
+  const pg=sp.firstChild;albImg('albpag/'+hoja,c.pg).then(d=>{if(d&&d.d)pg.src=d.d})}
+ sp.querySelectorAll('.alsl').forEach(e=>{const n=+e.dataset.n,im=ad?hay.includes(n):peg.has(n)||albNue===n,tg=!im&&ten.has(n),t=im?n0(c.f[n]):0;
+  e.classList.toggle('ok',im);e.classList.toggle('tg',tg);e.classList.toggle('sel',tg&&albSel===n);e.tabIndex=ang&&(ALS[n-1][1]>49.9?1:0)!==lado?-1:0;e.setAttribute('aria-label',`Figurita ${n}, ${albSec(n)}: ${ad?(im?'cargada':'sin imagen'):im?'pegada':tg?'lista para pegar':'te falta'}`);
+  if(im){if(!e.querySelector('img')||(e.dataset.t&&+e.dataset.t!==t)){e.innerHTML='<img alt="">';const g=e.firstChild;albFig(n).then(d=>{if(d&&d.d)g.src=d.d})}e.dataset.t=t}
+  else{const x=tg?'<span>Va aquí</span>':'';if(e.innerHTML!==x)e.innerHTML=x;delete e.dataset.t;e.classList.remove('pum')}});
+ /* bandeja: lo que falta pegar */
+ const tr=$('#alTr'),sinV=sin.filter(n=>n!==albNue);if(albPon(tr,sinV.length?`<p>${albG?'Por pegar: '+sinV.length:'Arrastra cada figurita a su recuadro, o tócala y luego toca el recuadro que brilla:'}</p><div class="altrl">${sinV.map(n=>`<button type="button" data-al="sel" data-n="${n}" aria-label="Figurita ${n} por pegar"><img alt="" draggable="false">${albN(n)}</button>`).join('')}</div>`:''))tr.querySelectorAll('button').forEach(b=>albFig(+b.dataset.n).then(d=>{if(d&&d.d)b.firstChild.src=d.d}));
+ tr.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===albSel));
+ const ls=$('#alLs');albPon(ls.firstChild,`<b>${ad?'Lista de los 160 números':'Mi lista: qué tengo y qué me falta'}</b>`);albPon(ls.lastChild,ALS.map((_,i)=>{const n=i+1,im=ad?hay.includes(n):peg.has(n),r=m?n0((a.c||{})[n]):0;return `<button type="button" class="${im?'ok':ten.has(n)?'tg':''}" data-al="n" data-n="${n}">${n}${r>1?`<sup>×${r}</sup>`:''}</button>`}).join(''));
  {const nx=q[pos+1];if(nx!=null)setTimeout(()=>albImg('albpag/'+(nx>>1),c.pg),900)}}
 /* ventana de una figurita */
 async function albVer(n){const c=albC(),ad=albA(),m=ad?null:actor(),a=albDe(m),hay=!!n0(c.f[n]),t=m?n0((a.c||{})[n]):0,peg=m&&(a.p||{})[n],f=$('#edf');
  const cab=`<h3>Figurita ${albN(n)}</h3><p class="note" style="margin-top:0">${h(albSec(n))}</p>`;
  if(ad){const d=hay?await albFig(n):null;f.innerHTML=cab+`${d&&d.d?`<img class="albig" src="${d.d}" alt="Figurita ${n}">`:'<p>Todavía no tiene imagen.</p>'}<div class="form"><label>Nombre (opcional)<input id="alNm" value="${h((d&&d.nom)||'')}" placeholder="Ejemplo: Consejera de Gaviotas"></label><label>Imagen<input type="file" id="alFl" accept="image/*"></label></div><div class="acts"><button type="button" data-act="close">Cerrar</button>${hay?`<button type="button" data-al="quitar" data-n="${n}">Quitar imagen</button>`:''}<button type="button" class="pri" data-al="subir" data-n="${n}">Guardar</button></div>`}
  else if(!m){f.innerHTML=cab+'<p>Las figuritas las consiguen los conquistadores con su usuario.</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>'}
- else if(t&&!peg){albPegar([n]);return}
+ else if(t&&!peg){albPegar(n);return}
  else if(peg){const d=await albFig(n);f.innerHTML=cab+`${d&&d.d?`<img class="albig" src="${d.d}" alt="Figurita ${n}">`:''}${d&&d.nom?`<p><b>${h(d.nom)}</b></p>`:''}<p class="note">Ya la tienes pegada.${t>1?' Tienes '+(t-1)+(t===2?' repetida.':' repetidas.'):''}</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>`}
  else{const q=dispo(m),ab=albAb(m);f.innerHTML=cab+(!hay?'<p>Esta figurita todavía no sale. ¡Muy pronto!</p>':!ab?'<p>Te falta esta figurita. La venta todavía no está abierta.</p>':`<p>Te falta esta figurita. Puedes conseguirla de dos formas:</p><div class="alop"><button type="button" class="pri" data-al="una" data-n="${n}"${q<c.pd?' disabled':''}><b>Conseguir esta</b><span>${c.pd} pioneros, segura</span></button>${albHay().length>=c.k?`<button type="button" data-al="sobre"${q<c.ps?' disabled':''}><b>Abrir un sobre</b><span>${c.ps} pioneros, ${c.k} al azar</span></button>`:''}</div><p class="note">Tienes ${q} pioneros digitales disponibles.${q<Math.min(c.pd,c.ps)&&fis(m)?' Tus billetes físicos se depositan en tesorería para usarlos aquí.':''}</p>`)+'<div class="acts"><button type="button" data-act="close">Cerrar</button></div>'}
  if(!$('#ed').open)$('#ed').showModal()}
-/* comprar: un sobre (al azar) o una figurita elegida; se descuenta de los pioneros digitales */
+/* ----- venta, sobres que se rompen y premios del reto del día ----- */
+/* albdia/{fecha}: días sorpresa en que acertar la pregunta del día regala un sobre (solo = para quién es, vacío = para todos). Solo se puede consultar un día a la vez */
+let ALD={};
+function albDia(f){if(ALD[f])return ALD[f].v;const o=ALD[f]={v:undefined};if(db&&(sesM()||myId))db.doc('albdia/'+f).get().then(x=>{o.v=x.exists?x.data():null;if(o.v)renderReto()}).catch(()=>{delete ALD[f]});return undefined}
+const albEsDia=(d,m)=>!!d&&(!(d.solo||[]).length||d.solo.includes(m.id));
+const albHoyGana=m=>!!m&&albEsDia(albDia(hoy()),m);
+/* al responder se vuelve a consultar, por si la directiva agregó el día hace un momento */
+async function albGana(m,f){if(!m)return false;try{const x=await Promise.race([db.doc('albdia/'+f).get(),new Promise((_,n)=>setTimeout(n,4000))]);ALD[f]={v:x.exists?x.data():null}}catch(e){}return albEsDia((ALD[f]||{}).v,m)}
+/* sobres ganados que todavía no abre: respuestas correctas marcadas con sobre y sin canjear */
+const albPrem=m=>{if(!m)return [];const r=albDe(m).r||{};return S.respuestas.filter(x=>x.mid===m.id&&x.ok&&x.sobre&&!r[x.fecha])};
+const albFalta=q=>{const n=n0(q);return n+' '+(n===1?'figurita':'figuritas')};
+/* el dibujo del sobre: dos mitades iguales recortadas en zigzag, para que se rompa por arriba */
+const SOBZ=(()=>{const N=16,p=[];for(let i=0;i<=N;i++)p.push([i/N*100,i%2?12.4:15.6]);const t=p.map(([x,y])=>x.toFixed(2)+'% '+y+'%');return {top:'polygon(0 0,100% 0,'+t.slice().reverse().join(',')+')',bod:'polygon('+t.join(',')+',100% 100%,0 100%)'}})();
+const sobCara=()=>`<span class="sofc"><span class="sofb"><i></i><i></i><i></i><i></i><i></i><i></i></span><img src="logo.png" alt=""><b>ÁLBUM EMANUEL</b><small>CONQUIS</small><em>${albFalta(albC().k)}</em></span>`;
+const sobDib=cl=>`<span class="sof ${cl||''}">${sobCara()}</span>`;
+/* paso 1: preguntar bonito. gr = canjear un sobre ganado */
+function albPide(gr){const m=actor(),c=albC();if(!m||!albAb(m)||albHay().length<c.k){toast('La venta todavía no está abierta.');return}const q=dispo(m);
+ if(gr&&!albPrem(m).length){toast('No tienes sobres por canjear.');return}
+ if(!gr&&q<c.ps){toast('Te faltan '+(c.ps-q)+' pioneros digitales.'+(fis(m)?' Tienes '+fis(m)+' en billetes: deposítalos en tesorería para usarlos aquí.':''));return}
+ $('#edf').innerHTML=`<div class="sbq">${sobDib('mini')}<div><h3>${gr?'¿Canjear tu sobre?':'¿Comprar un sobre?'}</h3><p>${gr?`Lo ganaste con el reto del día. Trae ${albFalta(c.k)} al azar.`:`Trae ${albFalta(c.k)} al azar.`}</p>${gr?'<p class="sbp"><b>Gratis</b></p>':`<p class="sbp"><b>${c.ps}</b> pioneros</p><p class="note">Tienes ${q} y te quedarán ${q-c.ps}.</p>`}</div></div><div class="acts sbqa"><button type="button" data-act="close">Ahora no</button><button type="button" class="pri" data-al="${gr?'canjeasi':'comprasi'}">${gr?'¡Sí, canjear!':'¡Sí, comprar!'}</button></div>`;
+ if(!$('#ed').open)$('#ed').showModal();$('#edf .pri').focus()}
+/* paso 2: comprar (sobre o figurita elegida) o canjear; las figuritas quedan guardadas antes de abrir el sobre */
 let albOc=false;
-async function albCompra(n){const m=actor(),c=albC(),hay=albHay();if(!m||albOc)return;const cu=n?c.pd:c.ps;
+async function albCompra(n,gr){const m=actor(),c=albC(),hay=albHay();if(!m||albOc)return;const cu=gr?0:n?c.pd:c.ps,pr=gr?albPrem(m)[0]:null;
  if(!albAb(m)||(n?!hay.includes(n):hay.length<c.k)){toast('La venta todavía no está abierta.');return}
- if(dispo(m)<cu){toast('Te faltan '+(cu-dispo(m))+' pioneros digitales.'+(fis(m)?' Tienes '+fis(m)+' en billetes: deposítalos en tesorería para usarlos aquí.':''));return}
- if(!n&&!confirm('¿Comprar un sobre por '+cu+' pioneros?'))return;
+ if(gr&&!pr)return;if(dispo(m)<cu){toast('Te faltan '+(cu-dispo(m))+' pioneros digitales.');return}
  const L=n?[n]:hay.slice().map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).slice(0,c.k).map(x=>x[1]);let antes={};albOc=true;
- const ok=await act(()=>db.runTransaction(async t=>{const r=db.doc('albm/'+m.id),x=await t.get(r),d=x.exists?x.data():{},cc={...(d.c||{})},g={...(d.g||{})},y=g[P]||{};antes={...(d.c||{})};
-  L.forEach(k=>cc[k]=n0(cc[k])+1);g[P]={m:n0(y.m)+cu,s:n0(y.s)+(n?0:1),u:n0(y.u)+(n?1:0),f:hoy()};
-  t.set(r,{...d,mid:m.id,c:cc,p:d.p||{},g,gt:n0(d.gt)+cu,nt:n0(d.nt)+L.length,t:Date.now()})}));albOc=false;if(!ok)return;
- $('#edf').innerHTML=`<h3>${n?'¡La conseguiste!':'&#127873; ¡Abriste un sobre!'}</h3><div class="alsb${L.length===4?' s4':''}">${L.map((k,i)=>`<figure style="animation-delay:${i*.18}s"><img data-af="${k}" alt="Figurita ${k}"><figcaption><b>${albN(k)}</b><span class="tag ${n0(antes[k])?'':'ok'}">${n0(antes[k])?'Repetida':'¡Nueva!'}</span></figcaption></figure>`).join('')}</div><div class="acts"><button type="button" data-act="close">Cerrar</button>${L.some(k=>!n0(antes[k]))?`<button type="button" class="pri" data-al="pegar" data-l="${L.filter(k=>!n0(antes[k])).join()}">Pegar en mi álbum</button>`:''}</div>`;
- $('#edf').querySelectorAll('img[data-af]').forEach(async i=>{const d=await albFig(+i.dataset.af);if(d&&d.d)i.src=d.d});if(!$('#ed').open)$('#ed').showModal()}
-async function albPegar(L){const m=actor();if(!m)return;let nu=0;
- const ok=await act(()=>db.runTransaction(async t=>{const r=db.doc('albm/'+m.id),x=await t.get(r);nu=0;if(!x.exists)return;const d=x.data(),p={...(d.p||{})};(L||Object.keys(d.c||{})).forEach(k=>{if(n0((d.c||{})[k])&&!p[k]){p[k]=1;nu++}});if(nu)t.set(r,{...d,p,t:Date.now()})}));
- if(!ok||!nu)return;if($('#ed').open)$('#ed').close();if(L&&L.length)albIr(+L[0]);toast(nu===1?'¡Figurita pegada!':'¡'+nu+' figuritas pegadas!');const tot=albPeg(albDe(m)).length;if(tot>=160)confeti()}
+ const ok=await act(()=>db.runTransaction(async t=>{const r=db.doc('albm/'+m.id),x=await t.get(r),d=x.exists?x.data():{},cc={...(d.c||{})},g={...(d.g||{})},y=g[P]||{},o={};antes={...(d.c||{})};
+  L.forEach(k=>cc[k]=n0(cc[k])+1);if(!gr)g[P]={m:n0(y.m)+cu,s:n0(y.s)+(n?0:1),u:n0(y.u)+(n?1:0),f:hoy()};
+  if(gr){if((d.r||{})[pr.fecha])throw new Error('Ese sobre ya se canjeó.');o.r={...(d.r||{}),[pr.fecha]:pr.qid};o.ru=pr.fecha;o.rq=pr.qid}
+  t.set(r,{...d,mid:m.id,c:cc,p:d.p||{},g,...o,gt:n0(d.gt)+cu,nt:n0(d.nt)+L.length,t:Date.now()})}));albOc=false;if(!ok)return;
+ if($('#ed').open)$('#ed').close();albAbrir(L,antes,!n)}
+/* paso 3: el sobre cerrado, se rompe por arriba y van saliendo las figuritas */
+let albAnt={};
+const albQuieto=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function albAbrir(L,antes,sobre){const d=$('#alOv');albAnt={L,antes,lis:false};const fig=L.map(k=>albFig(k));
+ d.innerHTML=`<div class="sbsc${sobre?'':' una'}"><h3 class="sbt" role="status">${sobre?'¡Aquí está tu sobre!':'¡La conseguiste!'}</h3><div class="sbm"><div class="sbfin n${L.length}">${L.map(k=>`<figure data-k="${k}"><div class="sbimg"><img alt="Figurita ${k}"></div><figcaption><b>${albN(k)}</b><span class="tag ${n0(antes[k])?'':'ok'}">${n0(antes[k])?'Repetida':'¡Nueva!'}</span></figcaption></figure>`).join('')}</div>${sobre?`<button type="button" class="sob" data-al="romper" aria-label="Abrir el sobre"><i class="sobd"></i>${sobDib('ent')}<span class="sofh" style="--z:${SOBZ.bod}">${sobDib('bod')}</span><span class="sofh" style="--z:${SOBZ.top}">${sobDib('top')}</span></button>`:''}</div><div class="sbca" hidden><i></i></div><p class="sbh">${sobre?'Toca el sobre para abrirlo':''}</p><div class="acts sbac" hidden></div></div>`;
+ fig.forEach(async(p,i)=>{const x=await p,im=d.querySelectorAll('.sbimg img')[i];if(im&&x&&x.d)im.src=x.d});albAnt.car=Promise.all(fig);
+ if(!d.open)d.showModal();if(!sobre)albFin();else{const s=d.querySelector('.sob');s.focus({preventScroll:true});d.querySelectorAll('.sbfin figure').forEach(f=>f.style.visibility='hidden')}}
+function albFin(){const d=$('#alOv'),{L,antes}=albAnt,m=actor(),c=albC(),nv=[...new Set(L)].filter(k=>!n0(antes[k]));albAnt.lis=true;d.querySelectorAll('.sbfin figure').forEach(f=>f.style.visibility='');const s=d.querySelector('.sob');if(s)s.remove();
+ const t=d.querySelector('.sbt');if(s)t.textContent=nv.length?`¡Te ${nv.length===1?'salió 1 figurita nueva':'salieron '+nv.length+' figuritas nuevas'}!`:'Esta vez salieron repetidas';d.querySelector('.sbca').hidden=true;d.querySelector('.sbh').textContent='';
+ const a=d.querySelector('.sbac'),pr=albPrem(m).length;a.hidden=false;a.innerHTML=`<button type="button" data-al="cerrarsob">Cerrar</button>${s?(pr?'<button type="button" data-al="canjear">Canjear otro sobre</button>':dispo(m)>=c.ps&&albAb(m)?'<button type="button" data-al="sobre">Comprar otro</button>':''):''}${nv.length?`<button type="button" class="pri" data-al="irpegar" data-n="${nv[0]}">Ir a pegar${nv.length>1?'las':'la'}</button>`:'<button type="button" class="pri" data-al="grande">Ver mi álbum</button>'}`;a.querySelector('.pri').focus({preventScroll:true});if(nv.length)confeti(d)}
+async function albRomper(){const d=$('#alOv'),s=d.querySelector('.sob');if(!s||albAnt.rom===s)return;albAnt.rom=s;const h2=d.querySelector('.sbh'),ca=d.querySelector('.sbca'),w=ms=>new Promise(r=>setTimeout(r,ms)),vivo=()=>d.open&&s.isConnected&&!albAnt.lis;
+ if(albQuieto()){await albAnt.car;if(vivo())albFin();return}
+ /* cargar: tiembla cada vez más mientras se llena la barra */
+ h2.textContent='Abriendo…';ca.hidden=false;s.classList.add('tie');const b=ca.firstElementChild.animate([{width:'0%'},{width:'100%'}],{duration:1500,easing:'ease-in',fill:'forwards'});await Promise.all([b.finished.catch(()=>{}),Promise.race([albAnt.car,w(6000)])]);if(!vivo())return;
+ /* ¡pum! */
+ s.classList.remove('tie');s.classList.add('rot');ca.hidden=true;h2.textContent='';if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+ await w(620);if(!vivo())return;const se=s.getBoundingClientRect(),cx=se.left+se.width/2,cy=se.top+se.height/2;
+ for(const f of d.querySelectorAll('.sbfin figure')){if(!vivo())return;const im=f.querySelector('.sbimg'),r=im.getBoundingClientRect(),dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2),e=Math.min(1,se.width*.74/r.width,se.height*.62/r.height),al=se.height*.72;f.style.visibility='';f.style.zIndex=1;f.classList.add('sal');
+  const a1=im.animate([{transform:`translate(${dx}px,${dy+se.height*.06}px) scale(${e})`},{transform:`translate(${dx}px,${dy-al}px) scale(${e})`}],{duration:520,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});await a1.finished.catch(()=>{});if(!vivo())return;f.style.zIndex=9;
+  const a2=im.animate([{transform:`translate(${dx}px,${dy-al}px) scale(${e})`},{transform:`translate(${dx*.5}px,${(dy-al)*.5}px) scale(${Math.max(1.12,e)}) rotate(${dx>0?5:-5}deg)`,offset:.55},{transform:'none'}],{duration:560,easing:'ease-in-out'});a1.cancel();a2.finished.then(()=>f.classList.remove('sal')).catch(()=>{});await w(330)}
+ await w(320);if(!vivo())return;await s.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(60px) scale(.9)'}],{duration:300,fill:'forwards'}).finished.catch(()=>{});if(vivo())albFin()}
+/* ----- pegar a mano: se arrastra la figurita a su recuadro o se toca la figurita y luego su recuadro ----- */
+let albSel=0,albNue=0;
+async function albPegar(n){const m=actor();if(!m||albPegar.o===n)return;const im=ALI['albfig/'+n+'|'+n0(albC().f[n])],sl=document.querySelector(`.alsl[data-n="${n}"]`);albPegar.o=n;albNue=n;
+ if(sl&&!sl.querySelector('img')&&im){const x=await im;if(x&&x.d&&sl.isConnected){sl.innerHTML='<img alt="">';sl.firstChild.src=x.d;sl.classList.add('pum');sl.classList.remove('tg','sel')}}
+ let nu=0;const ok=await act(()=>db.runTransaction(async t=>{const r=db.doc('albm/'+m.id),x=await t.get(r);nu=0;if(!x.exists)return;const d=x.data(),p={...(d.p||{})};if(n0((d.c||{})[n])&&!p[n]){p[n]=1;nu=1}if(nu)t.set(r,{...d,p,t:Date.now()})}));albPegar.o=0;
+ if(!ok||!nu){albNue=0;const b=$('#alBox');[...document.querySelectorAll('#alSp')].forEach(e=>e.dataset.h='');if(b)renderAlb();return}
+ if(albSel===n)albSel=0;const a=albDe(m),q=albTen(a).filter(k=>!(a.p||{})[k]&&+k!==n).length,tot=new Set(albPeg(a).concat(String(n))).size;renderAlb();setTimeout(()=>{albNue=0},900);
+ if(tot>=160){confeti($('#alBig').open?$('#alBig'):null);toast('¡Pegaste la última! ¡Completaste el álbum!')}else toast('¡Pegada!'+(q?' Te '+(q===1?'queda 1':'quedan '+q)+' por pegar.':' Ya no te queda ninguna por pegar.'))}
+/* elegir una figurita de la bandeja: el álbum va solo a su página y su recuadro brilla */
+function albElige(n){albSel=n;const s=ALS[n-1];albH=s[0]*2+(s[1]>49.9?1:0);renderAlb()}
+{let g=null;
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#alTr [data-al="sel"]');if(!b||e.button)return;g={n:+b.dataset.n,x:e.clientX,y:e.clientY,id:e.pointerId,b,el:null}});
+ document.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;
+  if(!g.el){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<9)return;const im=g.b.querySelector('img');albElige(g.n);const sl=document.querySelector(`.alsl[data-n="${g.n}"]`),r=sl?sl.getBoundingClientRect():{width:90,height:110},gi=$('#alBig').open&&!!document.querySelector('.algr.gir');g.gi=gi;
+   const el=g.el=document.createElement('div');el.className='alarr'+(gi?' gir':'');el.style.width=(gi?r.height:r.width)+'px';el.style.height=(gi?r.width:r.height)+'px';if(im&&im.src)el.innerHTML='<img alt="" src="'+im.src+'">';($('#alBig').open?$('#alBig'):document.body).appendChild(el);document.body.classList.add('alarrs')}
+  e.preventDefault();g.el.style.left=e.clientX+'px';g.el.style.top=e.clientY+'px';const s=albBajo(e);document.querySelectorAll('.alsl.enc').forEach(x=>x!==s&&x.classList.remove('enc'));if(s&&+s.dataset.n===g.n)s.classList.add('enc')},{passive:false});
+ const albBajo=e=>{const x=document.elementFromPoint(e.clientX,e.clientY);return x&&x.closest?x.closest('.alsl'):null};
+ const fin=e=>{if(!g||e.pointerId!==g.id)return;const o=g;g=null;if(!o.el)return;const s=e.type==='pointerup'?albBajo(e):null;o.el.remove();document.body.classList.remove('alarrs');document.querySelectorAll('.alsl.enc').forEach(x=>x.classList.remove('enc'));albPegar.arr=Date.now();
+  if(s&&+s.dataset.n===o.n)albPegar(o.n);else if(s)toast('Ese es el '+albN(+s.dataset.n)+'. Tu figurita va en el '+albN(o.n)+'.')};
+ document.addEventListener('pointerup',fin);document.addEventListener('pointercancel',fin);
+ document.addEventListener('touchmove',e=>{if(g&&g.el&&e.cancelable)e.preventDefault()},{passive:false})}
+/* ----- álbum en grande ----- */
+let albG=false,albR=false,albZ=1;
+const albVert=()=>innerHeight>innerWidth;
+function albGrande(n){const d=$('#alBig');if($('#alOv').open)$('#alOv').close();if($('#ed').open)$('#ed').close();albG=true;albZ=1;if(location.hash!=='#album')location.hash='#album';if(!d.open)d.showModal();if(n)albElige(n);else renderAlb()}
+function albGira(){albR=!albR;renderAlb()}
+function albZoom(k){const v=$('#alV'),a=albZ;albZ=Math.min(3,Math.max(1,Math.round((albZ+k)*2)/2));if(albZ===a||!v)return;const p=v.parentElement,fx=(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,fy=(p.scrollTop+p.clientHeight/2)/p.scrollHeight;renderAlb();p.style.setProperty('--z',albZ);p.scrollLeft=fx*p.scrollWidth-p.clientWidth/2;p.scrollTop=fy*p.scrollHeight-p.clientHeight/2}
+/* ----- directiva: días del reto con sobre ----- */
+async function albDias(){const b=$('#alDi');if(!b)return;try{const L=(await db.collection('albdia').get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id<b.id?-1:1),g=new Set(S.respuestas.filter(r=>r.sobre).map(r=>r.fecha));
+ b.innerHTML=`<p class="note">Quien acierte la pregunta del día en una de estas fechas gana un sobre gratis. Los conquistadores no ven esta lista.</p><div class="aldi">${L.map(x=>`<span class="${x.id<hoy()?'pas':''}"><b>${fD(x.id)}</b>${(x.solo||[]).length?`<small>prueba: ${h(short((mById(x.solo[0])||{}).nombre||''))}</small>`:''}${g.has(x.id)?'<small>ya hubo ganador</small>':''}${admin?`<button type="button" data-al="diax" data-f="${x.id}" aria-label="Quitar el ${fD(x.id)}">✕</button>`:''}</span>`).join('')||'<span>No hay días elegidos.</span>'}</div><div class="acts"><input type="date" id="alDf" aria-label="Fecha nueva" min="${hoy()}"><button type="button" data-al="diam">Agregar día</button></div>`}catch(e){b.innerHTML='<p class="note">No se pudo cargar la lista.</p>'}}
 /* directiva: cargar imágenes */
 async function albRed(file){const bm=await createImageBitmap(file);let k=Math.min(1,620/Math.max(bm.width,bm.height)),q=.84,o='';const cv=document.createElement('canvas');for(let i=0;i<6;i++){cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(bm,0,0,cv.width,cv.height);o=cv.toDataURL('image/jpeg',q);if(o.length<110000)break;k*=.88;q=Math.max(.6,q-.05)}return o}
 async function albSubir(n,b){const fl=$('#alFl').files[0],nom=$('#alNm').value.trim(),hay=n0(albC().f[n]);if(!fl&&!hay){toast('Elige la imagen de la figurita.');return}b.disabled=true;
@@ -3790,15 +3876,23 @@ async function albMult(files){const ms=$('#alMs'),L=[],mal=[];for(const f of fil
 document.addEventListener('change',e=>{if(e.target.id==='alOn'){const l=$('#alSoL');if(l)l.hidden=e.target.value!=='1'}
  if(e.target.id==='alMul'&&e.target.files.length){albMult([...e.target.files]);e.target.value=''}});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-al]');if(!b)return;const k=b.dataset.al,n=+b.dataset.n;
- if(k==='ant')albPaso(-1);else if(k==='sig')albPaso(1);else if(k==='ir')albIr(n);else if(k==='n')albVer(n);else if(k==='sobre')albCompra(0);else if(k==='una'){b.disabled=true;albCompra(n)}
- else if(k==='pegar')albPegar(b.dataset.l?b.dataset.l.split(',').map(Number):null);else if(k==='subir')albSubir(n,b);
+ if(k==='ant')albPaso(-1);else if(k==='sig')albPaso(1);else if(k==='ir')albIr(n);else if(k==='n'){if(Date.now()-n0(albPegar.arr)>350)albVer(n)}else if(k==='sobre')albPide(false);else if(k==='canjear')albPide(true);else if(k==='una'){b.disabled=true;albCompra(n)}
+ else if(k==='comprasi'||k==='canjeasi'){b.disabled=true;b.textContent='Preparando tu sobre…';albCompra(0,k==='canjeasi').then(()=>{if(b.isConnected&&$('#ed').open)$('#ed').close()})}
+ else if(k==='romper')albRomper();else if(k==='cerrarsob')$('#alOv').close();else if(k==='irpegar')albGrande(n);else if(k==='grande')albGrande();else if(k==='chico')$('#alBig').close();else if(k==='gira')albGira();else if(k==='zp')albZoom(.5);else if(k==='zm')albZoom(-.5)
+ else if(k==='sel'){if(Date.now()-n0(albPegar.arr)>350)albElige(n)}
+ else if(k==='vaciar'){const x=mAny(b.dataset.id);if(confirm('¿Quitar TODAS las figuritas de '+(x?x.nombre:'este conquistador')+'? Su álbum queda vacío, y se le devuelven los pioneros que gastó en él. No se puede deshacer.')&&await act(()=>db.doc('albm/'+b.dataset.id).delete()))toast('Su álbum quedó vacío.')}
+ else if(k==='diam'){const f=$('#alDf').value;if(!f){toast('Elige una fecha.');return}if(await act(()=>db.doc('albdia/'+f).set({f,t:Date.now()}))){toast('Día agregado.');albDias()}}
+ else if(k==='diax'){if(await act(()=>db.doc('albdia/'+b.dataset.f).delete())){toast('Día quitado.');albDias()}}
+ else if(k==='subir')albSubir(n,b);
  else if(k==='quitar'){if(confirm('¿Quitar la imagen de esta figurita? Quien ya la tiene la conserva, pero no se verá hasta que pongas otra.')&&await act(async()=>{await db.doc('albcfg/x').set({f:{[n]:0}},{merge:true});await db.doc('albfig/'+n).set({n,d:'',t:Date.now()})})){$('#ed').close();toast('Imagen quitada.')}}
  else if(k==='prem'){if(await act(()=>db.doc('albm/'+b.dataset.id).set({prem:hoy()},{merge:true})))toast('Premio marcado como entregado.')}
  else if(k==='cfg'){const ps=Math.floor(n0($('#alPs').value)),kk=Math.floor(n0($('#alK').value)),pd=Math.floor(n0($('#alPd').value)),vt=$('#alOn').value,on=vt!=='0',so=vt==='1'?$('#alSo').value:'',hy=albHay().length;if(ps<1||pd<1||kk<1||kk>10){toast('Revisa los precios y la cantidad por sobre (de 1 a 10).');return}
   if(vt==='1'&&!so){toast('Elige para qué conquistador se abre la venta de prueba.');return}
   if(on&&hy<kk){toast('Primero carga al menos '+kk+' figuritas: hay '+hy+'.');return}if(await act(()=>db.doc('albcfg/x').set({ps,k:kk,pd,on,solo:so?[so]:[]},{merge:true})))toast(so?'Guardado. La venta está abierta solo para '+((mById(so)||{}).nombre||'esa persona')+'.':on?'Guardado. La venta está abierta para todos.':'Guardado. La venta está cerrada.')}});
-addEventListener('hashchange',()=>setTimeout(renderAlb,0));{let an=albAng();addEventListener('resize',()=>{if(albAng()!==an){an=!an;renderAlb()}})}
-{let x0=null,y0=0;document.addEventListener('touchstart',e=>{const v=e.target.closest&&e.target.closest('#alV');x0=v&&e.touches.length===1?e.touches[0].clientX:null;y0=x0==null?0:e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)albPaso(dx<0?1:-1)},{passive:true})}
+addEventListener('hashchange',()=>setTimeout(renderAlb,0));{let an='';addEventListener('resize',()=>{const x=albAng()+'|'+albVert();if(x!==an){an=x;renderAlb()}})}
+$('#alBig').addEventListener('close',()=>{albG=false;albSel=0;renderAlb()});$('#alOv').addEventListener('close',()=>{albAnt.lis=true;$('#alOv').innerHTML=''});
+document.addEventListener('keydown',e=>{if(albG&&!$('#ed').open&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))albPaso(e.key==='ArrowRight'?1:-1)});
+{let x0=null,y0=0;document.addEventListener('touchstart',e=>{const v=e.target.closest&&e.target.closest('#alV');x0=v&&e.touches.length===1&&albZ===1&&!(albG&&albR&&albVert())?e.touches[0].clientX:null;y0=x0==null?0:e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)albPaso(dx<0?1:-1)},{passive:true})}
 }
 
 /* botón Recargar (arriba, junto al rol) */
