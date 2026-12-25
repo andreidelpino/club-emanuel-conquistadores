@@ -21,7 +21,7 @@ const RESP={'Capitán':'Dirige la unidad junto al consejero, da el ejemplo, cuid
 const slugU=u=>String(u||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
 const AREAS=['Actividades misioneras y comunitarias','Actividades profesionales','Actividades agropecuarias','Ciencia y salud','Estudio de la naturaleza','Habilidades domésticas','Artes y habilidades manuales','Actividades recreativas','ADRA'];
 const BASE='2026';
-const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo','bilreg','bilhist','fotoperf'];
+const COLS=['miembros','movimientos','tienda','pedidos','eventos','tarjetas','avance','archivos','entregas','preguntas','buzon','informes','lideres','info','unidades','especialidades','subasta','pujas','investidura','elecciones','votos','solicitudes','cuotas','pagos','cuentas','sesiones','comentarios','reqinfo','asistencia','clasebiblica','participa','respuestas','quiz','faq','espcat','planes','planesp','espcarp','espeval','libros','capitulos','libprog','retos','espexam','espfichas','uplan','uretoev','contactos','planclub','programa','cumples','asdia','asdir','aspermiso','asform','astarea','multas','lectura','libest','asconducta','progav','reqapr','reqopo','cprog','copo','bilreg','bilhist','fotoperf','bilped'];
 const ADMCOLS=['registro','credenciales','privados','comprobantes','apoderados','salud'];
 const S={config:{}};[...COLS,...ADMCOLS].forEach(c=>S[c]=[]);
 let db=null,assets=null,user=null,admin=false,owner=false,myId=null,myName='',yo='',P=BASE;
@@ -59,6 +59,11 @@ const pvAt=(m,k,per)=>{const o=m&&m.p&&m.p[per];if(o&&o[k]!==undefined&&o[k]!==n
 let BON={};
 const base=m=>n0(pv(m,'saldo'));
 const sal=m=>base(m)+(BON[m.id]||0);
+/* físico: billetes registrados a su nombre que todavía no cobró; digital: el resto de su saldo (lo que puede gastar en la página) */
+const bilDe=m=>(S.bilreg||[]).filter(r=>r.mid===m.id&&!r.cob&&r.per===P);
+const fis=m=>bilDe(m).reduce((s,r)=>s+n0(r.v),0);
+const dig=m=>sal(m)-fis(m);
+const pedBil=m=>(S.bilped||[]).filter(p=>p.mid===m.id&&p.per===P).sort((a,b)=>n0(b.t)-n0(a.t));
 /* pioneros earned by attendance, Bible class, activities and daily questions */
 function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto=n0(monto);if(mid&&monto){const d=pd(fecha);out.push({mid,monto,motivo,fecha,src,t:d?d.getTime()+43200000:0})}};
  asExtras(per,add);
@@ -70,7 +75,7 @@ function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto
  (S.retos||[]).filter(r=>perOf(r)===per&&r.estado==='aprobado').forEach(r=>add(r.mid,n0(r.pts)||10,'Reto del día',r.fecha,'rt'));
  (S.espeval||[]).filter(e=>perOf(e)===per).forEach(e=>Object.entries(e.premios||{}).forEach(([mid,v])=>add(mid,v,'Especialidad: '+(e.nombre||''),e.fecha,'es')));
  {const vis={};(S.fotoperf||[]).filter(f=>f.estado==='ok').sort((a,b)=>n0(a.okT)-n0(b.okT)).forEach(f=>{const k=f.mid+'|'+f.tipo;if(vis[k])return;vis[k]=1;if(f.okPer===per)add(f.mid,30,'Foto de perfil aprobada ('+(FPT[f.tipo]||f.tipo)+')',f.okF,'foto')})}
- [...(S.bilreg||[]),...(S.bilhist||[])].forEach(r=>{if(r.per===per)add(r.mid,n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' registrado',r.f,'bq');if(r.cob&&r.cob.per===per)add(r.mid,-n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' cobrado'+(r.cob.porN?' por '+r.cob.porN:'')+(r.cob.mot?': '+r.cob.mot:''),r.cob.f,'bq')});
+ [...(S.bilreg||[]),...(S.bilhist||[])].forEach(r=>{if(r.per===per&&!r.ret)add(r.mid,n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' registrado',r.f,'bq');if(r.cob&&r.cob.per===per&&!r.cob.dep)add(r.mid,-n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' cobrado'+(r.cob.porN?' por '+r.cob.porN:'')+(r.cob.mot?': '+r.cob.mot:''),r.cob.f,'bq')});
  return out}
 const bonusOf=per=>{const b={};extras(per).forEach(x=>b[x.mid]=(b[x.mid]||0)+x.monto);return b};
 const updM=(id,o)=>db.doc('miembros/'+id).update({p:{[P]:o}});
@@ -417,7 +422,7 @@ function renderBanca(){
  const mv=[...S.movimientos.filter(inP),...ex.map(x=>({...x,nombre:(mById(x.mid)||{}).nombre||'',auto:1}))].sort((a,b)=>n0(b.t)-n0(a.t));
  $('#movTb').innerHTML=mv.slice(0,100).map(x=>`<tr><td>${h(fT(x.t))}</td><td>${h(x.nombre)}</td><td>${h(x.motivo)}${x.auto?' <span class="tag">automático</span>':''}</td><td class="r num ${x.monto>0?'plus':'minus'}">${x.monto>0?'+':''}${h(x.monto)}</td><td class="adm r">${x.auto?'':`<button class="sm" data-act="undo" data-id="${h(x.id)}">Revertir</button>`}</td></tr>`).join('')||`<tr><td colspan="5">${empty('Aún no hay movimientos en este periodo.')}</td></tr>`;
  const pend=S.pedidos.filter(p=>p.estado==='pendiente');
- $('#pedAdm').innerHTML=pend.map(p=>{const m=mById(p.mid);const okS=m&&sal(m)>=n0(p.precio);return `<div class="file n"><div><strong>${h(p.art)}</strong><small>${h(p.nombre)}, ${h(p.precio)} pioneros${m?`, tiene ${sal(m)}`:''}${okS?'':' (saldo insuficiente)'}</small></div><div class="acts"><button class="sm pri" data-act="aprobar" data-id="${h(p.id)}"${okS?'':' disabled'}>Aprobar</button><button class="sm" data-act="rechazar" data-id="${h(p.id)}">Rechazar</button></div></div>`}).join('')||empty('No hay pedidos pendientes.');
+ $('#pedAdm').innerHTML=pend.map(p=>{const m=mById(p.mid);const okS=m&&dig(m)>=n0(p.precio);return `<div class="file n"><div><strong>${h(p.art)}</strong><small>${h(p.nombre)}, ${h(p.precio)} pioneros${m?`, tiene ${dig(m)} digitales`:''}${okS?'':' (saldo insuficiente)'}</small></div><div class="acts"><button class="sm pri" data-act="aprobar" data-id="${h(p.id)}"${okS?'':' disabled'}>Aprobar</button><button class="sm" data-act="rechazar" data-id="${h(p.id)}">Rechazar</button></div></div>`}).join('')||empty('No hay pedidos pendientes.');
  const mine=S.pedidos.filter(p=>p.mid===yo).slice(0,8);
  $('#misPed').innerHTML=`<h3>Mis pedidos</h3><div class="list" style="margin-top:10px">${yo?(mine.map(p=>`<div class="file n"><div><strong>${h(p.art)}</strong><small>${h(fT(p.t))}, ${h(p.precio)} pioneros</small></div><span class="tag ${p.estado==='entregado'?'ok':p.estado==='rechazado'?'no':'p'}">${h(p.estado)}</span></div>`).join('')||empty('Todavía no pediste nada en la tienda.')):empty('Elige tu nombre arriba para ver tus pedidos.')}</div>`;
 }
@@ -428,12 +433,12 @@ function renderTienda(){
  $('#tiSub').textContent=auc?'Puja con tus pioneros. Gana la oferta más alta al cierre. No puedes ofrecer más pioneros de los que tienes: lo que vas ganando en otras subastas queda reservado.':'Pide con tus pioneros. El director aprueba y descuenta de tu billetera.';
  $('#tiNew').textContent=auc?'Nueva subasta':'Nuevo artículo';
  const m=me(),sm=sesM();
- $('#tiLog').innerHTML=sm?`<span>Comprando como <b>${h(sm.nombre)}</b>: tienes <b class="num">${sal(sm)}</b> pioneros${comprom(sm)?`, <b class="num">${comprom(sm)}</b> comprometidos en pujas o pedidos; disponibles <b class="num">${dispo(sm)}</b>`:''}.</span><button class="sm" data-act="logout">Salir</button>`:ses?`<span>Entraste como <b>${h(ses.n)}</b> (líder).</span>`:`<span>Para pedir o pujar, entra con tu usuario y contraseña.</span><button class="pri" data-act="login">Entra a la tienda y compra</button>`;
+ $('#tiLog').innerHTML=sm?`<span>Comprando como <b>${h(sm.nombre)}</b>: tienes <b class="num">${dig(sm)}</b> pioneros digitales${fis(sm)?` (y ${fis(sm)} en billetes físicos)`:''}${comprom(sm)?`, <b class="num">${comprom(sm)}</b> comprometidos en pujas o pedidos; disponibles <b class="num">${dispo(sm)}</b>`:''}.</span><button class="sm" data-act="logout">Salir</button>`:ses?`<span>Entraste como <b>${h(ses.n)}</b> (líder).</span>`:`<span>Para pedir o pujar, entra con tu usuario y contraseña.</span><button class="pri" data-act="login">Entra a la tienda y compra</button>`;
  const cats=['Todo',...new Set(S.tienda.map(t=>t.cat).filter(Boolean))];
  $('#tiCats').innerHTML=cats.map(c=>`<button class="${c===st.tiCat?'on':''}" data-act="ticat" data-v="${h(c)}">${h(c)}</button>`).join('');
  const it=S.tienda.filter(t=>st.tiCat==='Todo'||t.cat===st.tiCat).sort((a,b)=>n0(a.precio)-n0(b.precio));
  const pic=(img,p)=>okUrl(img)?`<img src="${h(img)}" alt="Foto del artículo" class="zoomable" title="Toca para agrandar">`:`<div class="chips" style="justify-content:center">${desglose(p).map(([b,c])=>Array(Math.min(c,3)).fill(`<span style="width:70px;display:inline-block">${bill(b)}</span>`).join('')).join('')}</div>`;
- $('#tiList').innerHTML=it.map(t=>{const agot=t.stock!=null&&t.stock!==''&&n0(t.stock)<=0;const falta=m?n0(t.precio)-sal(m):0;
+ $('#tiList').innerHTML=it.map(t=>{const agot=t.stock!=null&&t.stock!==''&&n0(t.stock)<=0;const falta=m?n0(t.precio)-dig(m):0;
   return `<div class="item"><div class="ic">${pic(t.img,t.precio)}</div>
   <div class="price"><h3>${h(t.nombre)}</h3>${t.cat?`<span class="tag">${h(t.cat)}</span>`:''}</div><p>${h(t.desc)}</p>
   <div class="price"><b>${n0(t.precio)} <small style="font-size:15px">pioneros</small></b>${t.stock!=null&&t.stock!==''?`<span class="tag">${agot?'Agotado':'Quedan '+h(t.stock)}</span>`:''}</div>
@@ -819,8 +824,8 @@ function openLogin(){const f=$('#edf');
  $('#ed').showModal();setTimeout(()=>$('#lgU').focus(),50)}
 function logout(){ls('club-own','');if(FB&&esVis()){const k=ses.id;ls('club-ses','');ls('club-yo','');Promise.resolve(db&&myId?db.doc('roles/'+myId).delete():0).catch(()=>{}).then(()=>BK.deleteSelf()).then(()=>BK.logout()).then(()=>location.reload(),()=>location.reload());return}if(FB){ls('club-ses','');ls('club-yo','');try{localStorage.removeItem('club-ses')}catch(e){}BK.logout().then(()=>location.reload());return}ses=null;ls('club-ses','');try{localStorage.removeItem('club-ses')}catch(e){}if(!(myId&&S.miembros.find(m=>m.uid===myId))){yo='';ls('club-yo','')}toast('Sesión cerrada.');render()}
 /* pioneros que ya están comprometidos: pedidos por aprobar y pujas que va ganando en subastas abiertas */
-const comprom=(m,sin)=>(S.pedidos||[]).filter(p=>p.mid===m.id&&p.estado==='pendiente'&&inP(p)).reduce((t,p)=>t+n0(p.precio),0)+S.subasta.filter(x=>x.id!==sin&&x.estado!=='cerrada'&&inP(x)).reduce((t,x)=>{const tp=S.pujas.filter(p=>p.sid===x.id).sort((a,b)=>n0(b.monto)-n0(a.monto))[0];return t+(tp&&tp.mid===m.id?n0(tp.monto):0)},0);
-const dispo=(m,sin)=>Math.max(0,sal(m)-comprom(m,sin));
+const comprom=(m,sin)=>pedBil(m).filter(p=>p.estado==='pend').reduce((t,p)=>t+n0(p.monto),0)+(S.pedidos||[]).filter(p=>p.mid===m.id&&p.estado==='pendiente'&&inP(p)).reduce((t,p)=>t+n0(p.precio),0)+S.subasta.filter(x=>x.id!==sin&&x.estado!=='cerrada'&&inP(x)).reduce((t,x)=>{const tp=S.pujas.filter(p=>p.sid===x.id).sort((a,b)=>n0(b.monto)-n0(a.monto))[0];return t+(tp&&tp.mid===m.id?n0(tp.monto):0)},0);
+const dispo=(m,sin)=>Math.max(0,dig(m)-comprom(m,sin));
 const buyer=()=>sesM()||(myId&&S.miembros.find(m=>m.uid===myId))||(admin?me():null)||null;
 
 /* ---------- requisitos: detalles, comentarios y lo trabajado ---------- */
@@ -1309,7 +1314,7 @@ document.addEventListener('click',async e=>{
  else if(a==='pedir'){
   const m=buyer(),t=S.tienda.find(x=>x.id===id);if(!t)return;
   if(!m){if(admin)toast('Elige arriba, en “Soy”, para quién es el pedido.');else openLogin();return}
-  if(dispo(m)<n0(t.precio)){const c=comprom(m);toast(`Te faltan ${n0(t.precio)-dispo(m)} pioneros${c?` (tienes ${c} comprometidos en pujas o pedidos)`:''}.`);return}
+  if(dispo(m)<n0(t.precio)){const c=comprom(m);toast(`Te faltan ${n0(t.precio)-dispo(m)} pioneros${c?` (tienes ${c} comprometidos en pujas o pedidos)`:''}.${fis(m)?' Tienes '+fis(m)+' en billetes: deposítalos en tesorería para usarlos aquí.':''}`);return}
   if(await act(()=>db.collection('pedidos').add({mid:m.id,nombre:m.nombre||'',item:t.id,art:t.nombre||'',precio:n0(t.precio),estado:'pendiente',per:P,t:Date.now()})))toast('Pedido enviado. El director lo aprobará.');
  }
  else if(a==='aprobar'){const p=S.pedidos.find(x=>x.id===id);if(!p)return;b.disabled=true;
@@ -1319,10 +1324,10 @@ document.addEventListener('click',async e=>{
   if(!m){if(admin)toast('Elige arriba, en “Soy”, por quién pujas.');else openLogin();return}
   const v=n0($('#pj_'+CSS.escape(id)).value),top=S.pujas.filter(p=>p.sid===id).reduce((x,p)=>Math.max(x,n0(p.monto)),0),min=top?top+5:n0(s.base);
   if(v<min){toast(`La oferta mínima es ${min} pioneros.`);return}
-  if(v>dispo(m,id)){const c=comprom(m,id);toast(c?`Solo puedes ofrecer ${dispo(m,id)} pioneros: tienes ${sal(m)} y ${c} ya están comprometidos en otras pujas o pedidos.`:`Solo tienes ${sal(m)} pioneros: no puedes ofrecer más de lo que tienes.`);return}
+  if(v>dispo(m,id)){const c=comprom(m,id);toast(c?`Solo puedes ofrecer ${dispo(m,id)} pioneros: tienes ${dig(m)} digitales y ${c} ya están comprometidos en otras pujas o pedidos.`:`Solo tienes ${dig(m)} pioneros digitales: no puedes ofrecer más de lo que tienes.`);return}
   if(await act(()=>db.collection('pujas').add({sid:id,mid:m.id,nombre:m.nombre||'',monto:v,per:P,t:Date.now()})))toast('¡Oferta registrada!')}
  else if(a==='cerrar'){const s=S.subasta.find(x=>x.id===id);if(!s)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Cerrar? Toca otra vez';return}
-  const pj=S.pujas.filter(p=>p.sid===id).sort((x,y)=>n0(y.monto)-n0(x.monto));const win=pj.find(p=>{const m=mById(p.mid);return m&&sal(m)>=n0(p.monto)});
+  const pj=S.pujas.filter(p=>p.sid===id).sort((x,y)=>n0(y.monto)-n0(x.monto));const win=pj.find(p=>{const m=mById(p.mid);return m&&dig(m)>=n0(p.monto)});
   if(await act(async()=>{if(win)await ajustar(win.mid,-n0(win.monto),'Subasta: '+s.titulo);await db.doc('subasta/'+id).update({estado:'cerrada',ganador:win?win.nombre:'',monto:win?n0(win.monto):0})}))toast(win?`Ganó ${win.nombre}. Se descontaron ${win.monto} pioneros.`:'Subasta cerrada sin ganador.')}
  else if(a==='votar'){if(!myId){toast('Entra con tu cuenta para votar.');return}
   if(await act(()=>db.doc('votos/'+myId).set({...(S.votos.find(v=>v.id===myId)||{}),[id]:b.dataset.v,t:Date.now()})))toast('Voto registrado.')}
@@ -1491,6 +1496,7 @@ function subYape(){if(!db||subYape.on)return;subYape.on=1;try{db.doc('club/yape'
 const avSeen=()=>n0(ls('club-avs-'+myKey()));
 function pendientes(){const out=[];if(can('tesoreria')){const nf=S.registro.filter(r=>(r.estado||'Nueva')==='Nueva').length;if(nf)out.push([`${nf} ${nf===1?'ficha de inscripción nueva':'fichas de inscripción nuevas'}`,'#tesoreria']);
   const nc=S.comprobantes.filter(c=>inP(c)&&c.estado==='enviado').length;if(nc)out.push([`${nc} ${nc===1?'comprobante de Yape por revisar':'comprobantes de Yape por revisar'}`,'#tesoreria'])}
+ {const nb=bqAdm()?(S.bilped||[]).filter(p=>p.estado==='pend'&&p.per===P).length:0;if(nb)out.push([`${nb} ${nb===1?'conquistador pide billetes en físico':'conquistadores piden billetes en físico'}`,'#banca'])}
  if(isDirK()){const nfis=S.libprog.filter(p=>p.act&&p.act.modo==='fisico'&&!p.act.rec).length;if(nfis)out.push([`${nfis} ${nfis===1?'actividad en físico por recibir':'actividades en físico por recibir'}`,'#mensajes'])}return out}
 /* notificaciones del dispositivo con sonido */
 let swReg=null;try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{})}catch(e){}
@@ -1567,7 +1573,7 @@ async function rqDevolver(mid,rid){const m=mAny(mid);if(!m||!canAprM(m))return;c
  if(await act(()=>db.doc('avance/'+mid+'_'+P).set({mid,per:P,clase:c,hechos:[...s],mk,t:Date.now()}))){toast('Devuelto al instructor.');avisar(instKeys(c),'Requisito devuelto',`${porN} devolvió el requisito «${rqCut(t,90)}» de ${short(m.nombre)}: aún no está completo. Revísalo y vuelve a marcarlo.`,'#requisitos')}}
 async function rqComprar(mid,rid){const m=mById(mid);if(!m)return;const yo_=sesM(),self=yo_&&yo_.id===mid;if(!self&&!owner&&!can('secretaria'))return;
  const c=st.rqClase,v=rqVent(c,rid);if(!v||hoy()<=v.gr||opoAb(mid,rid)||hechosRaw(mid).has(rid))return;const t=(tarjeta(c).find(i=>i.id===rid)||{}).t||rid,n=OPO();
- if(sal(m)<n){toast('No alcanzan los pioneros: la oportunidad cuesta '+n+' y '+(self?'tienes':'tiene')+' '+Math.round(sal(m))+'.');return}
+ if(dig(m)<n){toast('No alcanzan los pioneros: la oportunidad cuesta '+n+' y '+(self?'tienes':'tiene')+' '+Math.round(dig(m))+' digitales.');return}
  const k='rqopo_'+mid+'_'+rid;if(st.conf!==k){st.conf=k;toast('Toca otra vez para comprar la oportunidad: se descuentan '+n+' pioneros y hay 7 días para completarlo (sin pioneros).');setTimeout(()=>{if(st.conf===k)st.conf=''},6000);return}st.conf='';
  const hasta=addD(hoy(),7),{porN}=meLN(),quien=self?m.nombre:porN;
  if(await act(()=>db.collection('reqopo').add({mid,rid,clase:c,per:P,monto:n,txt:rqCut(t,80),fecha:hoy(),por:self?'m:'+mid:meLN().por,porN:quien,t:Date.now()}))){
@@ -1986,7 +1992,7 @@ async function cModo(c,modo){const B=cK(c),m=cYo(c);if(!B||!m)return;const pr=cp
 async function cReset(mid,c){const B=cK(c);if(!owner||!B)return;const k='cmr_'+mid;if(st.conf!==k){st.conf=k;toast('Toca otra vez para borrar el modo elegido (podrá elegir de nuevo).');setTimeout(()=>{if(st.conf===k)st.conf=''},6000);return}st.conf='';
  if(await act(()=>db.doc('cprog/'+mid+'_'+B.k+'_'+P).set({modo:''},{merge:true})))toast('Listo: ya puede elegir el modo otra vez.')}
 async function cBuy(c,cap){const B=cK(c),m=cYo(c);if(!B||!m){toast('Solo el mismo conquistador puede comprar el intento, desde su usuario.');return}const pr=cpOf(m.id,B.k);if(!cRepro(pr,m,B.k,cap))return;
- if(sal(m)<CPRECIO){toast(`No alcanzan tus pioneros: el intento cuesta ${CPRECIO} y tienes ${Math.round(sal(m))}.`);return}
+ if(dig(m)<CPRECIO){toast(`No alcanzan tus pioneros: el intento cuesta ${CPRECIO} y tienes ${Math.round(dig(m))} digitales.`);return}
  const k='cmb_'+cap;if(st.conf!==k){st.conf=k;toast(`Toca otra vez para comprar un intento más: se descuentan ${CPRECIO} pioneros.`);setTimeout(()=>{if(st.conf===k)st.conf=''},6000);return}st.conf='';
  const lb=cap==='f'?'examen final':'capítulo '+cap;
  if(await act(()=>db.collection('copo').add({mid:m.id,k:B.k,cap:String(cap),per:P,monto:CPRECIO,txt:B.t+', '+lb,fecha:hoy(),t:Date.now()}))){toast(`Intento comprado: −${CPRECIO} pioneros. Ya puedes rendir el examen.`);avisar(instKeys(c),'Intento extra comprado',`${short(m.nombre)} compró otro intento (${CPRECIO} pioneros) para el ${lb} de «${B.t}».`,'#requisitos')}}
@@ -3467,7 +3473,49 @@ function renderBQ(){const box=$('#v-banca');if(!box)return;let b=$('#bqBar');con
  if(!b){b=document.createElement('div');b.id='bqBar';b.className='panel bqbar';const hd=box.querySelector('.head');hd?hd.insertAdjacentElement('afterend',b):box.prepend(b)}
  const html=`<div><b>Billetes con QR</b><p class="note">${myLider()&&!bqAdm()?'¿Tienes un billete impreso? Escanéalo y elige para quién es: tú o uno de tus conquistadores.':'¿Tienes un billete impreso? Escanéalo para registrarlo a tu nombre.'}${bqAdm()?' Tesorería y secretaría también lo escanean para cobrarlo.':''}</p></div><div class="acts"><button type="button" class="pri" data-bq="scan">&#128247; Escanear billete</button>${bqAdm()?'<button type="button" data-bq="adm">Emitir e imprimir billetes</button>':''}</div>`;
  if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html}
- bqTry()}
+ renderMio(b);bqTry()}
+/* ---------- físico y digital: lo ve solo el propio conquistador; puede pedir billetes y tesorería se los entrega ---------- */
+const pbTxt=b=>Object.entries(b||{}).filter(x=>n0(x[1])>0).sort((a,b)=>b[0]-a[0]).map(([v,k])=>k+' de '+v).join(', ');
+const PBMAX=10;
+function renderMio(b){const m=!admin&&!myLider()?actor():null;let e=$('#bqMio');
+ if(!m){if(e)e.remove()}
+ else{if(!e){e=document.createElement('div');e.id='bqMio';e.className='panel bqmio';b.insertAdjacentElement('beforebegin',e)}
+  const f=fis(m),d=dig(m),L=bilDe(m).sort((x,y)=>n0(y.v)-n0(x.v)),pd=pedBil(m)[0],pe=pd&&pd.estado==='pend';
+  const html=`<p class="note" style="margin:0">Tienes en total</p><div class="bqtot"><b>${sal(m)}</b> pioneros</div>
+  <div class="bqdos"><div><span>&#128181; En físico</span><b>${f}</b><small>${L.length?L.length+(L.length===1?' billete que tienes contigo':' billetes que tienes contigo'):'No tienes billetes a tu nombre'}</small></div><div><span>&#128241; En digital</span><b>${d}</b><small>Para la tienda, las subastas y los pedidos</small></div></div>
+  ${pe?`<div class="aviso">Pediste <b>${n0(pd.monto)}</b> en físico (${h(pbTxt(pd.bil))}). Acércate a tesorería o secretaría para recibirlos. <button type="button" class="sm" data-pb="can" data-id="${h(pd.id)}">Cancelar pedido</button></div>`:`${pd&&pd.estado==='no'?`<p class="note">Tu último pedido no se entregó${pd.mot?': '+h(pd.mot):''}.</p>`:''}<div class="acts"><button type="button" class="pri" data-pb="ped"${dispo(m)>=10?'':' disabled'}>Pedir en físico</button></div>`}
+  ${L.length?`<details><summary>Ver mis billetes</summary><div class="chips" style="margin-top:8px">${L.map(r=>`<span class="chip">${h(bqNom(r))} · ${n0(r.v)}</span>`).join('')}</div></details>`:''}`;
+  if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}}
+ const Q=bqAdm()?(S.bilped||[]).filter(p=>p.estado==='pend'&&p.per===P).sort((x,y)=>n0(x.t)-n0(y.t)):[];let q=$('#bqPeds');if(!Q.length){if(q)q.remove();return}
+ if(!q){q=document.createElement('div');q.id='bqPeds';q.className='panel tinted';q.style.marginBottom='24px';b.insertAdjacentElement('afterend',q)}
+ const hq=`<h3 style="margin:0 0 8px">&#128181; Piden billetes en físico <span class="tag">${Q.length}</span></h3><div class="list">${Q.map(p=>{const m=mById(p.mid);return `<div class="file n"><div><strong>${h((m&&m.nombre)||p.nombreM)}: ${n0(p.monto)} pioneros</strong><small>${h(pbTxt(p.bil))} · ${h(fT(p.t))}${m&&dig(m)<n0(p.monto)?' · ya no le alcanza':''}</small></div><div class="acts"><button type="button" class="sm pri" data-pb="ent" data-id="${h(p.id)}">Entregar</button><button type="button" class="sm" data-pb="no" data-id="${h(p.id)}">Rechazar</button></div></div>`}).join('')}</div>`;
+ if(q.dataset.h!==hq){q.dataset.h=hq;q.innerHTML=hq}}
+/* el conquistador arma su pedido */
+const pbLee=()=>{const bil={};let t=0,n=0;document.querySelectorAll('#edf [data-pbk]').forEach(i=>{const k=Math.max(0,Math.floor(n0(i.value)));if(k){bil[i.dataset.pbk]=k;t+=k*+i.dataset.pbk;n+=k}});return {bil,t,n}};
+function pbSum(){const m=actor(),e=$('#pbT');if(!m||!e)return;const {t,n}=pbLee(),d=dispo(m);e.innerHTML=`Pides <b>${t}</b> en físico. Te quedarían <b>${d-t}</b> en digital.${t>d?' <b>No te alcanza.</b>':n>PBMAX?` <b>Son muchos billetes: máximo ${PBMAX} por pedido.</b>`:''}`;$('#pbOk').disabled=!t||t>d||n>PBMAX}
+function pbOpen(){const m=actor();if(!m)return;const d=dispo(m);
+ $('#edf').innerHTML=`<h3>Pedir en físico</h3><p class="note">Puedes cambiar hasta <b>${d}</b> pioneros digitales por billetes. Escribe cuántos quieres de cada uno (máximo ${PBMAX} billetes por pedido).</p><div class="bqst">${BTN.filter(v=>v<=d).map(v=>`<label><b>${v}</b><span class="note">pioneros</span><input type="number" inputmode="numeric" min="0" max="${Math.min(PBMAX,Math.floor(d/v))}" data-pbk="${v}" placeholder="0" aria-label="Billetes de ${v}"></label>`).join('')}</div><p id="pbT"></p><p class="note">Tu total no cambia: solo pasa de digital a físico. Cuida tus billetes.</p><div class="acts"><button type="button" data-act="close">Cancelar</button><button type="button" class="pri" id="pbOk" data-pb="env">Pedir</button></div>`;pbSum();if(!$('#ed').open)$('#ed').showModal()}
+async function pbEnv(b){const m=actor(),{bil,t,n}=pbLee();if(!m||!t||t>dispo(m)||n>PBMAX)return;if(pedBil(m).some(p=>p.estado==='pend')){toast('Ya tienes un pedido esperando.');return}b.disabled=true;
+ const ok=await act(()=>db.collection('bilped').add({mid:m.id,nombreM:m.full||m.nombre||'',bil,monto:t,estado:'pend',per:P,f:hoy(),t:Date.now()}));b.disabled=false;if(ok){$('#ed').close();toast('Pedido enviado. Acércate a tesorería o secretaría.')}}
+/* tesorería elige qué billetes ya impresos entrega: propone los primeros sin dueño */
+let PBE=null;
+async function pbEnt(id){const p=(S.bilped||[]).find(x=>x.id===id);if(!p||!bqAdm())return;$('#edf').innerHTML='<h3>Entregar billetes</h3><p class="note">Cargando…</p>';if(!$('#ed').open)$('#ed').showModal();
+ try{await bqLoad()}catch(e){$('#edf').innerHTML='<h3>Entregar billetes</h3><p>No se pudieron cargar los billetes. Revisa tu conexión.</p><div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>';return}
+ PBE={id,no:new Set()};pbDib()}
+function pbSel(p){const out=[],falta=[];for(const [v,k] of Object.entries(p.bil||{}).sort((a,b)=>b[0]-a[0])){const L=BQL.filter(b=>b.s&&b.v===+v&&!b.R&&!b.anulado&&!PBE.no.has(b.id)).slice(0,n0(k));out.push(...L);if(L.length<n0(k))falta.push((n0(k)-L.length)+' de '+v)}return {out,falta}}
+function pbDib(){const p=(S.bilped||[]).find(x=>x.id===PBE.id);if(!p||p.estado!=='pend'){$('#ed').close();return}const m=mById(p.mid),{out,falta}=pbSel(p),al=m&&dig(m)>=n0(p.monto);
+ $('#edf').innerHTML=`<h3>Entregar a ${h((m&&m.nombre)||p.nombreM)}</h3><p>Pidió <b>${n0(p.monto)} pioneros</b>: ${h(pbTxt(p.bil))}. Entrégale <b>exactamente estos billetes</b>:</p><div class="list">${out.map(b=>`<div class="file n"><div><strong>${h(b.s)}</strong><small>Billete de ${b.v}</small></div><button type="button" class="sm" data-pb="otro" data-c="${h(b.id)}">No lo tengo, dame otro</button></div>`).join('')}</div>${falta.length?`<p class="aviso">Falta: ${h(falta.join(', '))}. No hay más billetes impresos sin dueño: primero emítelos e imprímelos.</p>`:''}${al?'':`<p class="aviso">Ya no le alcanza: tiene ${m?dig(m):0} digitales.</p>`}<p class="note">Al confirmar, los billetes quedan a su nombre y su total no cambia. No tiene que escanearlos.</p><div class="acts"><button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-pb="conf"${falta.length||!al?' disabled':''}>Ya se los entregué</button></div>`}
+async function pbConf(b){const p=(S.bilped||[]).find(x=>x.id===PBE.id),m=p&&mById(p.mid);if(!m)return;const {out,falta}=pbSel(p);if(falta.length||dig(m)<n0(p.monto))return;b.disabled=true;let no='';
+ const ok=await act(()=>db.runTransaction(async t=>{no='';const rp=db.doc('bilped/'+p.id),sp=await t.get(rp);if(!sp.exists||sp.data().estado!=='pend'){no='Este pedido ya fue atendido.';return}
+  for(const x of out)if((await t.get(db.doc('bilreg/'+x.id))).exists){no='El billete '+x.s+' ya tiene dueño. Elige otra vez.';return}
+  for(const x of out)t.set(db.doc('bilreg/'+x.id),{mid:m.id,nombreM:m.full||m.nombre||'',v:x.v,n:x.n,s:x.s,per:P,f:hoy(),t:Date.now(),porN:bqWho(),via:'lider',ret:true});
+  t.update(rp,{estado:'ok',ser:out.map(x=>x.s),porN:bqWho(),okT:Date.now()})}));b.disabled=false;
+ if(no){toast(no);pbEnt(p.id);return}if(ok){$('#ed').close();toast('Entregado: '+n0(p.monto)+' en físico a '+m.nombre+'.')}}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pbk)pbSum()});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-pb]');if(!b)return;const k=b.dataset.pb,id=b.dataset.id;
+ if(k==='ped')pbOpen();else if(k==='env')pbEnv(b);else if(k==='ent')pbEnt(id);else if(k==='otro'){PBE.no.add(b.dataset.c);pbDib()}else if(k==='conf')pbConf(b);
+ else if(k==='can'){if(confirm('¿Cancelar tu pedido?')&&await act(()=>db.doc('bilped/'+id).delete()))toast('Pedido cancelado.')}
+ else if(k==='no'){const mot=prompt('¿Por qué no se entrega? (lo verá el conquistador)','');if(mot===null)return;if(await act(()=>db.doc('bilped/'+id).update({estado:'no',mot:mot.trim(),porN:bqWho(),noT:Date.now()})))toast('Pedido rechazado.')}});
 async function bqScan(){if(!('BarcodeDetector' in window)||!navigator.mediaDevices){$('#edf').innerHTML=`<h3>Escanear billete</h3><p>Abre la <b>cámara de tu celular</b> y apunta al QR del billete. Se abrirá esta página con el billete.</p><p class="note">También puedes escribir el código que está debajo del QR:</p><div class="form"><input id="bqCod" placeholder="Código del billete" autocapitalize="characters"></div><div class="acts"><button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="cod">Buscar</button></div>`;$('#ed').showModal();return}
  $('#edf').innerHTML=`<h3>Escanea el billete</h3><video id="bqCam" playsinline muted style="width:100%;border-radius:12px;background:#000"></video><p class="note">Apunta al QR del billete.</p><div class="acts"><button type="button" data-act="close">Cancelar</button></div>`;$('#ed').showModal();
  let st0;try{st0=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('#ed').close();toast('No se pudo abrir la cámara. Usa la cámara de tu celular.');return}
@@ -3484,13 +3532,13 @@ async function bqOpen(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(B.anulado)body=`<p class="aviso">Este billete fue anulado${B.anN?' por '+h(B.anN):''}. Ya no tiene valor.</p>`;
  else if(!R){
   if(me&&!myLider()&&!admin)body=`<p>Este billete todavía no tiene dueño. Al registrarlo, los <b>${v} pioneros</b> entran a tu billetera.</p><div class="acts"><button type="button" data-act="close">Ahora no</button><button type="button" class="pri" data-bq="reg" data-c="${c}" data-m="${h(me.id)}">Registrar a mi nombre</button></div>`;
-  else if(l)body=`<p>Este billete todavía no tiene dueño. Elige para quién es: tú mismo o uno de tus conquistadores${!adm&&myLider()&&(myLider().unidad||myLider().clase)?' de '+h(myLider().unidad?'la unidad '+myLider().unidad:myLider().clase):''}. Si es para un conquistador, los <b>${v} pioneros</b> entran a su billetera.</p><div class="form"><label>¿Para quién es?<select id="bqM">${adm?memberOpts('<option value="">Elige…</option>'+(myLider()?`<option value="l:${h(myLider().id)}">Yo (${h(short(myLider().nombre))})</option>`:'')):bqOpts(myLider())}</select></label></div><div class="acts">${adm?`<button type="button" class="sm" data-bq="anu" data-c="${c}">Anular billete</button>`:''}<button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="reg" data-c="${c}">Registrar</button></div>`;
+  else if(l)body=`<p>Este billete todavía no tiene dueño. Elige para quién es: tú mismo o uno de tus conquistadores${!adm&&myLider()&&(myLider().unidad||myLider().clase)?' de '+h(myLider().unidad?'la unidad '+myLider().unidad:myLider().clase):''}. Si es para un conquistador, los <b>${v} pioneros</b> entran a su billetera.</p><div class="form"><label>¿Para quién es?<select id="bqM">${adm?memberOpts('<option value="">Elige…</option>'+(myLider()?`<option value="l:${h(myLider().id)}">Yo (${h(short(myLider().nombre))})</option>`:'')):bqOpts(myLider())}</select></label>${adm?`<label>¿Por qué se lo das?<select id="bqTipo"><option value="">Es un premio: suma ${v} pioneros</option><option value="ret">Es un cambio de digital a físico: no suma</option></select></label>`:''}</div><div class="acts">${adm?`<button type="button" class="sm" data-bq="anu" data-c="${c}">Anular billete</button>`:''}<button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="reg" data-c="${c}">Registrar</button></div>`;
   else body='<p>Este billete todavía no tiene dueño.</p>'}
  else if(!R.cob){const m=mById(R.mid),s=m?sal(m):0;
   body=`<p>Registrado a nombre de <b>${h(R.nombreM||(m&&m.nombre)||'')}</b> el ${h(fD(R.f))}${R.porN&&R.via==='lider'?' (lo registró '+h(R.porN)+')':''}.</p>${R.dar?`<p class="note">Se lo dio ${h(R.dar.porN||'')}.</p>`:''}${R.reas?`<p class="note">Pasado a este dueño por ${h(R.reas.porN||'')} (antes: ${h(R.reas.de||'')}).</p>`:''}
-  ${adm?`<p class="note">Saldo actual de ${h((m&&m.nombre)||'')}: <b>${s}</b> pioneros.</p><div class="form"><label>Motivo del cobro<input id="bqMot" list="motivos" value="Compra en la tienda"></label></div><div class="acts"><button type="button" data-act="close">Cerrar</button><button type="button" class="pri" data-bq="cob" data-c="${c}">Cobrar ${v} pioneros</button></div>
+  ${adm?`<p class="note">Saldo actual de ${h((m&&m.nombre)||'')}: <b>${s}</b> pioneros.</p><div class="form"><label>Motivo del cobro<input id="bqMot" list="motivos" value="Compra en la tienda"></label></div><div class="acts"><button type="button" data-act="close">Cerrar</button>${m?`<button type="button" data-bq="dep" data-c="${c}">Depositar en su cuenta digital</button>`:''}<button type="button" class="pri" data-bq="cob" data-c="${c}">Cobrar ${v} pioneros</button></div>
   <details class="bqre"><summary>Pasarlo a otro dueño</summary><div class="form"><label>Nuevo dueño<select id="bqM">${memberOpts('<option value="">Elige…</option>')}</select></label></div><div class="acts"><button type="button" class="sm" data-bq="rea" data-c="${c}">Cambiar dueño</button></div></details>`:`<p class="note">Para usarlo, entrégalo en tesorería o secretaría: ahí lo escanean y lo cobran.</p>${String(R.mid).startsWith('l:')&&myLider()&&R.mid==='l:'+myLider().id?`<div class="form"><label>Dárselo a uno de tus conquistadores<select id="bqM">${bqOpts(myLider(),1)}</select></label></div><div class="acts"><button type="button" class="pri" data-bq="dar" data-c="${c}">Dárselo</button></div>`:''}<div class="acts"><button type="button" class="pri" data-act="close">Cerrar</button></div>`}`}
- else body=`<p class="aviso">Ya fue cobrado el ${h(fD(R.cob.f))}${R.cob.porN?' por '+h(R.cob.porN):''}${R.cob.mot?' ('+h(R.cob.mot)+')':''}. Ya no tiene valor.</p><p class="note">Era de ${h(R.nombreM||'')}.</p>`;
+ else body=`<p class="aviso">${R.cob.dep?'Se depositó en su cuenta digital':'Ya fue cobrado'} el ${h(fD(R.cob.f))}${R.cob.porN?' por '+h(R.cob.porN):''}${R.cob.mot?' ('+h(R.cob.mot)+')':''}. Ya no tiene valor.</p><p class="note">Era de ${h(R.nombreM||'')}.</p>`;
  if(B.anulado||(R&&R.cob)||(!R&&!me&&!l))body+=`<div class="acts">${owner&&(B.anulado||(R&&R.cob))?`<button type="button" data-bq="reu" data-c="${c}">&#8635; Habilitar de nuevo</button>`:''}<button type="button" class="pri" data-act="close">Cerrar</button></div>`;
  f.innerHTML=`<h3>Billete ${h(bqNom(B))} <span class="tag ${e[1]}">${e[0]}</span></h3><div class="bqv">${bill(v)}<div><b>${v} pioneros</b><span class="note">Código ${h(c)}</span></div></div>${body}`}
 /* ---------- fotos de perfil: el conquistador (o la directiva) sube; la directiva aprueba; +30 pioneros por cada tipo ---------- */
@@ -3524,7 +3572,7 @@ const bqPrueba=()=>owner&&hoy()<='2026-12-25';
 async function bqDelAll(btn){if(!bqPrueba())return;const L=await bqLoad();const H=(S.bilhist||[]).length;
  if(!confirm('¿Eliminar TODOS los billetes ('+L.length+' emitidos, '+L.filter(b=>b.R).length+' registrados)? Se borran también los cobros y los pioneros que dieron. No se puede deshacer.'))return;
  if(prompt('Para confirmar, escribe BORRAR')!=='BORRAR'){toast('No se borró nada.');return}btn.disabled=true;
- const ok=await act(async()=>{const refs=[];L.forEach(b=>{refs.push(db.doc('bilqr/'+b.id));if(b.R)refs.push(db.doc('bilreg/'+b.id))});(S.bilhist||[]).forEach(x=>refs.push(db.doc('bilhist/'+x.id)));Object.keys(BQC).forEach(v=>refs.push(db.doc('bilcont/'+v)));
+ const ok=await act(async()=>{const refs=[];L.forEach(b=>{refs.push(db.doc('bilqr/'+b.id));if(b.R)refs.push(db.doc('bilreg/'+b.id))});(S.bilhist||[]).forEach(x=>refs.push(db.doc('bilhist/'+x.id)));Object.keys(BQC).forEach(v=>refs.push(db.doc('bilcont/'+v)));(S.bilped||[]).forEach(x=>refs.push(db.doc('bilped/'+x.id)));
   for(let i=0;i<refs.length;i+=400){const bt=db.batch();refs.slice(i,i+400).forEach(r=>bt.delete(r));await bt.commit()}});btn.disabled=false;
  if(ok){toast('Listo: se eliminaron todos los billetes.');BQL=[];bqAdmOpen()}}
 /* consejero: "Yo (Nombre Apellido)" y los conquistadores de su unidad (o de su clase si no tiene unidad) */
@@ -3532,16 +3580,19 @@ function bqMine(l){if(!l||!l.id)return S.miembros;const u=l.unidad||'',c=l.clase
 function bqOpts(l,sinYo){const L=bqMine(l).slice().sort(byName);return '<option value="">Elige…</option>'+(l&&l.id&&!sinYo?`<option value="l:${h(l.id)}">Yo (${h(short(l.nombre))})</option>`:'')+L.map(m=>`<option value="${h(m.id)}">${h(m.full||m.nombre)}</option>`).join('')}
 const bqWhoM=mid=>{if(String(mid).startsWith('l:')){const l=S.lideres.find(x=>x.id===mid.slice(2));return l?{id:mid,nombre:short(l.nombre),full:short(l.nombre)+' (consejero)',lid:1}:null}return mById(mid)};
 async function bqDo(k,c,btn){const tx=fn=>act(()=>db.runTransaction(fn));
- if(k==='reg'){const mid=btn.dataset.m||($('#bqM')||{}).value;if(!mid){toast('Elige para quién es el billete.');return}const m=bqWhoM(mid);if(!m)return;
-  const qd=await db.doc('bilqr/'+c).get().catch(()=>null);if(!qd||!qd.exists)return;const B=qd.data();btn.disabled=true;let ya=false;
-  const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),s=await t.get(ref);if(s.exists){ya=true;return}t.set(ref,{mid,nombreM:m.full||m.nombre||'',v:n0(B.v),n:B.n||0,...(B.s?{s:B.s}:{}),per:P,f:hoy(),t:Date.now(),porN:bqWho(),via:btn.dataset.m?'propio':'lider'})});
-  btn.disabled=false;if(ya){toast('Este billete ya estaba registrado.');bqOpen(c);return}if(ok){toast(m.lid?'¡Listo! El billete queda a tu nombre; luego puedes dárselo a un conquistador.':'¡Listo! +'+n0(B.v)+' pioneros para '+m.nombre+'.');bqOpen(c)}}
+ if(k==='reg'){const mid=btn.dataset.m||($('#bqM')||{}).value;if(!mid){toast('Elige para quién es el billete.');return}const m=bqWhoM(mid);if(!m)return;const ret=!btn.dataset.m&&($('#bqTipo')||{}).value==='ret';if(ret&&m.lid){toast('El cambio a físico es solo para conquistadores.');return}
+  const qd=await db.doc('bilqr/'+c).get().catch(()=>null);if(!qd||!qd.exists)return;const B=qd.data();if(ret&&dispo(m)<n0(B.v)){toast('A '+m.nombre+' no le alcanza: tiene '+dispo(m)+' pioneros digitales disponibles.');return}btn.disabled=true;let ya=false;
+  const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),s=await t.get(ref);if(s.exists){ya=true;return}t.set(ref,{mid,nombreM:m.full||m.nombre||'',v:n0(B.v),n:B.n||0,...(B.s?{s:B.s}:{}),per:P,f:hoy(),t:Date.now(),porN:bqWho(),via:btn.dataset.m?'propio':'lider',...(ret?{ret:true}:{})})});
+  btn.disabled=false;if(ya){toast('Este billete ya estaba registrado.');bqOpen(c);return}if(ok){toast(m.lid?'¡Listo! El billete queda a tu nombre; luego puedes dárselo a un conquistador.':ret?'¡Listo! '+m.nombre+' cambió '+n0(B.v)+' pioneros a físico.':'¡Listo! +'+n0(B.v)+' pioneros para '+m.nombre+'.');bqOpen(c)}}
  else if(k==='cob'){const r0=await db.doc('bilreg/'+c).get().catch(()=>null);if(!r0||!r0.exists)return;const R=r0.data(),m=mById(R.mid),s=m?sal(m):0;
   if(m&&s<n0(R.v)&&!confirm('A '+((m&&m.nombre)||'este conquistador')+' solo le quedan '+s+' pioneros: ya gastó parte de este billete. Si lo cobras, su saldo quedará en negativo. ¿Cobrar igual?'))return;
   const mot=(($('#bqMot')||{}).value||'').trim();btn.disabled=true;let ya=false;
   const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),x=await t.get(ref);if(!x.exists||x.data().cob){ya=true;return}t.update(ref,{cob:{f:hoy(),t:Date.now(),per:P,porN:bqWho(),mot}})});
   btn.disabled=false;if(ya){toast('Este billete ya estaba cobrado.');bqOpen(c);return}if(ok){toast('Billete cobrado: −'+n0(R.v)+' pioneros a '+((m&&m.nombre)||'')+'.');bqOpen(c)}}
- else if(k==='rea'){const mid=($('#bqM')||{}).value,m=mById(mid);if(!m){toast('Elige el nuevo dueño.');return}const r0=await db.doc('bilreg/'+c).get().catch(()=>null);if(!r0||!r0.exists)return;const R=r0.data();if(R.cob){toast('Ya fue cobrado.');return}if(R.mid===mid){toast('Ya es de '+m.nombre+'.');return}
+ else if(k==='dep'){if(!confirm('¿Depositar este billete? El conquistador te lo devuelve y sus pioneros pasan de físico a digital. El billete deja de valer.'))return;btn.disabled=true;let ya=false;
+  const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),x=await t.get(ref);if(!x.exists||x.data().cob){ya=true;return}t.update(ref,{cob:{f:hoy(),t:Date.now(),per:P,porN:bqWho(),mot:'Depósito a su cuenta digital',dep:true}})});
+  btn.disabled=false;if(ya)toast('Este billete ya estaba cobrado.');else if(ok)toast('Listo: ahora esos pioneros son digitales.');bqOpen(c)}
+ else if(k==='rea'){const mid=($('#bqM')||{}).value,m=mById(mid);if(!m){toast('Elige el nuevo dueño.');return}const r0=await db.doc('bilreg/'+c).get().catch(()=>null);if(!r0||!r0.exists)return;const R=r0.data();if(R.cob){toast('Ya fue cobrado.');return}if(R.ret){toast('Este billete salió de sus pioneros digitales: primero deposítalo y luego dáselo a otro.');return}if(R.mid===mid){toast('Ya es de '+m.nombre+'.');return}
   if(await act(()=>db.doc('bilreg/'+c).update({mid,nombreM:m.full||m.nombre||'',reas:{de:R.nombreM||'',porN:bqWho(),t:Date.now()}}))){toast('Ahora el billete es de '+m.nombre+'.');bqOpen(c)}}
  else if(k==='dar'){const mid=($('#bqM')||{}).value,m=mById(mid);if(!m){toast('Elige al conquistador.');return}btn.disabled=true;let no=false,vv=0;
   const ok=await tx(async t=>{const ref=db.doc('bilreg/'+c),x=await t.get(ref);const X=x.exists?x.data():null;if(!X||X.cob||!String(X.mid).startsWith('l:')){no=true;return}vv=n0(X.v);t.update(ref,{mid,nombreM:m.full||m.nombre||'',dar:{de:X.nombreM||'',porN:bqWho(),t:Date.now()}})});
@@ -3568,7 +3619,7 @@ function bqReuH(){const c=(BQL||[]).filter(b=>(b.R&&b.R.cob)||b.anulado).length;
 async function bqReuse(codes){if(!owner||!codes.length)return false;
  const L=(BQL||[]).filter(b=>codes.includes(b.id)&&((b.R&&b.R.cob)||b.anulado));if(!L.length){toast('No hay billetes cobrados ni anulados para habilitar.');return false}
  return act(async()=>{for(let i=0;i<L.length;i+=150){const bt=db.batch();for(const b of L.slice(i,i+150)){
-  if(b.R&&b.R.cob){const {mid,nombreM,v,n,s,per,f,t,porN,via,cob,reas}=b.R;bt.set(db.doc('bilhist/'+bqCode()),{mid,nombreM:nombreM||'',v,n,...(s?{s}:{}),per,f,t:t||0,porN:porN||'',via:via||'',cob,...(reas?{reas}:{}),habN:bqWho(),habT:Date.now()});bt.delete(db.doc('bilreg/'+b.id))}
+  if(b.R&&b.R.cob){const {mid,nombreM,v,n,s,ret,per,f,t,porN,via,cob,reas}=b.R;bt.set(db.doc('bilhist/'+bqCode()),{mid,nombreM:nombreM||'',v,n,...(s?{s}:{}),...(ret?{ret}:{}),per,f,t:t||0,porN:porN||'',via:via||'',cob,...(reas?{reas}:{}),habN:bqWho(),habT:Date.now()});bt.delete(db.doc('bilreg/'+b.id))}
   bt.set(db.doc('bilqr/'+b.id),{anulado:false,usos:n0(b.usos)+1,habT:Date.now()},{merge:true})}await bt.commit()}})}
 async function bqEmit(btn){const ped=[...document.querySelectorAll('#edf [data-bqk]')].map(i=>[+i.dataset.bqk,Math.floor(n0(i.value))]).filter(x=>x[1]>0);
  if(!ped.length){toast('Escribe cuántos billetes quieres de cada valor.');return}
@@ -3636,7 +3687,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  else if(k==='reu'){if(!confirm('¿Habilitar de nuevo este billete? Quedará sin dueño y se podrá registrar otra vez.'))return;(async()=>{await bqLoad();if(await bqReuse([c])){toast('Billete habilitado de nuevo.');bqOpen(c)}})()}
  else if(k==='delall')bqDelAll(b);
  else if(k==='reuall'){const L=(BQL||[]).filter(x=>(x.R&&x.R.cob)||x.anulado);if(!L.length||!confirm('¿Habilitar de nuevo '+L.length+' billetes cobrados o anulados? Quedarán sin dueño para volver a usarlos.'))return;b.disabled=true;bqReuse(L.map(x=>x.id)).then(ok=>{b.disabled=false;if(ok){toast(L.length+' billetes habilitados de nuevo.');bqAdmOpen()}})}
- else if(['reg','cob','rea','anu','dar'].includes(k))bqDo(k,c,b)});
+ else if(['reg','cob','rea','anu','dar','dep'].includes(k))bqDo(k,c,b)});
 }
 
 /* botón Recargar (arriba, junto al rol) */

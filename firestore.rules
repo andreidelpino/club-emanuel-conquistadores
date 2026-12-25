@@ -65,6 +65,12 @@ service cloud.firestore {
     // diseños de los billetes (PDF por valor) y último número de serie pedido de cada valor
     match /bilpdf/{id} { allow read: if tes() || sec(); }
     match /bilcont/{v} { allow read, create, update: if tes() || sec(); }
+    // pedidos para pasar pioneros de digital a físico: los hace el conquistador; los atiende tesorería o secretaría
+    match /bilped/{id} {
+      allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.estado == 'pend';
+      allow delete: if tes() || sec() || (hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && resource.data.estado == 'pend');
+      allow update: if tes() || sec();
+    }
     match /bilqr/{id} {
       allow get: if signed();
       allow read, create, update: if tes() || sec();
