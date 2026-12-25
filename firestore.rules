@@ -78,7 +78,7 @@ service cloud.firestore {
     match /albm/{id} {
       function albOk(d, gt0, nt0) {
         let c = get(/databases/$(database)/documents/albcfg/x).data;
-        return (d.gt == gt0 && d.nt == nt0) || (c.on == true && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)));
+        return (d.gt == gt0 && d.nt == nt0) || (c.on == true && (c.get('solo', []).size() == 0 || id in c.get('solo', [])) && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)));
       }
       function mio() { return hasRole() && role().tipo == 'm' && id == role().ref && request.resource.data.mid == id; }
       allow create: if mio() && !('prem' in request.resource.data) && albOk(request.resource.data, 0, 0);
