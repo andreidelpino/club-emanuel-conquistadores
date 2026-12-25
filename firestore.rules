@@ -70,6 +70,9 @@ service cloud.firestore {
       allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.estado == 'pend';
       allow delete: if tes() || sec() || (hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && resource.data.estado == 'pend');
       allow update: if tes() || sec();
+      // el conquistador marca que ya recibió sus billetes
+      allow update: if hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && resource.data.estado == 'ok'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rec', 'recT']);
     }
     match /bilqr/{id} {
       allow get: if signed();
