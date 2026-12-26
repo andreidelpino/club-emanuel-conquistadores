@@ -3918,14 +3918,17 @@ async function albRomper(){const d=$('#alOv'),s=d.querySelector('.sob'),A=albAnt
 /* paso 4: las figuritas una encima de otra. Se retira la de arriba deslizándola (dedo o mouse) o con las flechas, y así se descubre la siguiente. Las cromadas van tapadas hasta que les toca */
 const albMzVivo=A=>$('#alOv').open&&albAnt===A&&!A.lis;
 function albMazo(espera){const d=$('#alOv'),A=albAnt,z=document.createElement('div');A.i=0;A.vis={};A.ocu=!!espera;z.className='mz';
- z.innerHTML=A.L.map((k,i)=>`<figure class="mzc" data-k="${k}" style="z-index:${A.L.length-i};--g:${[0,-3.2,2.6,-1.6,3.6][i%5]}deg"><div class="sbimg"><span class="${albCl(k)}"><img alt="Figurita ${k}" draggable="false"></span></div>${albCr(k)?`<div class="mzt${albSu(k)?' su':''}"><img src="logo.png" alt="" draggable="false"><b>¿Qué será?</b></div>`:''}${n0(A.antes[k])?'':'<i class="mze" aria-hidden="true">&#9733;</i>'}</figure>`).join('');
- const m=d.querySelector('.sbm');m.append(z);z.querySelectorAll('.sbimg img').forEach((im,i)=>{im.addEventListener('load',()=>{const r=im.naturalWidth/im.naturalHeight,s=im.parentElement.style;s.width=Math.min(100,r*100)+'%';s.height=Math.min(100,100/r)+'%'});albFig(A.L[i]).then(x=>{if(x&&x.d)im.src=x.d})});
+ z.innerHTML='<i class="mzd"></i><i class="mzd"></i><i class="mzd"></i>'+A.L.map((k,i)=>`<figure class="mzc" data-k="${k}" style="z-index:${A.L.length-i}"><div class="sbimg"><span class="${albCl(k)}"><img alt="Figurita ${k}" draggable="false">${n0(A.antes[k])?'':'<i class="mze" aria-hidden="true">&#9733;</i>'}</span>${albCr(k)?`<div class="mzt${albSu(k)?' su':''}"><i></i><b>¿Qué será?</b></div>`:''}</div></figure>`).join('');
+ const m=d.querySelector('.sbm');m.append(z);z.querySelectorAll('.sbimg img').forEach((im,i)=>{im.addEventListener('load',()=>{const r=im.naturalWidth/im.naturalHeight,f=im.closest('.mzc');f.style.setProperty('--w',Math.min(100,r*100)+'%');f.style.setProperty('--h',Math.min(100,100/r)+'%');albMzAj()});albFig(A.L[i]).then(x=>{if(x&&x.d)im.src=x.d})});
  m.insertAdjacentHTML('beforeend','<button type="button" class="mzb iz" data-al="mzant" aria-label="Volver a la anterior" hidden>&lsaquo;</button><button type="button" class="mzb de" data-al="mzsig" aria-label="Retirar y ver la siguiente" hidden>&rsaquo;</button>');
  d.insertAdjacentHTML('beforeend','<button type="button" class="sbsal" data-al="mzfin" hidden>Ver todas &raquo;</button>');
  if(!espera){albMzPon();albMzVe()}return z}
+/* la siguiente se achica para no asomarse por los lados, y detrás se ven los bordes de las que faltan */
+function albMzAj(){const z=$('#alOv').querySelector('.mz');if(!z)return;const F=[...z.querySelectorAll('.mzc')],i=albAnt.i,t=F[i],g=(f,v)=>parseFloat(f.style.getPropertyValue(v))||100;if(!t)return;const W=g(t,'--w'),H=g(t,'--h');z.style.setProperty('--W',W+'%');z.style.setProperty('--H',H+'%');
+ F.forEach((f,j)=>f.style.setProperty('--s',j===i+1?Math.min(1,W/g(f,'--w'),H/g(f,'--h'))*.97:1));z.querySelectorAll('.mzd').forEach((e,j)=>e.classList.toggle('no',j>=F.length-1-i))}
 /* acomoda el mazo: títulos, flechas y la leyenda de abajo */
 function albMzPon(){const d=$('#alOv'),A=albAnt,k=A.L[A.i],ul=A.i===A.L.length-1,tp=albCr(k)&&!A.vis[A.i];
- d.querySelectorAll('.mzc').forEach((f,j)=>{f.classList.toggle('top',j===A.i);f.classList.toggle('ida',j<A.i);f.setAttribute('aria-hidden',j!==A.i)});
+ d.querySelectorAll('.mzc').forEach((f,j)=>{f.classList.toggle('top',j===A.i);f.classList.toggle('ida',j<A.i);f.classList.toggle('esp',j>A.i+1);f.setAttribute('aria-hidden',j!==A.i)});albMzAj();
  d.querySelector('.sbt').innerHTML=tp?'¿Cuál será?':albN(k)+' · '+h(albSec(k))+albTag(k);
  d.querySelector('.sbh').innerHTML=(tp?'&nbsp;':n0(A.antes[k])?'Repetida: la puedes intercambiar':'<i class="mzl">&#9733;</i> No está en tu álbum')+`<small>${A.i+1} de ${A.L.length}${ul?'':A.i?'':' · Desliza la figurita para ver la siguiente'}</small>`;
  d.querySelectorAll('.mzb,.sbsal').forEach(b=>b.hidden=false);d.querySelector('.mzb.iz').disabled=!A.i;
