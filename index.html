@@ -58,7 +58,7 @@ a{color:inherit}
 .wallet .meta{opacity:.8;font-size:14px}
 .bal{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .bal b{font-family:"Barlow Condensed";font-size:clamp(64px,9vw,96px);line-height:.9;color:#f2d13c}
-.bal span{font-weight:700;opacity:.9}
+.bal span{font-weight:700;opacity:.9}.balr{margin:8px 0 0;font-weight:600}.balr b{color:#f2d13c}
 .fan{position:relative;height:200px;margin:8px 0}
 .fan .bill{position:absolute;left:50%;bottom:10px;width:min(230px,62%);transform-origin:50% 260%;filter:drop-shadow(0 6px 8px #0005)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -428,7 +428,7 @@ dialog.albg{background:#0b1a13}.algr{position:absolute;inset:0;container-type:si
 .algr.gir .altrl button{touch-action:pan-x!important}
 @media(max-width:480px){.algt{gap:5px}.algt button{padding:6px 10px}.algt b{font-size:13px;white-space:nowrap}}
 .sbhoy{display:block;margin-top:6px;font-weight:800;color:#ffe04a}
-.bqmio{margin-bottom:16px}.bqtot{font-size:18px;margin:2px 0 12px}.bqtot b{font-size:40px;line-height:1}.bqdos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.bqdos>div{border:1px solid var(--line,#ccc);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}.bqdos b{font-size:28px;line-height:1.1}.bqdos small{opacity:.75}.bqmio details{margin-top:12px}
+.bqmio{margin-bottom:16px}.bqtot{font-size:18px;margin:2px 0 12px}.bqtot b{font-size:40px;line-height:1}.bqdos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.bqdos>div{border:1px solid var(--line,#ccc);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}.bqdos b{font-size:28px;line-height:1.1}.bqdos small{opacity:.75}.bqrec>div:first-child{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.bqrec b{font-size:36px}.bqmio details{margin-top:12px}
 .pllist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 12px;max-height:340px;overflow-y:auto;overflow-x:hidden;margin:8px 0}.pllist label{min-width:0;margin:0}.pllist label[hidden]{display:none}
 .eslg{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none}
 .gmap{width:100%;height:300px;border:0;border-radius:14px;margin-top:12px;display:block}.apoy{padding:0;overflow:hidden;border:2px solid #d4a72c;box-shadow:0 0 0 3px rgba(212,167,44,.18),0 6px 18px rgba(212,167,44,.18)}.apoy>summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;background:linear-gradient(135deg,#f7d774,#d4a72c 55%,#b8860b);color:#3a2a00}.apoy>summary small{opacity:.9!important}.apoy>summary .apoyc{opacity:1}.apoy[open]>summary{border-bottom:2px solid #d4a72c}.apoy .apoyb h5{color:#d4a72c}.apoy>summary::-webkit-details-marker,.nud>summary::-webkit-details-marker{display:none}.apoy>summary b{display:block;font-size:16px}.apoy>summary small{display:block;font-size:12.5px;opacity:.8}.apoyi{font-size:28px;line-height:1}.apoyc{margin-left:auto;transition:transform .2s;opacity:.7}details[open]>summary>.apoyc{transform:rotate(180deg)}.apoyb{padding:0 12px 12px}.apoyb h5{margin:14px 0 6px;font-size:14px}.nud{border:1px solid var(--line);border-radius:12px;margin:6px 0;background:var(--card)}.nud>summary{display:flex;align-items:center;gap:10px;padding:6px 10px;cursor:pointer;list-style:none}.nud>summary img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px;flex:none}.nud>summary b{font-size:14.5px}.nudc{display:grid;grid-template-columns:minmax(0,190px) 1fr;gap:14px;padding:4px 12px 12px}.nudc>img{width:100%;max-height:190px;object-fit:contain;background:#fff;border-radius:10px;cursor:zoom-in}.nudc p{margin:0 0 6px;font-size:13px;line-height:1.35}.nudc h6{margin:10px 0 4px;font-size:13.5px}.nudc ol{margin:0 0 8px;padding-left:20px;font-size:13.5px;line-height:1.4}.nudc ol li{margin:3px 0}.nudc em{display:block;margin-top:6px;font-size:9.5px;opacity:.6;font-style:normal}@media(max-width:560px){.nudc{grid-template-columns:1fr}}.manl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.manl a{display:block;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;color:inherit}.manl a small{display:block;font-size:11.5px;opacity:.75}
@@ -816,8 +816,8 @@ body:has(#chat:not([hidden])) #guia{display:none}
       </div>
     </div>
     <div class="grid2 mt">
-      <div class="panel"><div class="head"><div><h2>Ranking de unidades</h2><p>Pioneros por unidad en el periodo</p></div></div><div class="rows gold" id="unitRows"></div></div>
-      <div class="panel"><div class="head"><div><h2>Los que más tienen</h2><p>Top 10 de conquistadores</p></div><a class="btn sm" href="#banca">Banca</a></div><div class="rows gold" id="topRows"></div></div>
+      <div class="panel"><div class="head"><div><h2>Ranking de unidades</h2><p>Pioneros recolectados por cada unidad en el año</p></div></div><div class="rows gold" id="unitRows"></div></div>
+      <div class="panel"><div class="head"><div><h2>Los que más recolectaron</h2><p>Top 10 de conquistadores en el año</p></div><a class="btn sm" href="#banca">Banca</a></div><div class="rows gold" id="topRows"></div></div>
     </div>
     <div class="panel tinted mt"><div class="head"><h2>Nuestros ideales</h2></div>
       <div class="ideal">
@@ -873,7 +873,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
   </section>
 
   <section class="view" id="v-ranking">
-    <div class="head"><div><h2>Ranking del club</h2><p>Los conquistadores con más pioneros en el periodo elegido.</p></div><a class="btn sm" href="#banca">Ver la banca</a></div>
+    <div class="head"><div><h2>Ranking del club</h2><p>Los que más pioneros recolectaron en el año. Gastar o comprar no baja de puesto.</p></div><a class="btn sm" href="#banca">Ver la banca</a></div>
     <div class="podium" id="rkPod"></div>
     <div class="grid2 mt" style="align-items:start">
       <div class="panel"><h3>Todos los demás</h3><div class="rows" id="rkList" style="margin-top:12px"></div></div>
@@ -926,6 +926,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
           <div class="billbtns" id="bkBills"></div>
           <div class="acts"><span class="amt pos" id="bkAmt">+0</span><button type="button" class="sm" id="bkClr">Limpiar</button></div>
           <label for="bkMot">Motivo<input id="bkMot" list="motivos" placeholder="Puntualidad, Biblia, uniforme…"></label>
+          <label for="bkTipo" id="bkTipoL" hidden>¿Por qué se cobra?<select id="bkTipo"><option value="g">Compra o gasto: no baja su ranking</option><option value="d">Falta, descuento o corrección: también baja su ranking</option></select></label>
           <datalist id="motivos"><option>Puntualidad</option><option>Asistencia</option><option>Biblia</option><option>Gorro</option><option>Uniformidad</option><option>Tareas</option><option>Juego</option><option>Unidad completa</option><option>Invitó a un amigo</option><option>Lectura bíblica</option><option>Descuento</option><option>Compra en tienda</option></datalist>
           <button type="button" class="pri" id="bkGo">Registrar</button>
         </div>
@@ -935,7 +936,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
     <div class="panel noadm" style="margin-bottom:24px" id="misPed"></div>
     <div class="panel" style="margin-bottom:24px"><div class="head"><div><h3>Los que más pioneros consiguieron este mes</h3><p id="bkMes"></p></div></div><div class="vbars" id="bkChart"></div></div>
     <div class="head"><h3>Billeteras</h3><div class="acts" style="flex:1;justify-content:flex-end"><input id="bkQ" placeholder="Buscar nombre" style="max-width:220px"><select id="bkU" style="max-width:180px"></select></div></div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>Unidad</th><th>Clase</th><th class="r">Saldo</th><th>Billetes</th><th class="adm"></th></tr></thead><tbody id="bkTb"></tbody></table></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>Unidad</th><th>Clase</th><th class="r">Recolectados</th><th class="r">Para usar</th><th>Billetes</th><th class="adm"></th></tr></thead><tbody id="bkTb"></tbody></table></div>
     <h3 style="margin:28px 0 10px">Movimientos del periodo</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Nombre</th><th>Motivo</th><th class="r">Pioneros</th><th class="adm"></th></tr></thead><tbody id="movTb"></tbody></table></div>
   </section>
@@ -1106,7 +1107,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
   <section class="view" id="v-informes">
     <div class="head"><div><h2>Informes del club</h2><p>Resumen en vivo del periodo y los informes de la directiva.</p></div><div class="acts"><button id="infCopy">Copiar resumen</button><button class="adm pri" data-act="new" data-col="informes">Nuevo informe</button></div></div>
     <div class="stats" id="infStats"></div>
-    <div class="scroll" style="margin-bottom:28px"><table class="stack"><thead><tr><th>Unidad</th><th class="r">Miembros</th><th class="r">Pioneros</th><th class="r">Promedio</th><th class="r">Especialidades</th></tr></thead><tbody id="infTb"></tbody></table></div>
+    <div class="scroll" style="margin-bottom:28px"><table class="stack"><thead><tr><th>Unidad</th><th class="r">Miembros</th><th class="r">Pioneros recolectados</th><th class="r">Promedio</th><th class="r">Especialidades</th></tr></thead><tbody id="infTb"></tbody></table></div>
     <div class="list" id="infList"></div>
   </section>
 
@@ -1141,6 +1142,6 @@ body:has(#chat:not([hidden])) #guia{display:none}
 <div id="avc" class="avc" role="dialog" aria-label="Ayuda del club" hidden></div><div id="guia" hidden><div class="gub" role="status" aria-live="polite"><p id="guX"></p><div class="gua"><button type="button" id="guC">Entendido</button><button type="button" id="guQ">Ocultar guía</button></div></div><button type="button" id="guB" aria-label="Guía del club: toca para ver una ayuda de esta pestaña"><img id="guI" alt="" width="400" height="520"></button></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261225r"></script><script src="backend.js?v=20261225r"></script><script src="preguntas.js?v=20261225r"></script><script src="especialidades.js?v=20261225r"></script><script src="avatares.js?v=20261225r"></script><script src="app.js?v=20261225r"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261225s"></script><script src="backend.js?v=20261225s"></script><script src="preguntas.js?v=20261225s"></script><script src="especialidades.js?v=20261225s"></script><script src="avatares.js?v=20261225s"></script><script src="app.js?v=20261225s"></script>
 </body>
 </html>

@@ -56,27 +56,33 @@ const bloqPre=()=>{const m=sesM();return preApertura()&&!!m&&!((S.config&&S.conf
 const pv=(m,k)=>pvAt(m,k,P);
 const pvAt=(m,k,per)=>{const o=m&&m.p&&m.p[per];if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];if(k==='unidad')return m.unidad||'';
  if(k==='clase'&&per!==BASE&&+per>+BASE){const pr=pvAt(m,'clase',String(+per-1));if(pr==='Agrupada')return pr;const i=Math.max(CLASES.indexOf(pr),invMax(m,per));return i<0?pr:i>=5?CLASES[5]:CLASES[i+1]}if(per===BASE)return k==='saldo'?n0(m.saldo):(m[k]||'');return k==='saldo'?0:''};
-let BON={};
+let BON={},GEX={};
 const base=m=>n0(pv(m,'saldo'));
 const sal=m=>base(m)+(BON[m.id]||0);
+/* dos cuentas distintas: sal = lo que le queda para usar; rec = todo lo que recolectó en el año, aunque ya lo haya gastado (con esto se hacen los rankings).
+   Lo gastado se guarda en su ficha (p[per].gas) y lo que sale de extras() marcado con g va en GEX. p[per].ini = saldo que trajo del año anterior, que no cuenta como recolectado.
+   Las faltas y los descuentos no son gastos: bajan las dos cuentas */
+const gasB=m=>n0(pv(m,'gas'));
+const gasto=m=>gasB(m)+(GEX[m.id]||0);
+const rec=m=>sal(m)+gasto(m)-n0(pv(m,'ini'));
 /* físico: billetes registrados a su nombre que todavía no cobró; digital: el resto de su saldo (lo que puede gastar en la página) */
 const bilDe=m=>(S.bilreg||[]).filter(r=>r.mid===m.id&&!r.cob&&r.per===P);
 const fis=m=>bilDe(m).reduce((s,r)=>s+n0(r.v),0);
 const dig=m=>sal(m)-fis(m);
 const pedBil=m=>(S.bilped||[]).filter(p=>p.mid===m.id&&p.per===P).sort((a,b)=>n0(b.t)-n0(a.t));
 /* pioneros earned by attendance, Bible class, activities and daily questions */
-function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src)=>{monto=n0(monto);if(mid&&monto){const d=pd(fecha);out.push({mid,monto,motivo,fecha,src,t:d?d.getTime()+43200000:0})}};
+function extras(per){const out=[];const add=(mid,monto,motivo,fecha,src,g)=>{monto=n0(monto);if(mid&&monto){const d=pd(fecha);out.push({mid,monto,motivo,fecha,src,t:d?d.getTime()+43200000:0,...(g?{g:1}:{})})}};
  asExtras(per,add);
- (S.copo||[]).filter(o=>perOf(o)===per).forEach(o=>add(o.mid,-Math.abs(n0(o.monto)),'Intento extra de examen'+(o.txt?': '+o.txt:''),o.fecha,'co'));
- (S.reqopo||[]).filter(o=>perOf(o)===per).forEach(o=>add(o.mid,-Math.abs(n0(o.monto)),'Oportunidad para un requisito vencido'+(o.txt?': '+o.txt:''),o.fecha,'ro'));
+ (S.copo||[]).filter(o=>perOf(o)===per).forEach(o=>add(o.mid,-Math.abs(n0(o.monto)),'Intento extra de examen'+(o.txt?': '+o.txt:''),o.fecha,'co',1));
+ (S.reqopo||[]).filter(o=>perOf(o)===per).forEach(o=>add(o.mid,-Math.abs(n0(o.monto)),'Oportunidad para un requisito vencido'+(o.txt?': '+o.txt:''),o.fecha,'ro',1));
  S.clasebiblica.filter(c=>perOf(c)===per).forEach(c=>Object.entries(c.regs||{}).forEach(([mid,r])=>add(mid,(r&&r.a?n0(c.pa):0)+n0(r&&r.x),'Clase bíblica'+(c.tema?': '+c.tema:''),c.fecha,'cb')));
  S.participa.filter(p=>perOf(p)===per).forEach(p=>Object.entries(p.part||{}).forEach(([mid,v])=>add(mid,v,'Actividad: '+(p.titulo||''),p.fecha,'ev')));
  S.respuestas.filter(r=>perOf(r)===per&&r.ok).forEach(r=>add(r.mid,r.pts,'Pregunta del día',r.fecha,'q'));
  (S.retos||[]).filter(r=>perOf(r)===per&&r.estado==='aprobado').forEach(r=>add(r.mid,n0(r.pts)||10,'Reto del día',r.fecha,'rt'));
  (S.espeval||[]).filter(e=>perOf(e)===per).forEach(e=>Object.entries(e.premios||{}).forEach(([mid,v])=>add(mid,v,'Especialidad: '+(e.nombre||''),e.fecha,'es')));
  {const vis={};(S.fotoperf||[]).filter(f=>f.estado==='ok').sort((a,b)=>n0(a.okT)-n0(b.okT)).forEach(f=>{const k=f.mid+'|'+f.tipo;if(vis[k])return;vis[k]=1;if(f.okPer===per)add(f.mid,30,'Foto de perfil aprobada ('+(FPT[f.tipo]||f.tipo)+')',f.okF,'foto')})}
- [...(S.bilreg||[]),...(S.bilhist||[])].forEach(r=>{if(r.per===per&&!r.ret)add(r.mid,n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' registrado',r.f,'bq');if(r.cob&&r.cob.per===per&&!r.cob.dep)add(r.mid,-n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' cobrado'+(r.cob.porN?' por '+r.cob.porN:'')+(r.cob.mot?': '+r.cob.mot:''),r.cob.f,'bq')});
- (S.albm||[]).forEach(a=>{const g=(a.g||{})[per];if(g&&g.m)add(a.mid,-n0(g.m),'Álbum del club: '+[n0(g.s)?g.s+(g.s===1?' sobre':' sobres'):'',n0(g.u)?g.u+(g.u===1?' figurita elegida':' figuritas elegidas'):''].filter(Boolean).join(' y '),g.f,'alb')});
+ [...(S.bilreg||[]),...(S.bilhist||[])].forEach(r=>{if(r.per===per&&!r.ret)add(r.mid,n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' registrado',r.f,'bq');if(r.cob&&r.cob.per===per&&!r.cob.dep)add(r.mid,-n0(r.v),'Billete '+(r.s||'N.º '+r.n)+' cobrado'+(r.cob.porN?' por '+r.cob.porN:'')+(r.cob.mot?': '+r.cob.mot:''),r.cob.f,'bq',1)});
+ (S.albm||[]).forEach(a=>{const g=(a.g||{})[per];if(g&&g.m)add(a.mid,-n0(g.m),'Álbum del club: '+[n0(g.s)?g.s+(g.s===1?' sobre':' sobres'):'',n0(g.u)?g.u+(g.u===1?' figurita elegida':' figuritas elegidas'):''].filter(Boolean).join(' y '),g.f,'alb',1)});
  return out}
 const bonusOf=per=>{const b={};extras(per).forEach(x=>b[x.mid]=(b[x.mid]||0)+x.monto);return b};
 const updM=(id,o)=>db.doc('miembros/'+id).update({p:{[P]:o}});
@@ -203,17 +209,19 @@ function memberOpts(first,list){const g={};(list||S.miembros).slice().sort(byNam
 function fillSelect(el,html){const v=el.value;el.innerHTML=html;if([...el.options].some(o=>o.value===v))el.value=v}
 
 /* ---------- banca ---------- */
-async function ajustar(mid,monto,motivo){
+/* gas = true: es una compra o un gasto (baja lo que le queda, no lo que recolectó) */
+async function ajustar(mid,monto,motivo,gas){
  const m=mAny(mid);if(!m)return;
- await updM(mid,{saldo:base(m)+monto});
- await db.collection('movimientos').add({mid,nombre:m.nombre||'',unidad:pv(m,'unidad'),monto,motivo:motivo||'',per:P,t:Date.now()});
+ await updM(mid,{saldo:base(m)+monto,...(gas?{gas:gasB(m)-monto}:{})});
+ await db.collection('movimientos').add({mid,nombre:m.nombre||'',unidad:pv(m,'unidad'),monto,motivo:motivo||'',per:P,t:Date.now(),...(gas?{g:1}:{})});
 }
 $('#bkBills').innerHTML=BTN.map(v=>`<button type="button" data-v="${v}" aria-label="Sumar ${v}">${bill(v)}</button>`).join('');
 const showAmt=()=>{const e=$('#bkAmt');e.textContent=(st.bkSign>0?'+':'−')+st.bkAmt;e.className='amt '+(st.bkSign>0?'pos':'neg')};
 $('#bkBills').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;st.bkAmt+=+b.dataset.v;showAmt()};
 $('#bkClr').onclick=()=>{st.bkAmt=0;showAmt()};
-$('#bkAb').onclick=()=>{st.bkSign=1;$('#bkAb').classList.add('on');$('#bkCo').classList.remove('on');showAmt()};
-$('#bkCo').onclick=()=>{st.bkSign=-1;$('#bkCo').classList.add('on');$('#bkAb').classList.remove('on');showAmt()};
+$('#bkAb').onclick=()=>{st.bkSign=1;$('#bkAb').classList.add('on');$('#bkCo').classList.remove('on');$('#bkTipoL').hidden=true;showAmt()};
+$('#bkCo').onclick=()=>{st.bkSign=-1;$('#bkCo').classList.add('on');$('#bkAb').classList.remove('on');$('#bkTipoL').hidden=false;showAmt()};
+$('#bkMot').addEventListener('change',e=>{const t=e.target.value;if(/descuento|falta|sanci|correc/i.test(t))$('#bkTipo').value='d';else if(/compra|gasto|tienda/i.test(t))$('#bkTipo').value='g'});
 /* varios miembros a la vez (por ejemplo, los ganadores de un juego) */
 const bkMulT=()=>{const mu=$('#bkMul');if(!mu)return;mu.hidden=$('#bkM').value!=='multi';if(mu.hidden||mu.dataset.on)return;mu.dataset.on=1;const g={};S.miembros.slice().sort(byName).forEach(m=>{const u=pv(m,'unidad')||'Sin unidad';(g[u]=g[u]||[]).push(m)});
  mu.innerHTML='<p class="note" style="margin:0 0 6px">Marca a los que ganan (por ejemplo, el equipo ganador del juego).</p>'+Object.keys(g).sort().map(u=>`<fieldset class="fl"><legend>${h(u)}</legend>${g[u].map(m=>`<label class="ck"><input type="checkbox" value="${h(m.id)}">${h(short(m.nombre))}</label>`).join('')}</fieldset>`).join('')};
@@ -224,7 +232,7 @@ $('#bkGo').onclick=async()=>{
  const ids=to==='multi'?[...document.querySelectorAll('#bkMul input:checked')].map(x=>x.value):to.startsWith('g:')?S.miembros.filter(m=>pv(m,'unidad')&&UGEN(pv(m,'unidad'))===to.slice(2)).map(m=>m.id):to.startsWith('u:')?S.miembros.filter(m=>pv(m,'unidad')===to.slice(2)).map(m=>m.id):[to];
  if(!ids.length){toast('Marca al menos un miembro.');return}
  const btn=$('#bkGo');btn.disabled=true;
- const ok=await act(async()=>{for(const id of ids)await ajustar(id,amt,mot)});
+ const ok=await act(async()=>{for(const id of ids)await ajustar(id,amt,mot,amt<0&&$('#bkTipo').value==='g')});
  btn.disabled=false;if(ok){const mu=$('#bkMul');if(mu)mu.querySelectorAll('input:checked').forEach(x=>x.checked=false);toast(`Registrado ${amt>0?'+':''}${amt} a ${ids.length} ${ids.length>1?'miembros':'miembro'}`);st.bkAmt=0;showAmt();$('#bkMot').value=''}
 };
 $('#bkQ').oninput=()=>render();$('#bkU').onchange=()=>render();
@@ -315,17 +323,17 @@ function renderInicio(){
  const movs=m?[...S.movimientos.filter(x=>x.mid===m.id&&inP(x)),...extras(P).filter(x=>x.mid===m.id)].sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,5):[];
  w.innerHTML=`<div><div class="nm">${m?h(m.nombre):'Banca del club'}</div><div class="meta">${m?h([pv(m,'unidad')&&'Unidad '+pv(m,'unidad'),pv(m,'clase'),m.cargo,'periodo '+P].filter(Boolean).join(', ')):(isGuest()?'Inicia sesión para ver tu billetera.':'Elige tu nombre arriba para ver tu billetera.')+' Periodo '+h(P)}</div></div>
  <div class="fan">${fan||'<p class="meta" style="padding-top:70px;text-align:center">Aún no hay pioneros aquí</p>'}</div>
- <div><div class="bal"><b>${sv}</b><span>pioneros${m?'':' en circulación'}</span></div><div class="chips" style="margin-top:8px">${chipsOf(sv)}</div>
+ <div><div class="bal"><b>${sv}</b><span>pioneros ${m?'para usar':'en circulación'}</span></div>${m?`<p class="balr">&#127942; Recolectaste <b>${rec(m)}</b> en ${h(P)}${gasto(m)>0?` y gastaste <b>${gasto(m)}</b>`:''}</p>`:''}<div class="chips" style="margin-top:8px">${chipsOf(sv)}</div>
  ${m?`<ul class="wmov">${movs.map(x=>`<li><span>${h(fT(x.t))} ${h(x.motivo)}</span><b class="num">${x.monto>0?'+':''}${h(x.monto)}</b></li>`).join('')||'<li><span>Sin movimientos en este periodo</span></li>'}</ul>`:''}</div>`;
  const prox=S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).slice(0,5);
  $('#proxList').innerHTML=prox.map(e=>{const d=pd(e.fecha);return `<li><div class="dd"><b>${d?d.getDate():''}</b><small>${h(d?d.toLocaleDateString('es-PE',{month:'short'}):'')}</small></div><div><strong>${h(e.titulo)}</strong><p>${h([e.hora,e.lugar].filter(Boolean).join(', '))}</p>${e.premio?`<span class="tag p">+${h(e.premio)} pioneros</span>`:''}</div></li>`}).join('')||'<li class="nopro">'+empty('No hay actividades programadas por ahora. Cuando la directiva agregue una, aparecerá aquí.')+'</li>';
  const ur=unitTotals(),mx=Math.max(1,...ur.map(x=>x[1]));
- $('#unitRows').innerHTML=ur.map(([k,v],i)=>{const ms=S.miembros.filter(x=>(pv(x,'unidad')||'Sin unidad')===k).sort((a,b)=>sal(b)-sal(a));
-  return `<details class="ur"${i===0?' open':''}><summary class="row"><span class="who2"><b class="pos">${i+1}°</b>${ulogo(k)?`<img class="ulg s" src="${h(ulogo(k))}" alt="">`:''}${h(k)} <small class="note">${ms.length}</small></span><div class="track"><i style="width:${v/mx*100}%"></i></div><span class="num">${v}</span></summary><ol class="urm">${ms.map(x=>`<li>${av(x,'s')}<span title="${h(x.nombre)}">${h(short(x.nombre))}</span><span class="note">${h(pv(x,'clase'))}</span><b class="num">${sal(x)}</b></li>`).join('')}</ol></details>`}).join('')||empty('Agrega miembros para ver el ranking.');
- const top=S.miembros.slice().sort((a,b)=>sal(b)-sal(a)).slice(0,10),mt=Math.max(1,...top.map(sal));
- $('#topRows').innerHTML=top.map((x,i)=>`<div class="row"><span title="${h(x.nombre)}" class="who2"><b class="pos">${i+1}°</b>${av(x,'s')}${h(short(x.nombre))}</span><div class="track"><i style="width:${sal(x)/mt*100}%"></i></div><span class="num">${sal(x)}</span></div>`).join('')||empty('Sin miembros.');
+ $('#unitRows').innerHTML=ur.map(([k,v],i)=>{const ms=S.miembros.filter(x=>(pv(x,'unidad')||'Sin unidad')===k).sort((a,b)=>rec(b)-rec(a));
+  return `<details class="ur"${i===0?' open':''}><summary class="row"><span class="who2"><b class="pos">${i+1}°</b>${ulogo(k)?`<img class="ulg s" src="${h(ulogo(k))}" alt="">`:''}${h(k)} <small class="note">${ms.length}</small></span><div class="track"><i style="width:${v/mx*100}%"></i></div><span class="num">${v}</span></summary><ol class="urm">${ms.map(x=>`<li>${av(x,'s')}<span title="${h(x.nombre)}">${h(short(x.nombre))}</span><span class="note">${h(pv(x,'clase'))}</span><b class="num">${rec(x)}</b></li>`).join('')}</ol></details>`}).join('')||empty('Agrega miembros para ver el ranking.');
+ const top=S.miembros.slice().sort((a,b)=>rec(b)-rec(a)).slice(0,10),mt=Math.max(1,...top.map(rec));
+ $('#topRows').innerHTML=top.map((x,i)=>`<div class="row"><span title="${h(x.nombre)}" class="who2"><b class="pos">${i+1}°</b>${av(x,'s')}${h(short(x.nombre))}</span><div class="track"><i style="width:${rec(x)/mt*100}%"></i></div><span class="num">${rec(x)}</span></div>`).join('')||empty('Sin miembros.');
 }
-const unitTotals=()=>{const u={};S.miembros.forEach(x=>{const k=pv(x,'unidad')||'Sin unidad';u[k]=(u[k]||0)+sal(x)});return Object.entries(u).sort((a,b)=>b[1]-a[1])};
+const unitTotals=()=>{const u={};S.miembros.forEach(x=>{const k=pv(x,'unidad')||'Sin unidad';u[k]=(u[k]||0)+rec(x)});return Object.entries(u).sort((a,b)=>b[1]-a[1])};
 const FBCLUB='https://www.facebook.com/profile.php?id=100064883672956';
 const FBPOST='https://www.facebook.com/permalink.php?story_fbid=1353974316775345&id=100064883672956';
 const REDES=[['facebook','Facebook','#1877f2'],['instagram','Instagram','#c13584'],['tiktok','TikTok','#111'],['youtube','YouTube','#c4302b']];
@@ -389,22 +397,22 @@ function renderUnidad(){
  $('#unPills').innerHTML=`<button class="${st.unSel==='__gen'?'on':''}" data-act="unsel" data-v="__gen">&#127942; General</button>`+us.map(u=>`<button class="${u===st.unSel?'on':''}${u===myUnit()?' mine':''}" data-act="unsel" data-v="${h(u)}">${ulogo(u)?`<img class="plg" src="${h(ulogo(u))}" alt="">`:''}${h(u)}</button>`).join('');
  const gen=st.unSel==='__gen';$('#unGen').hidden=!gen;$('#unOne').hidden=gen;const uf=$('#unForm');if(uf){uf.hidden=!gen;if(gen)uf.innerHTML=encHtml()+formHtml()}const ut=$('#unToca');if(ut)ut.innerHTML=gen?'':unTocaHtml(st.unSel);if(gen){renderUGen();return}
  const u=st.unSel,info=S.unidades.find(x=>x.nombre===u)||{};const ue=canUnit(u);document.body.classList.toggle('p-ucons',ue&&!admin);
- const ms=S.miembros.filter(x=>pv(x,'unidad')===u).sort((a,b)=>sal(b)-sal(a));
- const tot=ms.reduce((s,x)=>s+sal(x),0),rank=unitTotals().findIndex(x=>x[0]===u)+1;
+ const ms=S.miembros.filter(x=>pv(x,'unidad')===u).sort((a,b)=>rec(b)-rec(a));
+ const tot=ms.reduce((s,x)=>s+rec(x),0),rank=unitTotals().findIndex(x=>x[0]===u)+1;
  const cons=S.lideres.filter(l=>l.unidad===u);
  const esp=S.especialidades.filter(e=>inP(e)&&ms.some(x=>x.id===e.mid)).length;
  const lg=ulogo(u);
  $('#unCard').innerHTML=`<div class="ulhead">${lg?`<img class="ulg" src="${h(lg)}" alt="Logo de la unidad ${h(u)}">`:''}<div><h2>Unidad ${h(u)}</h2><div class="acts adm ulogo-ed" style="margin-top:6px"><label class="btn sm">${lg?'Cambiar logo':'Subir logo'}<input type="file" accept="image/*" data-ulogo="${h(u)}" hidden></label>${lg?`<button class="sm" data-act="ulogodel" data-v="${h(u)}">Quitar logo</button>`:(info.img==='none'&&UNIDADES0.includes(u)?`<button class="sm" data-act="ulogores" data-v="${h(u)}">Usar mascota</button>`:'')}</div></div></div>${consHtml(u)}${ms.length<uMin()&&(canUnit(u)||myUnit()===u)?`<div class="aviso" style="margin:10px 0">&#9888; La unidad tiene ${ms.length} ${ms.length===1?'integrante':'integrantes'}; el mínimo es ${uMin()}. Inviten a nuevos conquistadores: si no llegan al mínimo ${uPlazo()?'hasta el '+h(fD(uPlazo(),{day:'numeric',month:'long',year:'numeric'})):'en el plazo que fije la directiva'}, la unidad se unirá a otra del mismo género.</div>`:''}${info.lema?`<p><b>Lema:</b> ${h(info.lema)}</p>`:''}${uFicha(u,info,ms)}${info.desc?`<p style="white-space:pre-wrap">${h(info.desc)}</p>`:''}${info.grito?`<div class="aviso" style="margin:12px 0">${h(info.grito)}</div>`:''}
- <div class="stats" style="margin:14px 0"><div><b>${ms.length}</b><span>integrantes</span></div><div><b>${tot}</b><span>pioneros</span></div><div><b>${rank||'-'}°</b><span>en el ranking</span></div><div><b>${esp}</b><span>especialidades</span></div></div>
+ <div class="stats" style="margin:14px 0"><div><b>${ms.length}</b><span>integrantes</span></div><div><b>${tot}</b><span>pioneros recolectados</span></div><div><b>${rank||'-'}°</b><span>en el ranking</span></div><div><b>${esp}</b><span>especialidades</span></div></div>
  
  <div class="acts"><button class="adm sm" data-act="${info.id?'edit':'newunit'}" data-col="unidades" data-id="${h(info.id||'')}" data-v="${h(u)}">Editar unidad</button><button class="own sm" data-act="unadd">Añadir unidad</button><button class="own sm dan" data-act="unrem" data-v="${h(u)}">Quitar esta unidad</button></div>`;
- const mx=Math.max(1,...ms.map(sal));
- $('#unRows').innerHTML=ms.map((x,i)=>`<div class="row"><span title="${h(x.nombre)}" class="who2"><b class="pos">${i+1}°</b>${h(short(x.nombre))}${cdaIds()[1].includes(x.id)?' <span title="Conquistador del año">&#11088;</span>':''}${pv(x,'cargoU')?`<span class="cu">${h(pv(x,'cargoU'))}</span>`:''}</span><div class="track"><i style="width:${sal(x)/mx*100}%"></i></div><span class="num">${sal(x)}</span></div>`).join('')||empty('Esta unidad no tiene integrantes en el periodo.');
+ const mx=Math.max(1,...ms.map(rec));
+ $('#unRows').innerHTML=ms.map((x,i)=>`<div class="row"><span title="${h(x.nombre)}" class="who2"><b class="pos">${i+1}°</b>${h(short(x.nombre))}${cdaIds()[1].includes(x.id)?' <span title="Conquistador del año">&#11088;</span>':''}${pv(x,'cargoU')?`<span class="cu">${h(pv(x,'cargoU'))}</span>`:''}</span><div class="track"><i style="width:${rec(x)/mx*100}%"></i></div><span class="num">${rec(x)}</span></div>`).join('')||empty('Esta unidad no tiene integrantes en el periodo.');
  $('#unPos').textContent=ms.length?`Clases: ${[...new Set(ms.map(x=>pv(x,'clase')).filter(Boolean))].join(', ')||'sin asignar'}`:'';
  $('#unMemT').textContent='Integrantes de '+u;
  $('#unMems').innerHTML=ms.slice().sort(byName).map(x=>{const ne=S.especialidades.filter(e=>inP(e)&&e.mid===x.id).length;const c=pv(x,'clase');
   const cu=pv(x,'cargoU');
-  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cdaB(x.id)}${cumChip(x.id)}${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${sal(x)} pioneros${ne?`, ${ne} esp.`:''}</span>${fpCan()?`<button type="button" class="sm" data-fp="dlg" data-mid="${h(x.id)}">&#128247; Foto</button>`:''}${unifSee()?`<button type="button" class="sm" data-act="unif" data-id="${h(x.id)}">&#128085; Uniforme y banda</button>`:''}${contHtml(x.id)}<label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
+  return `<div class="mem">${av(x,'l')}<b>${h(x.nombre)}</b>${cdaB(x.id)}${cumChip(x.id)}${cu?`<span class="cu">${h(cu)}</span>`:''}<span class="tag" style="${c?`background:${CC[c]};color:${ccT(c)}`:''}">${c?pin(c):''}${h(c||'Sin clase')}</span><span class="note">${rec(x)} recolectados${ne?`, ${ne} esp.`:''}</span>${fpCan()?`<button type="button" class="sm" data-fp="dlg" data-mid="${h(x.id)}">&#128247; Foto</button>`:''}${unifSee()?`<button type="button" class="sm" data-act="unif" data-id="${h(x.id)}">&#128085; Uniforme y banda</button>`:''}${contHtml(x.id)}<label class="adm" style="width:100%">Cargo en la unidad<select data-cargou="${h(x.id)}">${opts(['',...RU],cu)}</select></label><div class="acts adm" style="justify-content:center"><label class="btn sm">${okUrl(x.img)?'Cambiar foto':'Subir foto'}<input type="file" accept="image/*" data-img="miembros/${h(x.id)}" hidden></label><button class="sm" data-act="memcons" data-id="${h(x.id)}">Editar</button></div></div>`}).join('')||empty('Sin integrantes en '+P+'.');
  $('#unCargos').innerHTML=RU.map(r=>{const who=ms.filter(x=>pv(x,'cargoU')===r);return `<div class="item"><div class="price"><h3>${h(r)}</h3>${who.length?who.map(x=>`<span class="cu">${h(short(x.nombre))}</span>`).join(''):'<span class="tag">Sin asignar</span>'}</div><p>${h(RESP[r])}</p></div>`}).join('');
  renderRin(u);renderRetos(u);
 }
@@ -413,15 +421,15 @@ function renderBanca(){
  fillSelect($('#bkU'),'<option value="">Todas las unidades</option>'+unidades().map(u=>`<option>${h(u)}</option>`).join(''));
  const q=$('#bkQ').value.toLowerCase(),uf=$('#bkU').value;
  const ms=S.miembros.filter(m=>(!uf||pv(m,'unidad')===uf)&&String(m.nombre||'').toLowerCase().includes(q)).sort((a,b)=>sal(b)-sal(a));
- $('#bkTb').innerHTML=ms.map(m=>`<tr><td><b>${h(m.nombre)}</b></td><td>${h(pv(m,'unidad'))}</td><td>${h(pv(m,'clase'))}</td><td class="r num">${sal(m)}</td><td><div class="chips">${chipsOf(sal(m))}</div></td><td class="adm r"><button class="sm" data-act="edit" data-col="miembros" data-id="${h(m.id)}">Editar</button></td></tr>`).join('')||`<tr><td colspan="6">${empty('Sin miembros.')}</td></tr>`;
+ $('#bkTb').innerHTML=ms.map(m=>`<tr><td><b>${h(m.nombre)}</b></td><td>${h(pv(m,'unidad'))}</td><td>${h(pv(m,'clase'))}</td><td class="r num">${rec(m)}</td><td class="r num"><b>${sal(m)}</b></td><td><div class="chips">${chipsOf(sal(m))}</div></td><td class="adm r"><button class="sm" data-act="edit" data-col="miembros" data-id="${h(m.id)}">Editar</button></td></tr>`).join('')||`<tr><td colspan="7">${empty('Sin miembros.')}</td></tr>`;
  const ex=extras(P);
  const mes=hoy().slice(0,7),gan={};
- [...S.movimientos.filter(x=>inP(x)&&x.monto>0&&x.t&&new Date(x.t).toISOString().slice(0,7)===mes),...ex.filter(x=>String(x.fecha||'').slice(0,7)===mes)].forEach(x=>gan[x.mid]=(gan[x.mid]||0)+n0(x.monto));
+ [...S.movimientos.filter(x=>inP(x)&&x.monto>0&&!x.g&&x.t&&new Date(x.t).toISOString().slice(0,7)===mes),...ex.filter(x=>!x.g&&String(x.fecha||'').slice(0,7)===mes)].forEach(x=>gan[x.mid]=(gan[x.mid]||0)+n0(x.monto));
  const g5=Object.entries(gan).map(([k,v])=>[mById(k),v]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]).slice(0,5),gm=Math.max(1,...g5.map(x=>x[1]));
  $('#bkMes').textContent=new Date().toLocaleDateString('es-PE',{month:'long',year:'numeric'});
  $('#bkChart').innerHTML=g5.map(([m,v],i)=>`<div class="vb"><span class="num">+${v}</span><i style="height:${Math.max(6,v/gm*100)}%;${i===0?'background:var(--gold)':''}"></i>${av(m,'s')}<small title="${h(m.nombre)}">${h(short(m.nombre))}</small></div>`).join('')||empty('Aún nadie ganó pioneros este mes.');
  const mv=[...S.movimientos.filter(inP),...ex.map(x=>({...x,nombre:(mById(x.mid)||{}).nombre||'',auto:1}))].sort((a,b)=>n0(b.t)-n0(a.t));
- $('#movTb').innerHTML=mv.slice(0,100).map(x=>`<tr><td>${h(fT(x.t))}</td><td>${h(x.nombre)}</td><td>${h(x.motivo)}${x.auto?' <span class="tag">automático</span>':''}</td><td class="r num ${x.monto>0?'plus':'minus'}">${x.monto>0?'+':''}${h(x.monto)}</td><td class="adm r">${x.auto?'':`<button class="sm" data-act="undo" data-id="${h(x.id)}">Revertir</button>`}</td></tr>`).join('')||`<tr><td colspan="5">${empty('Aún no hay movimientos en este periodo.')}</td></tr>`;
+ $('#movTb').innerHTML=mv.slice(0,100).map(x=>`<tr><td>${h(fT(x.t))}</td><td>${h(x.nombre)}</td><td>${h(x.motivo)}${x.auto?' <span class="tag">automático</span>':''}${x.g?' <span class="tag">gasto</span>':''}</td><td class="r num ${x.monto>0?'plus':'minus'}">${x.monto>0?'+':''}${h(x.monto)}</td><td class="adm r">${x.auto?'':`<button class="sm" data-act="undo" data-id="${h(x.id)}">Revertir</button>`}</td></tr>`).join('')||`<tr><td colspan="5">${empty('Aún no hay movimientos en este periodo.')}</td></tr>`;
  const pend=S.pedidos.filter(p=>p.estado==='pendiente');
  $('#pedAdm').innerHTML=pend.map(p=>{const m=mById(p.mid);const okS=m&&dig(m)>=n0(p.precio);return `<div class="file n"><div><strong>${h(p.art)}</strong><small>${h(p.nombre)}, ${h(p.precio)} pioneros${m?`, tiene ${dig(m)} digitales`:''}${okS?'':' (saldo insuficiente)'}</small></div><div class="acts"><button class="sm pri" data-act="aprobar" data-id="${h(p.id)}"${okS?'':' disabled'}>Aprobar</button><button class="sm" data-act="rechazar" data-id="${h(p.id)}">Rechazar</button></div></div>`}).join('')||empty('No hay pedidos pendientes.');
  const mine=S.pedidos.filter(p=>p.mid===yo).slice(0,8);
@@ -709,7 +717,7 @@ function stats(){
  const mv=S.movimientos.filter(inP);
  return {mi:S.miembros.filter(m=>pv(m,'unidad')).length,tot:S.miembros.reduce((s,x)=>s+sal(x),0),ab:mv.filter(x=>x.monto>0).reduce((s,x)=>s+x.monto,0),co:-mv.filter(x=>x.monto<0).reduce((s,x)=>s+x.monto,0),pe:S.pedidos.filter(p=>p.estado==='entregado'&&inP(p)).length,ev:S.eventos.filter(e=>inP(e)&&(e.fecha||'')<hoy()).length,es:S.especialidades.filter(inP).length,inv:S.investidura.filter(i=>inP(i)&&i.estado==='Investido').length};
 }
-function unitTable(){const u={};S.miembros.forEach(x=>{const k=pv(x,'unidad')||'Sin unidad';u[k]=u[k]||[0,0,0];u[k][0]++;u[k][1]+=sal(x);u[k][2]+=S.especialidades.filter(e=>e.mid===x.id&&inP(e)).length});return Object.entries(u).sort((a,b)=>b[1][1]-a[1][1])}
+function unitTable(){const u={};S.miembros.forEach(x=>{const k=pv(x,'unidad')||'Sin unidad';u[k]=u[k]||[0,0,0];u[k][0]++;u[k][1]+=rec(x);u[k][2]+=S.especialidades.filter(e=>e.mid===x.id&&inP(e)).length});return Object.entries(u).sort((a,b)=>b[1][1]-a[1][1])}
 function renderInf(){
  const s=stats();
  $('#infStats').innerHTML=[[s.mi,'miembros'],[s.tot,'pioneros en circulación'],['+'+s.ab,'pioneros abonados'],['−'+s.co,'pioneros cobrados'],[s.es,'especialidades'],[s.inv,'investidos'],[s.pe,'pedidos entregados'],[s.ev,'actividades realizadas']].map(([v,l])=>`<div><b>${h(v)}</b><span>${h(l)}</span></div>`).join('');
@@ -884,12 +892,12 @@ function openDet(rid){const k=rqKey(rid),d=S.reqinfo.find(x=>x.id===k)||{};const
  $('#ed').showModal()}
 
 /* ---------- ranking ---------- */
-function renderRanking(){const ms=S.miembros.filter(m=>pv(m,'unidad')).sort((a,b)=>sal(b)-sal(a));
+function renderRanking(){const ms=S.miembros.filter(m=>pv(m,'unidad')).sort((a,b)=>rec(b)-rec(a));
  const pod=[ms[1],ms[0],ms[2]];
  $('#rkPod').innerHTML=pod.map((m,k)=>{if(!m)return '<div></div>';const pos=k===1?1:k===0?2:3;const c=pv(m,'clase');
-  return `<div class="pd p${pos}"><div class="pdp">${av(m,'xl')}<span class="medal">${pos}°</span></div><b>${h(m.nombre)}</b><span class="note">${h(pv(m,'unidad'))}${c?' · '+h(c):''}</span><span class="pdn num">${sal(m)} <small>pioneros</small></span><div class="blk">${pos}</div></div>`}).join('');
- const mx=Math.max(1,...ms.map(sal));
- $('#rkList').innerHTML=ms.slice(3).map((m,i)=>`<div class="row"><span class="who2" title="${h(m.nombre)}"><b class="pos">${i+4}°</b>${av(m,'s')}${h(short(m.nombre))}</span><div class="track"><i style="width:${sal(m)/mx*100}%"></i></div><span class="num">${sal(m)}</span></div>`).join('');
+  return `<div class="pd p${pos}"><div class="pdp">${av(m,'xl')}<span class="medal">${pos}°</span></div><b>${h(m.nombre)}</b><span class="note">${h(pv(m,'unidad'))}${c?' · '+h(c):''}</span><span class="pdn num">${rec(m)} <small>recolectados</small></span><div class="blk">${pos}</div></div>`}).join('');
+ const mx=Math.max(1,...ms.map(rec));
+ $('#rkList').innerHTML=ms.slice(3).map((m,i)=>`<div class="row"><span class="who2" title="${h(m.nombre)}"><b class="pos">${i+4}°</b>${av(m,'s')}${h(short(m.nombre))}</span><div class="track"><i style="width:${rec(m)/mx*100}%"></i></div><span class="num">${rec(m)}</span></div>`).join('');
  const es=S.especialidades.filter(inP),ce={};es.forEach(e=>ce[e.mid]=(ce[e.mid]||0)+1);
  const te=Object.entries(ce).map(([k,v])=>[mById(k),v]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]).slice(0,10),me2=Math.max(1,...te.map(x=>x[1]));
  $('#rkEsp').innerHTML=te.map(([m,v],i)=>`<div class="row"><span class="who2" title="${h(m.nombre)}"><b class="pos">${i+1}°</b>${av(m,'s')}${h(short(m.nombre))}</span><div class="track"><i style="width:${v/me2*100}%"></i></div><span class="num">${v}</span></div>`).join('')||empty('Aún no hay especialidades en '+P+'.');
@@ -1172,7 +1180,7 @@ function renderAcc(){
 }
 let raf=0;
 function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
- try{BON=bonusOf(P)}catch(e){BON={}}
+ try{const b={},g={};extras(P).forEach(x=>{b[x.mid]=(b[x.mid]||0)+x.monto;if(x.g)g[x.mid]=(g[x.mid]||0)-x.monto});BON=b;GEX=g}catch(e){BON={};GEX={}}
  for(const f of [renderHead,renderInicio,renderToca,renderCDA,renderClub,renderRanking,renderUnidad,renderBanca,renderBQ,renderTienda,renderActividades,renderAsis,renderReq,renderCB,renderEsp,renderElec,renderArchivos,renderPreg,renderInf,renderTes,renderMiembros,renderAjustes,renderNuevo]){try{f()}catch(e){console.error(e)}}
  if($('#acc').open)renderAcc();
 })}
@@ -1320,7 +1328,7 @@ document.addEventListener('click',async e=>{
   if(await act(()=>db.collection('pedidos').add({mid:m.id,nombre:m.nombre||'',item:t.id,art:t.nombre||'',precio:n0(t.precio),estado:'pendiente',per:P,t:Date.now()})))toast('Pedido enviado. El director lo aprobará.');
  }
  else if(a==='aprobar'){const p=S.pedidos.find(x=>x.id===id);if(!p)return;b.disabled=true;
-  if(await act(async()=>{await ajustar(p.mid,-n0(p.precio),'Compra: '+p.art);await db.doc('pedidos/'+id).update({estado:'entregado'});const t=S.tienda.find(x=>x.id===p.item);if(t&&t.stock!=null&&t.stock!=='')await db.doc('tienda/'+t.id).update({stock:Math.max(0,n0(t.stock)-1)})}))toast('Pedido aprobado y cobrado.')}
+  if(await act(async()=>{await ajustar(p.mid,-n0(p.precio),'Compra: '+p.art,true);await db.doc('pedidos/'+id).update({estado:'entregado'});const t=S.tienda.find(x=>x.id===p.item);if(t&&t.stock!=null&&t.stock!=='')await db.doc('tienda/'+t.id).update({stock:Math.max(0,n0(t.stock)-1)})}))toast('Pedido aprobado y cobrado.')}
  else if(a==='rechazar'){if(await act(()=>db.doc('pedidos/'+id).update({estado:'rechazado'})))toast('Pedido rechazado.')}
  else if(a==='pujar'){const m=buyer(),s=S.subasta.find(x=>x.id===id);if(!s)return;
   if(!m){if(admin)toast('Elige arriba, en “Soy”, por quién pujas.');else openLogin();return}
@@ -1330,12 +1338,12 @@ document.addEventListener('click',async e=>{
   if(await act(()=>db.collection('pujas').add({sid:id,mid:m.id,nombre:m.nombre||'',monto:v,per:P,t:Date.now()})))toast('¡Oferta registrada!')}
  else if(a==='cerrar'){const s=S.subasta.find(x=>x.id===id);if(!s)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Cerrar? Toca otra vez';return}
   const pj=S.pujas.filter(p=>p.sid===id).sort((x,y)=>n0(y.monto)-n0(x.monto));const win=pj.find(p=>{const m=mById(p.mid);return m&&dig(m)>=n0(p.monto)});
-  if(await act(async()=>{if(win)await ajustar(win.mid,-n0(win.monto),'Subasta: '+s.titulo);await db.doc('subasta/'+id).update({estado:'cerrada',ganador:win?win.nombre:'',monto:win?n0(win.monto):0})}))toast(win?`Ganó ${win.nombre}. Se descontaron ${win.monto} pioneros.`:'Subasta cerrada sin ganador.')}
+  if(await act(async()=>{if(win)await ajustar(win.mid,-n0(win.monto),'Subasta: '+s.titulo,true);await db.doc('subasta/'+id).update({estado:'cerrada',ganador:win?win.nombre:'',monto:win?n0(win.monto):0})}))toast(win?`Ganó ${win.nombre}. Se descontaron ${win.monto} pioneros.`:'Subasta cerrada sin ganador.')}
  else if(a==='votar'){if(!myId){toast('Entra con tu cuenta para votar.');return}
   if(await act(()=>db.doc('votos/'+myId).set({...(S.votos.find(v=>v.id===myId)||{}),[id]:b.dataset.v,t:Date.now()})))toast('Voto registrado.')}
  else if(a==='publicar'){const cnt={};S.votos.forEach(v=>{if(v[id])cnt[v[id]]=(cnt[v[id]]||0)+1});if(await act(()=>db.doc('elecciones/'+id).update({resultados:cnt,publicado:true})))toast('Resultados publicados.')}
  else if(a==='undo'){const x=S.movimientos.find(y=>y.id===id);if(!x)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Seguro?';return}
-  if(await act(async()=>{const m=mById(x.mid);const keep=P;P=perOf(x);if(m)await updM(m.id,{saldo:base(m)-n0(x.monto)});P=keep;await db.doc('movimientos/'+id).delete()}))toast('Movimiento revertido.')}
+  if(await act(async()=>{const m=mById(x.mid);const keep=P;P=perOf(x);if(m)await updM(m.id,{saldo:base(m)-n0(x.monto),...(x.g?{gas:gasB(m)+n0(x.monto)}:{})});P=keep;await db.doc('movimientos/'+id).delete()}))toast('Movimiento revertido.')}
  else if(a==='delar'){if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Seguro?';return}if(await act(()=>db.doc(b.dataset.col+'/'+id).delete()))toast('Quitado.')}
  else if(a==='esdel'){if(await act(()=>db.doc('especialidades/'+id).delete()))toast('Especialidad quitada.')}
  else if(a==='revisar'){if(await act(()=>db.doc('entregas/'+id).update({estado:'revisado'})))toast('Marcado como revisado.')}
@@ -1433,7 +1441,7 @@ $('#ajGo').onclick=async()=>{const from=$('#ajFrom').value;if(!from||from===P){t
  const unidadPor=(m,u)=>{const nac=priv(m.id).nac;if(!nac)return u;const e=+P-(+String(nac).slice(0,4));if(!(e>0))return u;if(cabe(rango(u),e))return u;const g=UGEN(u),c=unidades().filter(x=>UGEN(x)===g&&cabe(rango(x),e)&&!uLlena(x,P,m.id));return c.length?c.sort((x,y)=>asMs(x,P).length-asMs(y,P).length)[0]:u};
  await act(async()=>{for(const m of S.miembros){const u=pvAt(m,'unidad',from),c=pvAt(m,'clase',from);if(!u&&!c)continue;
   const nc=sube?nextCl(m,c,P):c,nu=porEdad&&u?unidadPor(m,u):u;if(nc!==c)nCl++;if(nu!==u)nUn++;
-  await db.doc('miembros/'+m.id).set({p:{[P]:{unidad:nu,clase:nc,saldo:pasa?n0(pvAt(m,'saldo',from))+(bf[m.id]||0):n0(pvAt(m,'saldo',P))}}},{merge:true});n++;$('#ajMsg').textContent=`${n} preparados…`}});
+  await db.doc('miembros/'+m.id).set({p:{[P]:{unidad:nu,clase:nc,saldo:pasa?n0(pvAt(m,'saldo',from))+(bf[m.id]||0):n0(pvAt(m,'saldo',P)),...(pasa?{ini:n0(pvAt(m,'saldo',from))+(bf[m.id]||0),gas:0}:{})}}},{merge:true});n++;$('#ajMsg').textContent=`${n} preparados…`}});
  b.disabled=false;b.dataset.s='';b.textContent='Preparar periodo';$('#ajMsg').textContent=`Listo: ${n} conquistadores en ${P}. ${nCl} subieron de clase y ${nUn} cambiaron de unidad por su edad.`};
 
 /* ======================================================================
@@ -2377,7 +2385,7 @@ function renderPerfil(){const el=$('#pfBox');if(!el)return;const m=actor(),l=m?n
  const esA=S.especialidades.filter(e=>e.mid===m.id),esP=esA.filter(inP);
  const inv=S.investidura.filter(i=>i.mid===m.id&&i.estado==='Investido').sort((a,b)=>String(perOf(a)).localeCompare(String(perOf(b))));
  const pr=c?progreso(m,c):null,advT=c?String((tarjeta(c).find(i=>/^Avanzada/.test(i.s))||{}).s||'').replace(/^Avanzada:?\s*/,''):'';
- const rk=S.miembros.filter(x=>pv(x,'unidad')).sort((a,b)=>sal(b)-sal(a)).findIndex(x=>x.id===m.id)+1;
+ const rk=S.miembros.filter(x=>pv(x,'unidad')).sort((a,b)=>rec(b)-rec(a)).findIndex(x=>x.id===m.id)+1;
  const qOk=S.respuestas.filter(r=>r.mid===m.id&&r.ok&&inP(r)).length,rOk=(S.retos||[]).filter(r=>r.mid===m.id&&r.estado==='aprobado'&&inP(r)).length;
  const exs=(S.espexam||[]).filter(x=>x.mid===m.id&&x.nota!=null);
  const byY={};esA.forEach(e=>{const y=perOf(e)||'';(byY[y]=byY[y]||[]).push(e)});
@@ -2385,7 +2393,7 @@ function renderPerfil(){const el=$('#pfBox');if(!el)return;const m=actor(),l=m?n
  el.innerHTML=`<div class="panel pfh" style="--cc:${c?CC[c]:'var(--gold)'}"><div class="pfa">${av(m,'xl')}${lg?`<img class="pful" src="${h(lg)}" alt="Unidad ${h(u)}">`:''}</div><div class="pfi"><span class="pfk">Mi perfil · ${h(P)}</span><h2>${h(fullN(m))}</h2>${cdaB(m.id)}<div class="chips">${u?`<span class="chip">Unidad ${h(u)}</span>`:''}${c?`<span class="chip">${pin(c)}Clase ${h(c)}</span>`:''}${cu?`<span class="chip t">${h(cu)}</span>`:''}</div></div></div>
  ${fpPanel(m)}
  <div class="panel" id="pfUnif" style="margin-bottom:16px"><p class="note">Cargando tu uniforme…</p></div>
- <div class="eskpi pfkp"><div><b>${sal(m)}</b><span>pioneros</span></div><div><b>${rk?rk+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${esP.length}</b><span>especialidades en ${h(P)}</span></div><div><b>${inv.length}</b><span>clases obtenidas</span></div></div>
+ <div class="eskpi pfkp"><div><b>${rec(m)}</b><span>pioneros recolectados en ${h(P)}</span></div><div><b>${sal(m)}</b><span>pioneros para usar en la banca</span></div><div><b>${rk?rk+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${esP.length}</b><span>especialidades en ${h(P)}</span></div><div><b>${inv.length}</b><span>clases obtenidas</span></div></div>
  <div class="grid2" style="align-items:start"><div class="panel"><h3>Mis especialidades conseguidas</h3>${Object.keys(byY).sort((p,q)=>p==='ant'?1:q==='ant'?-1:q.localeCompare(p)).map(y=>{const l=byY[y].slice().sort((p,q)=>String(q.fecha||'').localeCompare(String(p.fecha||'')));return `<h4>${y==='ant'?'Años anteriores':h(y)} · ${l.length}</h4>${y==='ant'?'<p class="note">Registradas en el sistema de la Asociación (SGC).</p>':''}<div class="pfes">${l.map(e=>`<div class="pfe">${espLogo(e.nombre)||areaLogo(e.area)||'<i class="esdot" style="background:var(--line)"></i>'}<div><b>${h(e.nombre)}${e.av?' <small class="tag">Aventureros</small>':''}</b><small>${[e.inst?'con '+h(e.inst):'',e.fecha?h(fD(e.fecha)):'',e.club?'Club '+h(e.club):''].filter(Boolean).join(' · ')}</small></div></div>`).join('')}</div>`}).join('')||empty('Aún no tienes especialidades. ¡Empieza una en “Desarrolla una especialidad conmigo”!')}</div>
  <div class="panel"><h3>Mis clases</h3>${inv.length?`<div class="chips">${inv.map(i=>`<span class="chip">${pin(i.clase)}${h(i.clase)}${i.tipo==='Avanzada'?' (avanzada)':''} · ${h(perOf(i))}</span>`).join('')}</div>`:'<p class="note">Aún no tienes clases investidas.</p>'}
  ${pr?`<h4>Avance de ${h(c)} en ${h(P)}</h4><div class="rows">${bar('Clase regular',pr.reg?pr.regD/pr.reg:0)}${advT?bar('Avanzada',pr.adv?pr.advD/pr.adv:0):''}</div><p class="note">${pr.regD} de ${pr.reg} requisitos regulares${advT?` y ${pr.advD} de ${pr.adv} de la avanzada (${h(advT)})`:''}.</p>`:''}</div></div>
@@ -2409,7 +2417,7 @@ async function sfUp(id,n){const s=S.subasta.find(x=>x.id===id);if(!s||!canSF())r
 async function sfSell(id,b){const s=S.subasta.find(x=>x.id===id);if(!s||!canSF())return;const mid=($('#sfw_'+CSS.escape(id))||{}).value,m=mById(mid),pr=n0(s.precio??s.base);
  if(!m){toast('Elige a quién se le vendió.');return}if(dispo(m)<pr){toast(`A ${short(m.nombre)} no le alcanza: tiene ${dispo(m)} pioneros disponibles.`);return}
  if(!b.dataset.s){b.dataset.s=1;b.textContent=`¿Vender a ${short(m.nombre)} por ${pr}? Toca otra vez`;return}b.disabled=true;
- if(await act(async()=>{await ajustar(m.id,-pr,'Gasto en subasta: '+s.titulo);await db.doc('subasta/'+id).update({estado:'vendida',ganador:m.nombre||'',gid:m.id,monto:pr})}))toast(`Vendido a ${short(m.nombre)}: se descontaron ${pr} pioneros.`)}
+ if(await act(async()=>{await ajustar(m.id,-pr,'Gasto en subasta: '+s.titulo,true);await db.doc('subasta/'+id).update({estado:'vendida',ganador:m.nombre||'',gid:m.id,monto:pr})}))toast(`Vendido a ${short(m.nombre)}: se descontaron ${pr} pioneros.`)}
 async function sfDel(id,b){if(!canSF())return;if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Quitar? Toca otra vez';return}await act(()=>db.doc('subasta/'+id).update({estado:'retirada'}))}
 /* ---------- tu unidad: consejería, rincón de unidad, retos de unidad y ranking general ---------- */
 const UGEN0={Gaviotas:'F',Cisnes:'F',Panteras:'F',Tigres:'M',Lobos:'M',Leopardos:'M',Pumas:'M'};
@@ -2542,9 +2550,9 @@ function uFicha(u,info,ms){const cls=CLASES.filter(c=>ms.some(m=>pv(m,'clase')==
  ${info.capitan?`<dt>Capitán(a)</dt><dd>${h(info.capitan)}</dd>`:''}</dl>`}
 /* pestaña General: ranking de todas las unidades */
 function renderUGen(){const el=$('#unGen');if(!el)return;const us=unidades();
- const rows=us.map(u=>{const ms=S.miembros.filter(x=>pv(x,'unidad')===u);return {u,n:ms.length,pts:ms.reduce((s,x)=>s+sal(x),0),esp:S.especialidades.filter(e=>inP(e)&&ms.some(x=>x.id===e.mid)).length,ret:retoOk(u).length,cs:consDe(u)}}).sort((a,b)=>b.pts-a.pts||b.ret-a.ret);
+ const rows=us.map(u=>{const ms=S.miembros.filter(x=>pv(x,'unidad')===u);return {u,n:ms.length,pts:ms.reduce((s,x)=>s+rec(x),0),esp:S.especialidades.filter(e=>inP(e)&&ms.some(x=>x.id===e.mid)).length,ret:retoOk(u).length,cs:consDe(u)}}).sort((a,b)=>b.pts-a.pts||b.ret-a.ret);
  const mx=Math.max(1,...rows.map(r=>r.pts)),top=rows[0],bajo=rows.filter(r=>r.n<uMin()),sobre=owner||admin||myLider()?rows.filter(r=>r.n>uMax()):[];
- el.innerHTML=`<div class="panel ugtop">${top?`<span class="grk">&#127942; Mejor unidad de ${h(P)}</span><div class="ulhead">${ulogo(top.u)?`<img class="ulg" src="${h(ulogo(top.u))}" alt="">`:''}<div><h2>Unidad ${h(top.u)}</h2><p class="note">${top.pts} pioneros · ${top.n} integrantes · ${top.esp} especialidades · ${top.ret} retos de unidad</p></div></div>`:''}</div>
+ el.innerHTML=`<div class="panel ugtop">${top?`<span class="grk">&#127942; Mejor unidad de ${h(P)}</span><div class="ulhead">${ulogo(top.u)?`<img class="ulg" src="${h(ulogo(top.u))}" alt="">`:''}<div><h2>Unidad ${h(top.u)}</h2><p class="note">${top.pts} pioneros recolectados · ${top.n} integrantes · ${top.esp} especialidades · ${top.ret} retos de unidad</p></div></div>`:''}</div>
  ${bajo.length?`<div class="aviso" style="margin:14px 0">&#9888; ${bajo.map(r=>`<b>${h(r.u)}</b> (${r.n})`).join(', ')}: ${bajo.length>1?'tienen':'tiene'} menos de ${uMin()} integrantes, el mínimo por unidad.${uPlazo()?' Tienen plazo hasta el '+h(fD(uPlazo(),{day:'numeric',month:'long',year:'numeric'}))+'.':''}</div>`:''}
  ${sobre.length?`<div class="aviso" style="margin:14px 0">&#9888; ${sobre.map(r=>`<b>${h(r.u)}</b> (${r.n})`).join(', ')}: ${sobre.length>1?'pasan':'pasa'} del máximo de ${uMax()} conquistadores. No se puede añadir a nadie más.</div>`:''}
  <div class="panel"><h3>Ranking de unidades</h3><div class="ugt" role="table"><div class="ugr ugh" role="row"><span>#</span><span>Unidad</span><span>Pioneros</span><span>Integrantes</span><span>Especialidades</span><span>Retos</span><span>Consejería</span></div>${rows.map((r,i)=>`<div class="ugr" role="row"><span class="pos">${i+1}°</span><span class="ugu">${ulogo(r.u)?`<img src="${h(ulogo(r.u))}" alt="">`:''}<button type="button" class="lnk" data-act="unsel" data-v="${h(r.u)}">${h(r.u)}</button></span><span><div class="track"><i style="width:${r.pts/mx*100}%"></i></div><b class="num">${r.pts}</b></span><span class="num${r.n<uMin()||r.n>uMax()?' bad':''}">${r.n}/${uMax()}</span><span class="num">${r.esp}</span><span class="num">${r.ret}</span><span class="note">${r.cs.length?h(r.cs.map(l=>short(l.nombre)).join(', ')):'—'}</span></div>`).join('')}</div></div>${uCfgHtml()}`}
@@ -2782,8 +2790,8 @@ function clubCtx(){const c=S.config||{},Y=yp(),L=[],cut=(s,n)=>String(s||'').rep
  CLASES.forEach(k=>{const b=libOf(libId('clase',k));if(b.titulo)L.push(`Libro de la clase ${k}: ${b.titulo}${b.autor?' de '+b.autor:''}. ${capsOf(libId('clase',k)).length} capítulos.`)});
  CLASES.forEach(k=>{const s=S.sesiones.filter(x=>x.clase===k).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''))[0];if(s){const it=tarjeta(k);L.push(`Lo último trabajado en ${k} (${s.fecha}): ${cut((s.items||[]).map(id=>(it.find(q=>q.id===id)||{}).t).filter(Boolean).join('; '),300)}${s.tarea?' Tarea: '+cut(s.tarea,200):''}`)}});
  const cb=S.clasebiblica.filter(inP).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,3);if(cb.length)L.push('Clases bíblicas recientes: '+cb.map(x=>`${x.fecha} ${x.tema||''}`).join('; '));
- L.push('\nRanking de unidades por pioneros: '+unitTotals().map(([u,v],i)=>`${i+1}° ${u} ${v}`).join(', '));
- L.push('Mejores conquistadores por pioneros: '+S.miembros.filter(m=>pv(m,'unidad')).sort((a,b)=>sal(b)-sal(a)).slice(0,5).map(m=>`${m.nombre} ${sal(m)}`).join(', '));
+ L.push('\nLos rankings se hacen con los pioneros RECOLECTADOS en el año: gastar o comprar no baja puestos. Aparte está lo que cada uno tiene disponible para usar en la banca.\nRanking de unidades por pioneros recolectados: '+unitTotals().map(([u,v],i)=>`${i+1}° ${u} ${v}`).join(', '));
+ L.push('Mejores conquistadores por pioneros recolectados: '+S.miembros.filter(m=>pv(m,'unidad')).sort((a,b)=>rec(b)-rec(a)).slice(0,5).map(m=>`${m.nombre} ${rec(m)}`).join(', '));
  L.push('Clases: '+CLASES.join(', ')+`. Nota mínima para aprobar exámenes y especialidades: ${notaMin('Amigo')} (Amigo, Compañero, Explorador) y ${notaMin('Guía')} (Pionero, Excursionista, Guía). La moneda del club son los pioneros (billetes de 5, 10, 20, 50 y 100). Se ganan con asistencia los domingos, clase bíblica los sábados, actividades, especialidades evaluadas (1° 150, 2° 100, 3° 75, demás aprobados 50) y la pregunta del día; se usan en la tienda y en subastas.`);
  return L.join('\n').slice(0,40000)}
 async function aiStart(){if(aiFail)return null;const ctx=clubCtx();if(aiChat&&ctx===aiCtx)return aiChat;
@@ -2974,10 +2982,10 @@ function renderApo(){const el=$('#tsApo');if(!el||!can('tesoreria'))return;
 
 /* ---------- mi familia (apoderado) ---------- */
 function renderFam(){const el=$('#faBox');if(!el||!esApo())return;const ks=apoKids();$('#faHi').textContent=`Hola, ${short(ses.n||'')}. Aquí ves el avance y los pagos de tus hijos en ${P}.`;
- const bar=(t,v)=>`<div class="row"><span>${t}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`;const rk=S.miembros.filter(x=>pv(x,'unidad')).sort((a,b)=>sal(b)-sal(a));
+ const bar=(t,v)=>`<div class="row"><span>${t}</span><div class="track"><i style="width:${v*100}%"></i></div><span class="num">${Math.round(v*100)}%</span></div>`;const rk=S.miembros.filter(x=>pv(x,'unidad')).sort((a,b)=>rec(b)-rec(a));
  el.innerHTML=ks.map(m=>{const c=pv(m,'clase'),u=pv(m,'unidad'),pr=c?progreso(m,c):null,i=rk.findIndex(x=>x.id===m.id)+1,as=S.asistencia.filter(a=>inP(a)&&a.unidad===u&&(a.v!==2||a.estado==='aprob')),si=as.filter(a=>{const r=(a.regs||{})[m.id];return r&&(r.ll||n0(r.pts)>0)}).length,es=S.especialidades.filter(e=>e.mid===m.id&&inP(e)&&e.nombre),pp=((((S.famPriv||{})[m.id]||{}).p||{})[P])||{};
   return `<div class="famp"><div class="panel pfh" style="--cc:${c?CC[c]:'var(--gold)'}"><div class="pfa">${av(m,'xl')}</div><div class="pfi"><h2>${h(fullN(m))}</h2><div class="chips">${u?`<span class="chip">Unidad ${h(u)}</span>`:'<span class="chip">Unidad por asignar</span>'}${c?`<span class="chip">${pin(c)}Clase ${h(c)}</span>`:''}</div></div></div>
-  <div class="eskpi pfkp"><div><b>${sal(m)}</b><span>pioneros</span></div><div><b>${i?i+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${si}${as.length?'/'+as.length:''}</b><span>domingos asistidos</span></div><div><b>${es.length}</b><span>especialidades</span></div></div>
+  <div class="eskpi pfkp"><div><b>${rec(m)}</b><span>pioneros recolectados</span></div><div><b>${i?i+'°':'—'}</b><span>en el ranking del club</span></div><div><b>${si}${as.length?'/'+as.length:''}</b><span>domingos asistidos</span></div><div><b>${es.length}</b><span>especialidades</span></div></div>
   <div class="grid2" style="align-items:start"><div class="panel"><h3>Avance de clase</h3>${pr?`<div class="rows">${bar('Clase regular',pr.reg?pr.regD/pr.reg:0)}${pr.adv?bar('Avanzada',pr.advD/pr.adv):''}</div><p class="note">${pr.regD} de ${pr.reg} requisitos regulares de ${h(c)}.</p>`:'<p class="note">Aún no tiene clase asignada.</p>'}${es.length?`<h4>Especialidades</h4><div class="chips">${es.map(e=>`<span class="chip t">${h(e.nombre)}</span>`).join('')}</div>`:''}</div>
   <div class="panel"><h3>Inscripción ${h(P)}</h3><div class="chips"><span class="tag ${['Pagada','Exonerada'].includes(pp.inscripcion)?'ok':'p'}">Inscripción ${h((pp.inscripcion||'pendiente').toLowerCase())}</span>${pp.plan?`<span class="tag">Plan ${h(pp.plan)}</span>`:''}<span class="tag ${pp.seguro==='Inscrito'?'ok':'p'}">Seguro ${h((pp.seguro||'pendiente').toLowerCase())}</span></div><div class="list" style="margin-top:12px">${(S.miscomp||[]).filter(x=>x.mid===m.id).sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,5).map(cpRow).join('')}</div><a class="btn sm" href="#tesoreria" style="margin-top:12px">Pagar una cuota</a></div></div></div>`}).join('')||empty('Aún no tienes conquistadores vinculados. Habla con la tesorería del club.');
  const ev=S.eventos.filter(e=>(e.fecha||'')>=hoy()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).slice(0,4);$('#faEv').innerHTML=ev.map(e=>`<div class="file n"><div><strong>${h(e.titulo)}</strong><small>${h([fD(e.fecha,{weekday:'long',day:'numeric',month:'long'}),e.hora,e.lugar].filter(Boolean).join(', '))}</small></div></div>`).join('')||empty('No hay actividades próximas.')}
@@ -3058,7 +3066,7 @@ function guTips(v){const m=sesM(),l=myLider(),yoN=h(nom1(m||l||(ses&&ses.n?{nomb
  plan:[['senala','Elige arriba qué plan quieres ver: el del club, el del domingo u otro.']],
  planesp:[['explica','Aquí ves qué especialidades se trabajan y hasta cuándo.']],
  mensajes:[['explica','Aquí te llegan los avisos. También puedes escribir a la directiva y a tus instructores.']],
- ranking:[['celebra','¡El ranking! Suma pioneros con tu asistencia, tus requisitos y los retos.']],
+ ranking:[['celebra','¡El ranking! Suma pioneros con tu asistencia, tus requisitos y los retos. Si gastas, no bajas de puesto.']],
  miembros:[['explica','Cambia aquí la unidad y la clase de cada conquistador. Lo demás se actualiza solo.']],
  unidad:edU?[['explica',`Entra a ${h(myUnit())}. En su rincón de unidad hay una dinámica para el salón en cada domingo.`],['idea','¿No te convence la recomendada? Toca «Ver las 100 dinámicas» y elige otra.']]:[['explica','Esta es tu unidad: sus integrantes, sus cargos y el rincón de cada domingo.'],['bien','Los retos de unidad dan pioneros a todos los que participan.']],
  banca:[['explica','Esta es la banca. Cada pionero que ganas o gastas queda anotado aquí.']],
@@ -3154,8 +3162,8 @@ const AVRULES=[
  ['libro',/libro del ano/,['19','A10','A11','A12','L02','L03'],'Elige tu modalidad con cuidado y lee el capítulo antes del examen.'],
  ['libro',/examen/,['20','A13','A14','A15'],'En cada examen del libro tienes dos intentos. Revisa las preguntas antes de salir.'],
  ['libro',/./,['19','A10','A11','A12','A15','L02','L03'],'Elige tu modalidad con cuidado y lee el capítulo antes del examen.'],
- ['ranking',/^ranking del club/,['33','E10','65'],'Compara tu avance con el de tu unidad y mira qué logros puedes alcanzar.'],
- ['ranking',/^ranking de unidades/,['33','L07'],'El total de cada unidad suma los pioneros de todos sus integrantes.'],
+ ['ranking',/^ranking del club/,['33','E10','65'],'Aquí cuenta todo lo que recolectaste en el año, aunque ya lo hayas gastado.'],
+ ['ranking',/^ranking de unidades/,['33','L07'],'El total de cada unidad suma los pioneros que recolectaron todos sus integrantes.'],
  ['ranking',/^mas especialidades/,['21','L04'],'Quiénes tienen más parches en su banda.'],
  ['ranking',/^mejores notas/,['34','20'],'El promedio de las especialidades evaluadas, sobre 20.'],
  ['unidad',/quien esta a cargo|le toca/,['03','36','30'],'Revisa quién está a cargo y la hora antes de ir al club.'],
@@ -3187,7 +3195,7 @@ const AVRULES=[
  ['banca',/^caja/,['R10','41'],'Abona o cobra pioneros con su motivo. Todo queda registrado.'],
  ['banca',/^los que mas pioneros/,['E10','65'],'Los que más pioneros consiguieron este mes. ¡El próximo puedes ser tú!'],
  ['banca',/^mis pedidos/,['42','A28'],'Lo que pediste en la tienda y su estado. El director lo aprueba y se descuenta de tu billetera.'],
- ['banca',/^billeteras/,['41','E10'],'El saldo de cada uno, en billetes de 10, 20, 50, 100, 200, 500 y 1000 pioneros.'],
+ ['banca',/^billeteras/,['41','E10'],'Lo que cada uno recolectó y lo que le queda para usar, en billetes de 10, 20, 50, 100, 200, 500 y 1000 pioneros.'],
  ['banca',/^movimientos/,['41','R10'],'Cada pionero que entra o sale queda anotado con su motivo.'],
  ['banca',/^pedidos de la tienda/,['42','R10','A28'],'Los pedidos por aprobar. Al aprobar, se cobran los pioneros de la billetera.'],
  ['tienda',/^tienda del club|^subasta del club/,['42','A27','A28'],'Elige un premio y pídelo con tus pioneros. Revisa tu saldo antes: si no te alcanza, sigue sumando el domingo.'],
@@ -3498,7 +3506,7 @@ function renderMio(b){const m=!admin&&!myLider()?actor():null;let e=$('#bqMio');
  if(!m){if(e)e.remove()}
  else{if(!e){e=document.createElement('div');e.id='bqMio';e.className='panel bqmio';b.insertAdjacentElement('beforebegin',e)}
   const f=fis(m),d=dig(m),L=bilDe(m).sort((x,y)=>n0(y.v)-n0(x.v)),pd=pedBil(m)[0],pe=pd&&pd.estado==='pend',tz=tesDe(m),porR=pedBil(m).filter(p=>p.estado==='ok'&&p.ent&&!p.rec),porE=(S.bilped||[]).filter(p=>p.per===P&&p.estado==='ok'&&p.ent&&p.ent.mid===m.id&&!p.rec);
-  const html=`<p class="note" style="margin:0">Tienes en total</p><div class="bqtot"><b>${sal(m)}</b> pioneros</div>
+  const html=`<div class="bqdos bqrec"><div><span>&#128176; Para usar</span><b>${sal(m)}</b><small>Lo que puedes gastar o retirar</small></div><div><span>&#127942; Recolectaste</span><b>${rec(m)}</b><small>En ${h(P)}. ${gasto(m)>0?`Ya gastaste ${gasto(m)}. `:''}Con esto se hace el ranking: comprar no te baja</small></div></div><p class="note" style="margin:0 0 8px">Lo que tienes para usar está así:</p>
   <div class="bqdos"><div><span>&#128181; En físico</span><b>${f}</b><small>${L.length?L.length+(L.length===1?' billete que tienes contigo':' billetes que tienes contigo'):'No tienes billetes a tu nombre'}</small></div><div><span>&#128241; En digital</span><b>${d}</b><small>Para la tienda, las subastas y los pedidos</small></div></div>
   ${pe?`<div class="aviso">Pediste retirar <b>${n0(pd.monto)}</b> en físico (${h(pbTxt(pd.bil))}). Ya le avisamos a la tesorería del club y a la directiva. ${tz?tz.id===m.id?'Acércate a recoger los billetes: eres quien lleva la tesorería de tu unidad.':'Se los darán a <b>'+h(tz.nombre)+'</b>, de la tesorería de tu unidad, y te los entregará.':'Tu unidad todavía no tiene tesorero: pídele a la directiva que lo asigne.'} <button type="button" class="sm" data-pb="can" data-id="${h(pd.id)}">Cancelar pedido</button></div>`:`${pd&&pd.estado==='no'?`<p class="note">Tu último pedido no se entregó${pd.mot?': '+h(pd.mot):''}.</p>`:''}<div class="acts"><button type="button" class="pri" data-pb="ped"${dispo(m)>=10?'':' disabled'}>Retirar en físico</button></div>`}
   ${porR.map(p=>`<div class="aviso">Tus billetes (${h((p.ser||[]).join(', '))}) los tiene <b>${h(p.ent.n)}</b>, de la tesorería de tu unidad. <button type="button" class="sm pri" data-pb="rec" data-id="${h(p.id)}">Ya los recibí</button></div>`).join('')}
