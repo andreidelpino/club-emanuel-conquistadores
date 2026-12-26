@@ -141,7 +141,7 @@ td.r,th.r{text-align:right}
 li.pend{background:color-mix(in srgb,#e0a100 12%,var(--bg))}
 .rqpl{display:block;font-size:.78rem;margin-top:2px}
 .cmw{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start;margin-bottom:18px}.cmcv img{width:100%;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:block;min-height:120px;background:var(--tint)}
-@media(max-width:560px){.cmw{grid-template-columns:96px 1fr;gap:12px}}
+@media(max-width:560px){.cmw{display:flow-root}.cmw>.cmcv{float:left;width:96px;margin:0 12px 10px 0}.cmw>div:last-child>:is(div,details){clear:both}}
 .cmop{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cmop>div{background:var(--tint);border-radius:12px;padding:12px}.cmop h4{margin:0 0 4px}@media(max-width:560px){.cmop{grid-template-columns:1fr}}
 .cmcaps{display:grid;gap:8px;margin:8px 0}.cmcap{display:flex;gap:10px;align-items:flex-start;background:var(--tint);border-radius:12px;padding:10px 12px}.cmcap.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}.cmcap.lock{opacity:.55}.cmcap .acts{margin-top:6px;gap:6px}
 .cmstaff{margin-top:10px}.cmstaff summary{cursor:pointer;font-weight:700;color:var(--pine2)}
@@ -270,6 +270,8 @@ body:not(.admin):not(.p-cb) .cbo{display:none!important}
 .rqd p{margin:6px 0}
 .rqimg{max-width:min(100%,360px);border-radius:10px;display:block;margin:6px 0}
 .rqd .btn svg{width:18px;height:18px}
+/* icono de los archivos para descargar: tamaño de texto en cualquier parte */
+a.btn[download]>svg{width:18px;height:18px;flex:none}
 .cms{display:grid;gap:6px;margin:8px 0}
 .cm{background:var(--card);border-radius:10px;padding:6px 10px}
 .cm p{margin:2px 0 0}
@@ -1142,6 +1144,6 @@ body:has(#chat:not([hidden])) #guia{display:none}
 <div id="avc" class="avc" role="dialog" aria-label="Ayuda del club" hidden></div><div id="guia" hidden><div class="gub" role="status" aria-live="polite"><p id="guX"></p><div class="gua"><button type="button" id="guC">Entendido</button><button type="button" id="guQ">Ocultar guía</button></div></div><button type="button" id="guB" aria-label="Guía del club: toca para ver una ayuda de esta pestaña"><img id="guI" alt="" width="400" height="520"></button></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261225s"></script><script src="backend.js?v=20261225s"></script><script src="preguntas.js?v=20261225s"></script><script src="especialidades.js?v=20261225s"></script><script src="avatares.js?v=20261225s"></script><script src="app.js?v=20261225s"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261226a"></script><script src="backend.js?v=20261226a"></script><script src="preguntas.js?v=20261226a"></script><script src="especialidades.js?v=20261226a"></script><script src="avatares.js?v=20261226a"></script><script src="app.js?v=20261226a"></script>
 </body>
 </html>
