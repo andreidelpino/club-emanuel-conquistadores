@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint','cfic','cficimg','cfex','exfis']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint','cfic','cficimg','cfex','exfis','espban']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -277,12 +277,33 @@ service cloud.firestore {
     match /planes/{id}    { allow write: if sec() || inst(); }
     match /planesp/{id}   { allow write: if sec(); }
     match /espcarp/{id}   { allow write: if sec() || inst(); }
+    // Fecha de hoy en Tacna (UTC-5)
+    function dosD(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function mesTac() { let t = request.time - duration.value(5, 'h'); return string(t.year()) + '-' + dosD(t.month()); }
+    function hoyTac() { let t = request.time - duration.value(5, 'h'); return string(t.year()) + '-' + dosD(t.month()) + '-' + dosD(t.day()); }
+    // Una especialidad se trabaja solo en el mes que eligió la dirección (sin mes: todo el año); las ocultas no se trabajan
+    function carpAb(c) { let d = get(/databases/$(database)/documents/espcarp/$(c)).data; return d.get('on', true) != false && d.get('mes', '') in ['', mesTac()]; }
+    // Preguntas de los exámenes: el conquistador solo las recibe con un intento empezado y sin entregar
+    match /espban/{id} {
+      allow read, write: if sec() || inst();
+      allow get: if hasRole() && role().tipo == 'm' && get(/databases/$(database)/documents/espexam/$(role().ref + '_' + id)).data.get('nota', 0) == null;
+    }
+    // Concursos: los arma la secretaría o la dirección; cada conquistador se inscribe o se retira solo él, mientras está abierto
+    match /concursos/{id} { allow write: if sec(); }
+    match /concins/{id} {
+      function abierto(c) { let d = get(/databases/$(database)/documents/concursos/$(c)).data; return d.get('cerrado', false) == false && d.get('tipo', 'ind') != 'uni' && d.ini <= hoyTac() && hoyTac() <= d.fin; }
+      function yo(d) { return hasRole() && role().tipo == 'm' && d.mid == role().ref; }
+      allow write: if sec();
+      allow create: if yo(request.resource.data) && id == request.resource.data.cid + '_' + role().ref && abierto(request.resource.data.cid);
+      allow update: if yo(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['files']) && abierto(resource.data.cid);
+      allow delete: if yo(resource.data) && abierto(resource.data.cid);
+    }
     // Catálogo de especialidades: logos y especialidades nuevas que se guardan solas con su área
     match /espcat/{id}    { allow create, update: if sec() || inst(); }
     // Examen en línea de una carpeta: un intento; para volver a rendirlo debe haber comprado otro (copo esp_…) o tenerlo de regalo (gr). La nota anterior siempre queda guardada
     match /espexam/{id} {
       allow create: if hasRole() && request.resource.data.mid == role().ref && id == role().ref + '_' + request.resource.data.carp && request.resource.data.nota == null
-        && request.resource.data.get('int', 1) == 1 && !request.resource.data.keys().hasAny(['gr', 'ant']);
+        && request.resource.data.get('int', 1) == 1 && !request.resource.data.keys().hasAny(['gr', 'ant']) && carpAb(request.resource.data.carp);
       // entregar
       allow update: if hasRole() && resource.data.mid == role().ref && resource.data.nota == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'aciertos', 'tot', 'resp', 't']);
@@ -294,7 +315,7 @@ service cloud.firestore {
           && n.ant.size() == a + 1 && n.ant[a].nota == o.nota
           && (u <= o.get('gr', 0) || exists(/databases/$(database)/documents/copo/$('esp_' + o.mid + '_' + o.carp + '_' + string(u - o.get('gr', 0)))));
       }
-      allow update: if hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && otro(request.resource.data, resource.data);
+      allow update: if hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && otro(request.resource.data, resource.data) && carpAb(resource.data.carp);
       allow write: if sec() || inst();
     }
     // Reto del día: el conquistador sube su foto; consejeros, instructores y directiva la aprueban
@@ -304,7 +325,8 @@ service cloud.firestore {
     }
     // Ficha de especialidad: el conquistador la sube una sola vez (no puede cambiarla); instructores y directiva la aprueban o dan otro intento
     match /espfichas/{id} {
-      allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id == role().ref + '_' + request.resource.data.carp && request.resource.data.estado == 'enviada';
+      allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id == role().ref + '_' + request.resource.data.carp && request.resource.data.estado == 'enviada'
+        && !request.resource.data.keys().hasAny(['pz', 'exq', 'tr', 'por']) && carpAb(request.resource.data.carp);
       allow update, delete: if sec() || inst();
     }
     match /espeval/{id}   { allow write: if sec() || inst(); }
