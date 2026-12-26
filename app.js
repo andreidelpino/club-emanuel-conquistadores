@@ -1790,9 +1790,11 @@ function renderToca(){const el=$('#tocaBan');if(!el)return;if(!pcSigned()){el.in
 async function progAvisar(f,manual){if(!(canPC()||myLider()))return;const dd=(pd(f)-pd(hoy()))/864e5;if(!manual&&(dd<0||dd>4||((S.config.progAv||{})[f])||S.progav.some(x=>x.id===f)))return;if(!manual){st.pgAv=st.pgAv||{};if(st.pgAv[f])return;st.pgAv[f]=1}
  try{if(!manual){const x=await db.doc('progav/'+f).get();if(x.exists)return}await db.doc('progav/'+f).set({f,t:Date.now(),por:keyN(myKey())})}catch(e){if(!manual)return}
  const nc=sinClub(f);if(nc.length){const all=[...S.miembros.filter(m=>pv(m,'unidad')).map(m=>'m:'+m.id),...S.lideres.map(l=>'l:'+l.id)];avisar(all,'Este domingo no hay actividades del club',`${fD(f,{weekday:'long',day:'numeric',month:'long'})}: ${nc.map(a=>a.t).join(', ')}. No hay reunión del club.`,'#plan');if(manual)toast('Se avisó a todos que no hay club ese domingo.');return}
- const p=progGet(f),sent=new Set();
+ const p=progGet(f),toca=new Map(); /* a cada persona un solo aviso con todo lo que le toca */
  for(const r of p.filas){const n=norm(r.nom||'');if(!n)continue;const ks=[];S.lideres.forEach(l=>{if(n.includes(norm(short(l.nombre))))ks.push('l:'+l.id)});unidades().forEach(u=>{if(n===norm(u))asMs(u,P).forEach(m=>ks.push('m:'+m.id))});
-  const nk=ks.filter(k=>!sent.has(k+r.desc));if(!nk.length)continue;nk.forEach(k=>sent.add(k+r.desc));avisar(nk,'Este domingo te toca',`${fD(f,{weekday:'long',day:'numeric',month:'long'})}: ${r.desc}${r.a?' ('+r.a+' a '+r.b+')':''}.`,'#plan')}
+  const it=`${r.desc}${r.a?' ('+r.a+' a '+r.b+')':''}`;new Set(ks).forEach(k=>{const l=toca.get(k)||[];if(!l.includes(it))l.push(it);toca.set(k,l)})}
+ const jun=new Map();toca.forEach((l,k)=>{const c=l.join('\n');if(!jun.has(c))jun.set(c,{l,ks:[]});jun.get(c).ks.push(k)});
+ const dia=fD(f,{weekday:'long',day:'numeric',month:'long'});jun.forEach(({l,ks})=>avisar(ks,'Este domingo te toca',l.length===1?`${dia}: ${l[0]}.`:`${dia}, ${l.length} partes del programa:\n${l.map(x=>'• '+x).join('\n')}`,'#plan'));
  if(manual)toast('Se avisó a los encargados y a las unidades.')}
 const progYt=r=>r.yt||(/c[aá]ntico/i.test(r.desc||'')&&cantoDe(String(r.nom||'').replace(/\s*\(.*\)\s*$/,''))||[])[2]||'';
 function progProx(f){const y=f.slice(0,4),lim=isoD(new Date(pd(f).getTime()+35*864e5));const acts=[...pcActs(y),...(lim.slice(0,4)!==y?pcActs(lim.slice(0,4)):[])];return acts.filter(a=>a.f>f&&a.f<=lim&&!/avance de tarjeta|clase b[ií]blica/i.test(a.t||''))}
