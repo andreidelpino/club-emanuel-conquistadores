@@ -3964,7 +3964,7 @@ function albMzAj(){const z=$('#alOv').querySelector('.mz');if(!z)return;const F=
  F.forEach((f,j)=>f.style.setProperty('--s',j===i+1?Math.min(1,W/g(f,'--w'),H/g(f,'--h'))*.97:1));z.querySelectorAll('.mzd').forEach((e,j)=>e.classList.toggle('no',j>=F.length-1-i))}
 /* acomoda el mazo: títulos, flechas y la leyenda de abajo */
 function albMzPon(){const d=$('#alOv'),A=albAnt,k=A.L[A.i],ul=A.i===A.L.length-1,tp=albCr(k)&&!A.vis[A.i];
- d.querySelectorAll('.mzc').forEach((f,j)=>{f.classList.toggle('top',j===A.i);f.classList.toggle('ida',j<A.i);f.classList.toggle('sig',j===A.i+1);f.setAttribute('aria-hidden',j!==A.i)});albMzMov(-1);albMzAj();
+ d.querySelectorAll('.mzc').forEach((f,j)=>{f.classList.toggle('top',j===A.i);f.classList.toggle('sig',j===A.i+1);f.setAttribute('aria-hidden',j!==A.i)});albMzMov(-1);albMzAj();
  d.querySelector('.sbt').innerHTML=tp?'¿Cuál será?':albN(k)+' · '+h(albSec(k))+albTag(k);
  d.querySelector('.sbh').innerHTML=(tp?'&nbsp;':n0(A.antes[k])?'Repetida: la puedes intercambiar':'<i class="mzl">&#9733;</i> No está en tu álbum')+`<small>${A.i+1} de ${A.L.length}${ul?'':A.i?'':' · Desliza la figurita para ver la siguiente'}</small>`;
  d.querySelectorAll('.mzb,.sbsal').forEach(b=>b.hidden=false);d.querySelector('.mzb.iz').disabled=!A.i;
@@ -3977,11 +3977,11 @@ async function albMzVe(){const A=albAnt,i=A.i,k=A.L[i],f=$('#alOv').querySelecto
  else{A.vis[i]=1;albSon(n0(A.antes[k])?'repe':'sale',i)}
  const s=$('#alOv').querySelector('.mzb.de');if(s&&!document.querySelector('.mzc.arr'))s.focus({preventScroll:true})}
 async function albMzVa(dir,x,y){const A=albAnt,d=$('#alOv');if(A.ocu||A.lis||!d.querySelector('.mz'))return;const F=d.querySelectorAll('.mzc'),q=albQuieto()?1:300;
- if(dir<0){if(!A.i)return;A.i--;albSon('pasa');albMzPon();albMzMov(q+20);const f=F[A.i];f.style.transform='';f.animate([{transform:'translateX(-120vw) rotate(-24deg)'},{transform:'none'}],{duration:q,easing:'ease-out'});return}
- const f=F[A.i],h=Math.hypot(x||0,y||0),ux=h?x/h:1,uy=h?y/h:-.12,L=Math.max(innerWidth,innerHeight)*1.1;A.ocu=true;albMzMov(0);albSon('pasa');
+ if(dir<0){if(!A.i)return;A.i--;albSon('pasa');albMzPon();albMzMov(q+20);const f=F[A.i];f.classList.remove('vue');f.getAnimations().forEach(x=>x.cancel());f.style.transform='';f.animate([{transform:'translateX(-120vw) rotate(-24deg)'},{transform:'none'}],{duration:q,easing:'ease-out'});return}
+ const f=F[A.i],h=Math.hypot(x||0,y||0),ux=h?x/h:1,uy=h?y/h:-.12,L=Math.max(innerWidth,innerHeight)*1.1;A.ocu=true;f.classList.add('vue');albMzMov(0);albSon('pasa');
  const an=f.animate([{transform:f.style.transform||'none'},{transform:`translate(${ux*L}px,${uy*L}px) rotate(${ux*32}deg)`}],{duration:q,easing:'ease-in',fill:'forwards'});
  if(A.i===A.L.length-1){await an.finished.catch(()=>{});if(albMzVivo(A))albFin();return}
- await new Promise(r=>setTimeout(r,q*.6));if(!albMzVivo(A))return;A.i++;albMzPon();an.finished.catch(()=>{}).then(()=>{f.style.transform='';an.cancel()});albMzVe()}
+ await new Promise(r=>setTimeout(r,q*.6));if(!albMzVivo(A))return;A.i++;albMzPon();an.finished.catch(()=>{}).then(()=>{if(f.classList.contains('vue')){f.classList.remove('vue');f.style.transform=''}an.cancel()});albMzVe()}
 {let g=null;const ov=$('#alOv'),h0=(x,y)=>Math.hypot(x,y)>5;
  ov.addEventListener('pointerdown',e=>{if(e.button||g)return;const f=e.target.closest('.mzc.top'),s=!f&&e.target.closest('.sob');if(!f&&!s)return;if(f&&(albAnt.ocu||albAnt.lis))return;if(f){f.getAnimations().forEach(x=>x.cancel());f.classList.add('arr');try{f.setPointerCapture(e.pointerId)}catch(_){}}g={f,id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp}});
  ov.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const x=e.clientX-g.x,y=e.clientY-g.y;if(g.f&&h0(x,y))albMzMov(0);if(g.f)g.f.style.transform=`translate(${x}px,${y}px) rotate(${(x/16).toFixed(2)}deg)`;else if(Math.hypot(x,y)>45){g=null;albRomper()}});
