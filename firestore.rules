@@ -218,7 +218,8 @@ service cloud.firestore {
     match /cqz/{id}      { allow read: if admin() || hasRole(); allow write: if admin(); }
     match /cprog/{id}    { allow create: if admin() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*'));
                            allow update: if admin() || (hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && request.resource.data.mid == role().ref && (resource.data.get('modo', '') == '' || request.resource.data.get('modo', '') == resource.data.get('modo', ''))); }
-    match /copo/{id}     { allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.monto == 100; }
+    match /copo/{id}     { allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.monto == 100
+                             && (request.resource.data.get('k', '') != 'esp' || id.matches('esp_' + role().ref + '_.*')) && (!id.matches('esp_.*') || request.resource.data.get('k', '') == 'esp'); }
     // Libro de clase en físico. Revisa la directiva, o el instructor solo de su clase
     function revLib(c) { return admin() || dir() || perm('secretaria') || (perm('requisitos') && get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('clase', '') in ['', null, c]); }
     function soyM(m) { return hasRole() && role().tipo == 'm' && m == role().ref; }
@@ -278,10 +279,22 @@ service cloud.firestore {
     match /espcarp/{id}   { allow write: if sec() || inst(); }
     // Catálogo de especialidades: logos y especialidades nuevas que se guardan solas con su área
     match /espcat/{id}    { allow create, update: if sec() || inst(); }
-    // Examen en línea de una carpeta: el conquistador lo empieza y entrega una sola vez; instructores y directiva lo reinician
+    // Examen en línea de una carpeta: un intento; para volver a rendirlo debe haber comprado otro (copo esp_…) o tenerlo de regalo (gr). La nota anterior siempre queda guardada
     match /espexam/{id} {
-      allow create: if hasRole() && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*') && request.resource.data.nota == null;
-      allow update: if hasRole() && resource.data.mid == role().ref && resource.data.nota == null && request.resource.data.mid == resource.data.mid;
+      allow create: if hasRole() && request.resource.data.mid == role().ref && id == role().ref + '_' + request.resource.data.carp && request.resource.data.nota == null
+        && request.resource.data.get('int', 1) == 1 && !request.resource.data.keys().hasAny(['gr', 'ant']);
+      // entregar
+      allow update: if hasRole() && resource.data.mid == role().ref && resource.data.nota == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nota', 'aciertos', 'tot', 'resp', 't']);
+      // volver a rendir
+      function otro(n, o) {
+        let u = o.get('int', 1);
+        let a = o.get('ant', []).size();
+        return n.diff(o).affectedKeys().hasOnly(['nota', 'int', 'ant', 'resp', 'aciertos', 'per', 't']) && n.nota == null && n.int == u + 1
+          && n.ant.size() == a + 1 && n.ant[a].nota == o.nota
+          && (u <= o.get('gr', 0) || exists(/databases/$(database)/documents/copo/$('esp_' + o.mid + '_' + o.carp + '_' + string(u - o.get('gr', 0)))));
+      }
+      allow update: if hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && otro(request.resource.data, resource.data);
       allow write: if sec() || inst();
     }
     // Reto del día: el conquistador sube su foto; consejeros, instructores y directiva la aprueban
