@@ -1560,7 +1560,35 @@ let pushChk=0;function renderAvisos(){renderInst();renderNtBox();chkNotif();if(!
 let lastBadge=-1;function setBadge(n){if(n===lastBadge)return;lastBadge=n;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
  try{caches.open('club-sw').then(c=>c.put('badge',new Response(String(n))))}catch(e){}
  if(!n&&swReg&&swReg.getNotifications)swReg.getNotifications().then(ns=>ns.forEach(x=>x.close())).catch(()=>{})}
-const msgCard=(a,nuevo,rec)=>`<div class="q msg${nuevo?' nuevo':''}"><div class="price"><b>${h(rec?(a.deN||keyN(a.de)):'Para: '+(a.grupo||(a.para||[]).map(keyN).slice(0,3).join(', ')+((a.para||[]).length>3?' y '+((a.para.length-3))+' más':'')))}</b><span class="note">${h(fT(a.t))} ${h(new Date(n0(a.t)).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}))}</span></div>${a.titulo?`<strong>${h(a.titulo)}</strong>`:''}<p>${h(a.texto)}</p><div class="acts">${/^#[a-z]+$/.test(a.link||'')?`<a class="btn sm" href="${h(a.link)}">Ver</a>`:''}${rec&&a.de?`<button class="sm" data-act="msrep" data-v="${h(a.de)}" data-s="${h(a.titulo)}">Responder</button>`:''}</div></div>`;
+/* tipo de cada aviso (se deduce del título y del enlace, así también sirve para los antiguos): etiqueta, color y dibujo */
+const msSvg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const MSK={
+ esp:['Especialidad','#2a6fb0',msSvg('<circle cx="12" cy="9" r="6"/><path d="M8.5 14.2 7 22l5-3 5 3-1.5-7.8"/>')],
+ tes:['Tesorería','#1b7a42','<b>S/</b>'],
+ pio:['Pioneros','#8f6508',msSvg('<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>')],
+ req:['Requisito','#c2410c',msSvg('<path d="M9 3h6v4H9zM9 5H5v16h14V5h-4M8.5 14l2.5 2.5 4.5-5"/>')],
+ lib:['Libro','#6d4bb0',msSvg('<path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/>')],
+ asi:['Asistencia','#0f766e',msSvg('<path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15.5l2 2 4-4"/>')],
+ per:['Permiso','#475569',msSvg('<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4"/>')],
+ ret:['Reto del día','#be185d',msSvg('<path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>')],
+ bib:['Biblia','#4338ca',msSvg('<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v8M9.5 9.5h5"/>')],
+ cer:['Certificado','#a34a08',msSvg('<path d="M11 17H4V4h16v9M8 8h8M8 12h4"/><circle cx="17" cy="16" r="3"/><path d="m15.5 18.5-.5 4 2-1.2 2 1.2-.5-4"/>')],
+ alb:['Álbum','#0e7490',msSvg('<path d="M4 7h12v14H4zM8 7V3h12v14h-4M7 17l3-4 3 4"/>')],
+ con:['Concurso','#a21caf',msSvg('<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.3 5M17 6h3c0 3-1 4.5-3.3 5M12 15v5M8 21h8"/>')],
+ uni:['Unidad','#2b6a50',msSvg('<path d="M5 21V4h13l-3 4 3 4H5"/>')],
+ act:['Actividades','#0369a1',msSvg('<path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/>')],
+ msg:['Mensaje','#56665e',msSvg('<path d="M4 5h16v11h-9l-5 4v-4H4z"/>')],
+ avi:['Aviso','#7d2a2a',msSvg('<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4"/>')]};
+const MSL={'#especialidades':'esp','#tesoreria':'tes','#banca':'pio','#requisitos':'req','#libro':'lib','#asistencia':'asi','#preguntas':'ret','#clasebiblica':'bib','#album':'alb','#concursos':'con','#unidad':'uni','#plan':'act'};
+function msTipo(a){const t=String(a.titulo||''),l=a.link||'';if(a.tipo==='msg')return 'msg';if(l==='#especialidades')return 'esp';
+ if(/permiso/i.test(t))return 'per';if(/certificado/i.test(t))return 'cer';if(/pioneros por cobrar/i.test(t))return 'pio';if(/figuritas desbloqueadas/i.test(t))return 'bib';
+ if(/^actividad(es)? (en físico|recibida)|actividad(es)? en físico por recibir/i.test(t)||(l==='#requisitos'&&/libro|ficha|examen|intento/i.test(t)))return 'lib';return MSL[l]||'avi'}
+/* la clase del conquistador en los avisos de requisitos y libro: la que nombra el aviso o la de la persona */
+function msClase(a){const x=(a.titulo||'')+' · '+(a.texto||''),c=CLASES.find(c=>x.includes('requisitos de '+c)||x.includes('» de '+c)||x.includes('('+c+')')||x.includes('tuyos de '+c)||x.includes('libro de '+c));if(c)return c;
+ const r=/requisitos? de ([^.]+)\./.exec(a.texto||'');if(!r)return '';const cs=[...new Set(r[1].split(', ').map(n=>S.miembros.find(m=>short(m.nombre)===n)).filter(Boolean).map(m=>pv(m,'clase')))];return cs.length===1?cs[0]:''}
+function msIco(a,k){let u='',n='';if(k==='esp'){n=(/«([^»]+)»/.exec(a.texto||'')||[])[1]||'';u=n?espLogoUrl(n):''}else if(k==='uni'){n=unidades().find(x=>(a.texto||'').includes('unidad '+x+'.'))||'';u=n?ulogo(n):''}
+ return u?`<span class="msi lg"><img src="${h(u)}" alt="${h(n)}" loading="lazy"></span>`:`<span class="msi">${MSK[k][2]}</span>`}
+const msgCard=(a,nuevo,rec)=>{const k=msTipo(a),c=k==='req'||k==='lib'?msClase(a):'';return `<div class="q msg${nuevo?' nuevo':''}" data-mk="${k}" style="--mk:${MSK[k][1]}">${msIco(a,k)}<div class="msb"><div class="msh"><span class="mst">${MSK[k][0]}</span>${c?`<span class="msc">${pin(c)}${h(c)}</span>`:''}${nuevo?'<span class="msn">Nuevo</span>':''}<span class="note">${h(fT(a.t))} ${h(new Date(n0(a.t)).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}))}</span></div><b class="msw">${h(rec?(a.deN||keyN(a.de)):'Para: '+(a.grupo||(a.para||[]).map(keyN).slice(0,3).join(', ')+((a.para||[]).length>3?' y '+((a.para.length-3))+' más':'')))}</b>${a.titulo?`<strong>${h(a.titulo)}</strong>`:''}<p>${h(a.texto)}</p><div class="acts">${/^#[a-z]+$/.test(a.link||'')?`<a class="btn sm" href="${h(a.link)}">Ver</a>`:''}${rec&&a.de?`<button class="sm" data-act="msrep" data-v="${h(a.de)}" data-s="${h(a.titulo)}">Responder</button>`:''}</div></div></div>`};
 function msgTargets(){const k=myKey(),lead=k==='owner'||k.startsWith('l:'),m=k.startsWith('m:')?mById(k.slice(2)):null;const g=[['g:dir','La dirección del club'],['g:tes','Tesorería']];
  if(m){const c=pv(m,'clase'),u=pv(m,'unidad');if(c)g.push(['g:inst:'+c,'Instructor(es) de '+c]);if(u)g.push(['g:cons:'+u,'Consejeros de la unidad '+u])}
  if(lead){g.push(['g:lid','Todos los líderes'],['g:club','Todo el club (conquistadores y líderes)']);CLASES.forEach(c=>g.push(['g:c:'+c,'Clase '+c+' (conquistadores)']));unidades().forEach(u=>g.push(['g:u:'+u,'Unidad '+u+' (conquistadores y consejeros)']))}
@@ -1575,7 +1603,7 @@ function renderMsgs(){const box=$('#msRec');if(!box)return;const k=myKey();$('#m
  fillSelect($('#msTo'),msgTargets());const s=avSeen(),pe=pendientes();
  const fis=isDirK()?S.libprog.filter(p=>p.act&&p.act.modo==='fisico'&&!p.act.rec):[];
  $('#msPend').hidden=!pe.length;
- $('#msPend').innerHTML=`<h3>Pendientes</h3><ul class="ppl" style="margin-top:8px">${pe.map(([t,l])=>`<li><span>${h(t)}</span>${l!=='#mensajes'?`<a class="btn sm" href="${l}">Ver</a>`:''}</li>`).join('')}</ul>${fis.length?`<h4>Actividades en físico</h4><ul class="ppl">${fis.map(p=>{const m=mById(p.mid),cap=S.capitulos.find(c=>c.id===p.cap)||{},L=libOf(cap.lib||p.lib);return `<li><span>${h(m?m.nombre:'')} <span class="note">capítulo ${h(cap.n||'')} de ${h(L.titulo||(String(cap.lib||'').startsWith('anio')?'Libro del año':'Libro de clase'))}</span></span><button class="sm pri" data-act="fisrec" data-id="${h(p.id)}">Recibido</button></li>`}).join('')}</ul>`:''}`;
+ $('#msPend').innerHTML=`<h3>Pendientes</h3><ul class="ppl" style="margin-top:8px">${pe.map(([t,l])=>{const k=msTipo({titulo:t,link:l});return `<li class="msp" style="--mk:${MSK[k][1]}"><span class="msi s">${MSK[k][2]}</span><span>${h(t)}</span>${l!=='#mensajes'?`<a class="btn sm" href="${l}">Ver</a>`:''}</li>`}).join('')}</ul>${fis.length?`<h4>Actividades en físico</h4><ul class="ppl">${fis.map(p=>{const m=mById(p.mid),cap=S.capitulos.find(c=>c.id===p.cap)||{},L=libOf(cap.lib||p.lib);return `<li><span>${h(m?m.nombre:'')} <span class="note">capítulo ${h(cap.n||'')} de ${h(L.titulo||(String(cap.lib||'').startsWith('anio')?'Libro del año':'Libro de clase'))}</span></span><button class="sm pri" data-act="fisrec" data-id="${h(p.id)}">Recibido</button></li>`}).join('')}</ul>`:''}`;
  box.innerHTML=S.avisos.slice().sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,80).map(a=>msgCard(a,n0(a.t)>s,true)).join('')||empty('No tienes avisos todavía.');
  $('#msEnv').innerHTML=S.enviados.slice().sort((a,b)=>n0(b.t)-n0(a.t)).slice(0,40).map(a=>msgCard(a,false,false)).join('')||empty('Aún no enviaste mensajes.');
  if($('#v-mensajes').classList.contains('on')){const mx=Math.max(s,...S.avisos.map(a=>n0(a.t)));if(mx>s&&mx!==msSeenT){msSeenT=mx;setTimeout(()=>{ls('club-avs-'+k,String(mx));renderAvisos()},2500)}}}
