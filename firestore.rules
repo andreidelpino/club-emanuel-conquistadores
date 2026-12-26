@@ -116,10 +116,15 @@ service cloud.firestore {
           && (dia.get('solo', []).size() == 0 || id in dia.solo)
           && get(/databases/$(database)/documents/respuestas/$(id + '_' + d.ru + '_' + d.rq)).data.ok == true;
       }
+      // elegir una: cambia un solo número, y las cromadas tienen su propio precio
+      function una(d, gt0, c0, c) {
+        let k = d.c.diff(c0).affectedKeys();
+        return k.size() == 1 && d.gt == gt0 + (k.hasAny(['5', '6', '7', '8', '9', '10', '11', '32', '33', '34', '35', '36', '37', '38', '39', '110', '111', '112', '113', '114', '115']) ? c.get('pc', 300) : c.pd);
+      }
       function albOk(d, gt0, nt0, r0, c0) {
         let c = get(/databases/$(database)/documents/albcfg/x).data;
         let ab = c.on == true && (c.get('solo', []).size() == 0 || id in c.get('solo', []));
-        return (d.get('r', {}) == r0 && ((d.gt == gt0 && d.nt == nt0 && d.get('c', {}) == c0) || (ab && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.gt == gt0 + c.pd && d.nt == nt0 + 1)))))
+        return (d.get('r', {}) == r0 && ((d.gt == gt0 && d.nt == nt0 && d.get('c', {}) == c0) || (ab && ((d.gt == gt0 + c.ps && d.nt == nt0 + c.k) || (d.nt == nt0 + 1 && una(d, gt0, c0, c))))))
           || (ab && d.gt == gt0 && d.nt == nt0 + c.k && premio(d, r0));
       }
       function mio() { return hasRole() && role().tipo == 'm' && id == role().ref && request.resource.data.mid == id; }
