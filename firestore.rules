@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint','cfic','cficimg','cfex','exfis']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -46,7 +46,7 @@ service cloud.firestore {
 
     // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
     match /{c}/{id} {
-      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf','albson','albfon'])
+      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf','albson','albfon','cfic','cficimg','cfex','exfis'])
         && (c != 'albcfg' || resource == null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['so','vo','sot','son','fo','fot']));
     }
     match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
@@ -219,6 +219,38 @@ service cloud.firestore {
     match /cprog/{id}    { allow create: if admin() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && id.matches(role().ref + '_.*'));
                            allow update: if admin() || (hasRole() && role().tipo == 'm' && resource.data.mid == role().ref && request.resource.data.mid == role().ref && (resource.data.get('modo', '') == '' || request.resource.data.get('modo', '') == resource.data.get('modo', ''))); }
     match /copo/{id}     { allow create: if hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.monto == 100; }
+    // Libro de clase en físico. Revisa la directiva, o el instructor solo de su clase
+    function revLib(c) { return admin() || dir() || perm('secretaria') || (perm('requisitos') && get(/databases/$(database)/documents/lideres/$(role().ref)).data.get('clase', '') in ['', null, c]); }
+    function soyM(m) { return hasRole() && role().tipo == 'm' && m == role().ref; }
+    // ficha: la sube el conquistador (otra vez solo si se la devolvieron) y nunca puede aprobarla él mismo
+    match /cfic/{id} {
+      function nueva() { return request.resource.data; }
+      function envio() {
+        return soyM(nueva().mid) && nueva().estado == 'enviada' && nueva().keys().hasOnly(['mid', 'nombreM', 'clase', 'k', 'cap', 'per', 'estado', 'tp', 'n', 'vez', 't'])
+          && id == nueva().mid + '_' + nueva().k + '_' + string(nueva().cap) + '_' + nueva().per && nueva().n is int && nueva().n > 0 && nueva().n <= 12;
+      }
+      allow read: if soyM(resource.data.mid) || revLib(resource.data.clase);
+      allow create: if envio();
+      allow update: if envio() && resource.data.estado == 'corregir' && resource.data.mid == nueva().mid && resource.data.clase == nueva().clase;
+      allow update: if revLib(resource.data.clase) && nueva().diff(resource.data).affectedKeys().hasOnly(['estado', 'nota', 'por', 'tr']) && nueva().estado in ['aprobada', 'corregir'];
+      allow delete: if admin() || dir();
+    }
+    // fotos de la ficha: solo las ven su dueño y quien revisa; se borran al aprobar
+    match /cficimg/{id} {
+      allow get: if soyM(resource.data.mid) || revLib(resource.data.clase);
+      allow create: if soyM(request.resource.data.mid) && id.matches(role().ref + '_.*') && request.resource.data.d is string && request.resource.data.d.size() <= 720000;
+      allow update: if soyM(resource.data.mid) && soyM(request.resource.data.mid) && request.resource.data.d is string && request.resource.data.d.size() <= 720000;
+      allow delete: if soyM(resource.data.mid) || revLib(resource.data.clase);
+    }
+    // examen en papel: versión que le tocó y notas; el conquistador solo mira las suyas
+    match /cfex/{id} {
+      allow read: if soyM(resource.data.mid) || revLib(resource.data.clase);
+      allow create: if revLib(request.resource.data.clase);
+      allow update: if revLib(resource.data.clase) && request.resource.data.clase == resource.data.clase && request.resource.data.mid == resource.data.mid;
+      allow delete: if admin() || dir();
+    }
+    // los exámenes y sus respuestas en PDF: nunca los conquistadores
+    match /exfis/{id}    { allow get: if admin() || dir() || perm('secretaria') || perm('requisitos'); allow write: if admin(); }
     match /reqopo/{id}   { allow create: if sec() || (hasRole() && role().tipo == 'm' && request.resource.data.mid == role().ref && request.resource.data.monto == 150); }
 
     // Lo que cualquier conquistador o líder con cuenta puede hacer
