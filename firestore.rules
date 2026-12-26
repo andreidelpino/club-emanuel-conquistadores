@@ -46,7 +46,8 @@ service cloud.firestore {
 
     // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
     match /{c}/{id} {
-      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf']);
+      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf','albson'])
+        && (c != 'albcfg' || resource == null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['so','vo','sot','son']));
     }
     match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
     match /lideres/{id} { allow create: if dir() && !('permisos' in request.resource.data); allow update: if dir() && request.resource.data.get('permisos', []) == resource.data.get('permisos', []); }
