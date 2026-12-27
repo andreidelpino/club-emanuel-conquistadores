@@ -46,7 +46,7 @@ service cloud.firestore {
 
     // Director (no el dueño): registra y edita, pero no borra ni cambia permisos, fondo ni unidades
     match /{c}/{id} {
-      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf','albson','albfon','cfic','cficimg','cfex','exfis'])
+      allow create, update: if dir() && !(c in ['club','credenciales','cuentas','roles','votos','solicitudes','registro','lideres','sesiones','reqinfo','tarjetas','avance','blobs','avisos','comprobantes','libprog','cprog','copo','cpag','cqz','reqopo','dindat','dinpdf','albson','albfon','cfic','cficimg','cfex','exfis','drvcfg'])
         && (c != 'albcfg' || resource == null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['so','vo','sot','son','fo','fot']));
     }
     match /club/{id}    { allow update: if dir() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tema','unidadesList']); }
@@ -262,6 +262,7 @@ service cloud.firestore {
     match /buzon/{id}          { allow create: if miembro(); }
     match /pujas/{id}          { allow create: if miembro(); }
     match /blobs/{id}          { allow create: if miembro(); }
+    // drvcfg: enlace del programa que guarda archivos en el Google Drive del club. Lo leen las cuentas del club; lo cambia solo el dueño (por la página recibe la sesión de cada persona)
     match /votos/{uid}         { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /solicitudes/{uid}   { allow read, write: if signed() && request.auth.uid == uid; allow read: if admin(); }
     match /roles/{uid}         { allow read: if signed() && request.auth.uid == uid;
@@ -298,7 +299,7 @@ service cloud.firestore {
     // trabajos enviados: solo quien lo envió y la directiva
     match /conctra/{id} {
       allow read: if sec() || ccYo(resource.data);
-      allow create: if ccYo(request.resource.data) && request.resource.data.keys().hasOnly(['cid', 'mid', 'd', 't']) && request.resource.data.cid.matches('[A-Za-z0-9]+')
+      allow create: if ccYo(request.resource.data) && request.resource.data.keys().hasOnly(['cid', 'mid', 'd', 't', 'drv', 'dh']) && request.resource.data.get('drv', '').size() <= 120 && request.resource.data.get('dh', '').size() <= 80 && request.resource.data.cid.matches('[A-Za-z0-9]+')
         && id.matches(request.resource.data.cid + '_' + role().ref + '_[a-z0-9]{1,12}_[0-4]_[0-9]{1,2}')
         && request.resource.data.d is string && request.resource.data.d.size() <= 720000 && ccAbierto(request.resource.data.cid);
       allow delete: if sec() || (ccYo(resource.data) && ccAbierto(resource.data.cid));
