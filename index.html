@@ -455,6 +455,8 @@ dialog.albg{background:#0b1a13}.algr{position:absolute;inset:0;container-type:si
 .qd h3{font-size:20px}
 .astb td input[type=checkbox]{width:22px;height:22px;min-height:0}
 .astb select{min-height:36px;padding:4px 8px}
+.cumprox li .cumd{grid-column:3;grid-row:1}.cumprox li>button{grid-column:2;grid-row:2;justify-self:start}.cumprox li>span{min-width:0}.cumprox li>.av{align-items:center;justify-content:center}#cbAsT{color:var(--ink)}.cbf{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.cbf:last-child{border-bottom:0}.cbfx{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto}.cbfx select{width:auto;min-height:38px;padding:4px 8px;font-size:14px}.cbfl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.cbfl li{display:flex;justify-content:space-between;gap:12px}.cbfl span{text-align:right}
+.mem .inss{white-space:normal;text-align:center}.uatr{margin:16px 0 8px;font-size:19px}.uatr:first-child{margin-top:0}.cumcard{display:block;width:auto;max-width:100%;max-height:66vh;margin:0 auto;border-radius:16px}
 .cbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .cbk{grid-template-columns:1fr;border-top:4px solid var(--cc)}
 .cbr{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.cbr:last-child{border-bottom:0}.cbn,.cbx{display:flex;align-items:center;gap:12px;justify-content:space-between}.cbn .ck{min-width:0}.cbx{justify-content:flex-start;padding-left:30px;font-size:14px}.cbx input[type=number]{width:84px;margin-left:auto}.cbtot{color:var(--ok,#1f8a4c);white-space:nowrap}.cbvals{background:var(--tint);border-radius:12px;padding:12px;margin-top:12px}.cbvals .cols{margin-top:8px}
@@ -944,6 +946,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
     <div class="mems" id="unMems"></div>
     <div class="head mt"><div><h2>Cargos de la unidad</h2><p>Capitán, secretario, tesorero, capellán y primeros auxilios. El director los asigna en cada integrante.</p></div></div>
     <div class="cards" id="unCargos"></div>
+    <div id="unActBox"><div class="head mt"><div><h2>&#128197; Actividades de la unidad</h2><p>Lo que la unidad planifica para cada trimestre: salidas, visitas, servicio o compartir. Las anota el consejero o la directiva.</p></div><div id="unActH"></div></div><div id="unAct"></div></div>
     <div class="head mt"><div><h2>&#128591; Rincón de unidad</h2><p>Cada domingo: encargado, oración inicial, cántico, dinámica y oración final. Se arma solo con los consejeros y los integrantes; la directiva y el consejero de la unidad lo pueden editar.</p></div><div id="unRinSel"></div></div>
     <div class="rins" id="unRin"></div><div id="unDin" class="mt"></div>
     <div class="head mt"><div><h2>&#127941; Retos de unidad</h2><p>Un reto por semana más retos de todo el año. Suban la foto como prueba: al aprobarlo la directiva, cada participante gana pioneros.</p></div></div>
@@ -1045,16 +1048,18 @@ body:has(#chat:not([hidden])) #guia{display:none}
     <div class="panel" id="cbCert" style="margin-bottom:24px" hidden></div>
     <div class="panel cbo" id="cbEd" style="margin-bottom:24px">
       <div class="head" style="margin-bottom:8px"><h3 id="cbEdT">Nueva clase bíblica</h3><button type="button" class="sm" id="cbNew">Empezar otra</button></div>
+      <div class="seg" id="cbTipo" role="group" aria-label="Para quién es la clase" style="margin-bottom:12px"></div>
       <div class="cols"><label for="cbF">Fecha<input type="date" id="cbF"></label><label for="cbT">Tema<input id="cbT" placeholder="La creación"></label></div>
-      <div class="cbvals"><b>Pioneros de este sábado</b><div class="cols"><label for="cbP">Por asistir<input type="number" id="cbP" min="0" step="5"></label><label for="cbPb">Por traer su Biblia<input type="number" id="cbPb" min="0" step="5"></label><label for="cbPi">Por invitar a alguien<input type="number" id="cbPi" min="0" step="5"></label></div><p class="note" id="cbVn" style="margin:8px 0"></p></div>
+      <div class="cbvals" id="cbVals"><b>Pioneros de este sábado</b><div class="cols"><label for="cbP">Por asistir<input type="number" id="cbP" min="0" step="5"></label><label for="cbPb">Por traer su Biblia<input type="number" id="cbPb" min="0" step="5"></label><label for="cbPi">Por invitar a alguien<input type="number" id="cbPi" min="0" step="5"></label></div><p class="note" id="cbVn" style="margin:8px 0"></p></div>
       <div class="cols" style="margin-top:12px"><label for="cbA">Lo que se va a trabajar<textarea id="cbA" style="min-height:80px"></textarea></label><label for="cbH">Lo que se hizo<textarea id="cbH" style="min-height:80px"></textarea></label></div>
       <div class="acts" style="margin-top:10px"><label class="btn sm">Subir material (PDF, Word…)<input type="file" id="cbUpMat" multiple hidden></label><label class="btn sm">Subir fotos<input type="file" id="cbUpFoto" accept="image/*" multiple hidden></label><div class="chips" id="cbMat"></div></div>
-      <h4>Asistencia y pioneros extra</h4><div class="cbgrid" id="cbAs"></div>
+      <h4 id="cbAsT">Asistencia y pioneros extra</h4><div class="cbgrid" id="cbAs"></div>
       <div class="acts" style="justify-content:flex-end;margin-top:12px"><button type="button" class="dan sm" id="cbDel" hidden>Borrar esta clase</button><button type="button" class="pri" id="cbGo">Guardar clase bíblica</button></div>
     </div>
     <h3 style="margin-bottom:12px">Clases realizadas</h3><div class="cards" id="cbList"></div>
     <div class="head mt"><div><h2>Acumulado por clase</h2><p>Asistencias y pioneros de clase bíblica en el periodo. No se borra: va sumando.</p></div></div>
     <div class="grid3" id="cbAcc"></div>
+    <div id="cbFamAcc"></div>
   </section>
 
   <section class="view secz" id="v-especialidades">
@@ -1185,7 +1190,7 @@ body:has(#chat:not([hidden])) #guia{display:none}
 <div id="avc" class="avc" role="dialog" aria-label="Ayuda del club" hidden></div><div id="guia" hidden><div class="gub" role="status" aria-live="polite"><p id="guX"></p><div class="gua"><button type="button" id="guC">Entendido</button><button type="button" id="guQ">Ocultar guía</button></div></div><button type="button" id="guB" aria-label="Guía del club: toca para ver una ayuda de esta pestaña"><img id="guI" alt="" width="400" height="520"></button></div>
 <button type="button" id="chatBtn" aria-label="Pregúntale al asistente del club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="9.5" r="1.2" fill="currentColor"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor"/></svg><span>Pregunta al club</span></button>
 <div id="chat" role="dialog" aria-label="Asistente del club" hidden><div class="chh"><b>Asistente del club</b><button type="button" id="chatX" aria-label="Cerrar">&times;</button></div><div id="chatLog" aria-live="polite"></div><div class="chq" id="chatQ"><button type="button">¿Cuánto cuesta la inscripción?</button><button type="button">¿Cuál es la próxima actividad?</button><button type="button">¿Qué unidad va primera?</button></div><form id="chatF"><input id="chatI" placeholder="Escribe tu pregunta" autocomplete="off" aria-label="Tu pregunta"><button class="pri" type="submit">Enviar</button></form><p class="note chn">Responde con la información del club; puede equivocarse. Confirma lo importante con la directiva.</p></div>
-<script src="drive.js?v=20261226k"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261226k"></script><script src="backend.js?v=20261226k"></script><script src="preguntas.js?v=20261226k"></script><script src="especialidades.js?v=20261226k"></script><script src="avatares.js?v=20261226k"></script><script src="app.js?v=20261226k"></script>
+<script src="drive.js?v=20261227a"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="firebase-config.js?v=20261227a"></script><script src="backend.js?v=20261227a"></script><script src="preguntas.js?v=20261227a"></script><script src="especialidades.js?v=20261227a"></script><script src="avatares.js?v=20261227a"></script><script src="app.js?v=20261227a"></script>
 </body>
 </html>
