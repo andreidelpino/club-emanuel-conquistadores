@@ -33,7 +33,7 @@ service cloud.firestore {
     }
     // Todo lo demás: solo conquistadores y líderes con usuario. Escribir: solo el director, salvo lo indicado abajo.
     match /{c}/{id} {
-      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint','cfic','cficimg','cfex','exfis','espban']);
+      allow read: if miembro() && !(c in ['apoderados','cuentas','registro','credenciales','roles','votos','solicitudes','pagos','privados','avisos','comprobantes','firmas','uniformes','uretofoto','contactosm','asqr','reqguia','guiapag','pushtok','push','cpag','cqz','dinpdf','claves','salud','bilqr','fotoimg','bilpdf','albdia','albint','cfic','cficimg','cfex','exfis','espban','conctra']);
       allow write: if admin();
     }
     // Apoderado general (solo mira): ve lo mismo que un apoderado y además los archivos y la asistencia del día
@@ -290,13 +290,24 @@ service cloud.firestore {
     }
     // Concursos: los arma la secretaría o la dirección; cada conquistador se inscribe o se retira solo él, mientras está abierto
     match /concursos/{id} { allow write: if sec(); }
+    // En los de unidades solo se participa desde la página si son virtuales (alguien sube el trabajo de su unidad)
+    function ccAbierto(c) { let d = get(/databases/$(database)/documents/concursos/$(c)).data; return d.get('cerrado', false) == false && (d.get('tipo', 'ind') != 'uni' || d.get('mod', '') == 'virtual') && d.ini <= hoyTac() && hoyTac() <= d.fin; }
+    function ccYo(d) { return hasRole() && role().tipo == 'm' && d.mid == role().ref; }
+    // foto del concurso y del ganador: la ven las cuentas de conquistadores y líderes
+    match /concimg/{id} { allow write: if sec(); }
+    // trabajos enviados: solo quien lo envió y la directiva
+    match /conctra/{id} {
+      allow read: if sec() || ccYo(resource.data);
+      allow create: if ccYo(request.resource.data) && request.resource.data.keys().hasOnly(['cid', 'mid', 'd', 't']) && request.resource.data.cid.matches('[A-Za-z0-9]+')
+        && id.matches(request.resource.data.cid + '_' + role().ref + '_[a-z0-9]{1,12}_[0-4]_[0-9]{1,2}')
+        && request.resource.data.d is string && request.resource.data.d.size() <= 720000 && ccAbierto(request.resource.data.cid);
+      allow delete: if sec() || (ccYo(resource.data) && ccAbierto(resource.data.cid));
+    }
     match /concins/{id} {
-      function abierto(c) { let d = get(/databases/$(database)/documents/concursos/$(c)).data; return d.get('cerrado', false) == false && d.get('tipo', 'ind') != 'uni' && d.ini <= hoyTac() && hoyTac() <= d.fin; }
-      function yo(d) { return hasRole() && role().tipo == 'm' && d.mid == role().ref; }
       allow write: if sec();
-      allow create: if yo(request.resource.data) && id == request.resource.data.cid + '_' + role().ref && abierto(request.resource.data.cid);
-      allow update: if yo(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['files']) && abierto(resource.data.cid);
-      allow delete: if yo(resource.data) && abierto(resource.data.cid);
+      allow create: if ccYo(request.resource.data) && id == request.resource.data.cid + '_' + role().ref && !request.resource.data.keys().hasAny(['rec']) && request.resource.data.files.size() <= 6 && ccAbierto(request.resource.data.cid);
+      allow update: if ccYo(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['files', 'tF']) && request.resource.data.files.size() <= 6 && ccAbierto(resource.data.cid);
+      allow delete: if ccYo(resource.data) && ccAbierto(resource.data.cid);
     }
     // Catálogo de especialidades: logos y especialidades nuevas que se guardan solas con su área
     match /espcat/{id}    { allow create, update: if sec() || inst(); }
